@@ -171,6 +171,9 @@ pub fn prepare_launch(
     dedup_paths(&mut classpath_entries);
     let classpath = join_path_list(&classpath_entries, "classpath")?;
 
+    // Seed graphics before skin preparation can create options.txt for a managed pack.
+    crate::performance::apply_options(&instance.game_dir, &settings)?;
+
     progress("Формируем параметры запуска…".into());
     let texture_session = match crate::cosmetics::start_local_texture_session(paths, profile) {
         Ok(session) => session,

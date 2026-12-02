@@ -2794,15 +2794,13 @@ error: {}
                 );
 
                 let mut launch_started = std::time::SystemTime::now();
-                let preferences = launch_instance.launch.clone();
-                let process = crate::performance::apply_options(&instance.game_dir,&preferences)
-                    .map_err(std::io::Error::other).and_then(|()| crate::runtime::process::GameProcess::spawn(
+                let process = crate::runtime::process::GameProcess::spawn(
                     &plan.java,
                     &plan.working_dir,
                     &plan.args,
                     &plan.log_file,
                     &runtime_settings,
-                ));
+                );
                 let process = match process {
                     Ok(process) => process,
                     Err(err) => {

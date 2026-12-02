@@ -7,6 +7,7 @@
 - Keep player-owned Minecraft settings across launches. Graphics defaults are now seeded only when an instance has no `options.txt`.
 - Preserve existing and imported settings during migration from earlier launcher versions.
 - Publish first-run defaults without overwriting a file created concurrently.
+- Initialize graphics before local skin preparation creates resource-pack settings.
 
 ### Added
 
