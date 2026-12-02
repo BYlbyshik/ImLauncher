@@ -132,7 +132,7 @@ pub fn apply_options(game_dir: &Path, settings: &LaunchSettings) -> Result<(), S
             ),
         ),
     ];
-    crate::client_options::seed(game_dir, &fields)
+    crate::client_options::seed(game_dir, &fields).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
