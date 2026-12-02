@@ -1,0 +1,155 @@
+import { Button, LineEdit } from "std-widgets.slint";
+
+export struct SetupPalette {
+    background: color,
+    panel: color,
+    surface: color,
+    border: color,
+    text: color,
+    secondary: color,
+    accent: color,
+    danger: color,
+}
+
+component Choice inherits Rectangle {
+    in property <SetupPalette> colors;
+    in property <string> title;
+    in property <string> detail;
+    in property <bool> selected;
+    callback choose();
+    forward-focus: keys;
+    accessible-role: button;
+    accessible-checkable: true;
+    accessible-checked: selected;
+    accessible-label: title + (detail == "" ? "" : ". " + detail);
+    accessible-action-default => { root.choose(); }
+    background: area.pressed ? colors.accent.with-alpha(0.20) : selected || area.has-hover ? colors.accent.with-alpha(0.10) : colors.surface;
+    border-radius: 10px;
+    border-width: keys.has-focus ? 2px : 1px;
+    border-color: keys.has-focus || selected ? colors.accent : colors.border;
+    animate background, border-color { duration: 110ms; }
+
+    Rectangle {
+        x: 16px; y: (parent.height - self.height) / 2;
+        width: 16px; height: 16px; border-radius: 8px;
+        border-width: 1px; border-color: root.selected ? root.colors.accent : root.colors.secondary;
+        background: transparent;
+        if root.selected: Rectangle {
+            x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px;
+            background: root.colors.accent;
+        }
+    }
+    Text {
+        x: 46px; y: root.detail == "" ? (parent.height - self.height) / 2 : 7px;
+        width: parent.width - 58px; height: 20px; text: root.title;
+        color: root.colors.text; font-size: 15px; font-weight: 600; vertical-alignment: center;
+        accessible-role: none;
+    }
+    if root.detail != "": Text {
+        x: 46px; y: 28px; width: parent.width - 58px; height: 18px;
+        text: root.detail; color: root.colors.secondary; font-size: 12px; accessible-role: none;
+    }
+    area := TouchArea { clicked => { keys.focus(); root.choose(); } }
+    keys := FocusScope {
+        width: 0px;
+        key-pressed(event) => {
+            if event.text == Key.Space || event.text == Key.Return { root.choose(); return accept; }
+            return reject;
+        }
+    }
+}
+
+export component SetupWizard inherits Rectangle {
+    in property <SetupPalette> colors;
+    in-out property <bool> english;
+    in-out property <int> step;
+    in-out property <string> nickname;
+    in-out property <int> preset;
+    in-out property <string> error-message;
+    in property <bool> valid-name;
+    callback finish();
+    background: @linear-gradient(135deg, colors.surface 0%, colors.background 70%);
+
+    panel := Rectangle {
+        width: min(660px, parent.width - 48px);
+        height: min(546px, parent.height - 32px);
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: 20px; background: root.colors.panel;
+        border-width: 1px; border-color: root.colors.border;
+        Image { x: 30px; y: 25px; width: 30px; height: 30px; source: @image-url("../assets/imlauncher.png"); image-fit: contain; }
+        Text { x: 70px; y: 25px; height: 30px; text: "ImLauncher"; color: root.colors.text; font-size: 18px; font-weight: 600; vertical-alignment: center; }
+        Text {
+            x: parent.width - 226px; y: 25px; width: 194px; height: 30px;
+            text: root.english ? "Initial setup" : "Первичная настройка";
+            color: root.colors.secondary; font-size: 13px; horizontal-alignment: right; vertical-alignment: center;
+        }
+        HorizontalLayout {
+            x: 32px; y: 77px; width: parent.width - 64px; height: 4px; spacing: 5px;
+            for index in 3: Rectangle {
+                border-radius: 2px; background: root.step >= index ? root.colors.accent : root.colors.border;
+                animate background { duration: 150ms; }
+            }
+        }
+        Text {
+            x: 32px; y: 105px; width: parent.width - 64px; height: 43px;
+            text: root.step == 0 ? (root.english ? "Choose your language" : "Выбери язык") :
+                root.step == 1 ? (root.english ? "Your local account" : "Твой локальный аккаунт") :
+                (root.english ? "Game performance" : "Производительность игры");
+            color: root.colors.text; font-size: 30px; font-weight: 600;
+        }
+        Text {
+            x: 33px; y: 153px; width: parent.width - 66px; height: 42px; wrap: word-wrap;
+            text: root.step == 0 ? (root.english ? "Язык интерфейса · Interface language" : "Interface language · Язык интерфейса") :
+                root.step == 1 ? (root.english ? "Choose the nickname you will use in Minecraft and with launcher friends." : "Под этим ником тебя увидят в Minecraft и в друзьях лаунчера.") :
+                (root.english ? "Choose defaults for game memory and graphics. Existing worlds keep their settings." : "Выбери память и графику по умолчанию. Существующие сборки сохранят игровые настройки.");
+            color: root.colors.secondary; font-size: 14px;
+        }
+        if root.step == 0: VerticalLayout {
+            x: 32px; y: 206px; width: parent.width - 64px; height: 110px; spacing: 10px;
+            Choice { colors: root.colors; title: "Русский"; selected: !root.english; choose => { root.english = false; } }
+            Choice { colors: root.colors; title: "English"; selected: root.english; choose => { root.english = true; } }
+        }
+        if root.step == 1: Rectangle {
+            x: 32px; y: 201px; width: parent.width - 64px; height: 148px;
+            Text { text: root.english ? "Minecraft nickname" : "Ник в Minecraft"; color: root.colors.text; font-size: 15px; }
+            name-field := LineEdit {
+                y: 31px; width: parent.width; height: 44px; text <=> root.nickname;
+                placeholder-text: "Player"; accessible-label: root.english ? "Minecraft nickname" : "Ник в Minecraft";
+                init => { self.focus(); }
+                accepted => { if root.valid-name { root.step = 2; root.error-message = ""; } }
+            }
+            Text {
+                y: 85px; width: parent.width; wrap: word-wrap;
+                text: root.english ? "3–16 characters: A–Z, a–z, 0–9 or underscore." : "От 3 до 16 символов: латинские буквы, цифры или подчёркивание.";
+                color: root.nickname == "" || root.valid-name ? root.colors.secondary : root.colors.danger; font-size: 13px;
+            }
+        }
+        if root.step == 2: VerticalLayout {
+            x: 32px; y: 198px; width: parent.width - 64px; height: 222px; spacing: 6px;
+            for option[index] in [
+                { label: root.english ? "Keep current settings" : "Сохранить текущие настройки", info: root.english ? "Use your existing launcher configuration" : "Использовать параметры из настроек лаунчера" },
+                { label: root.english ? "Light" : "Экономный", info: root.english ? "Up to 3 GB · 8 chunks · 60 FPS" : "До 3 ГБ · 8 чанков · 60 FPS" },
+                { label: root.english ? "Balanced" : "Сбалансированный", info: root.english ? "Up to 4 GB · 12 chunks · 120 FPS" : "До 4 ГБ · 12 чанков · 120 FPS" },
+                { label: root.english ? "Quality" : "Качество", info: root.english ? "Up to 6 GB · 20 chunks · 144 FPS" : "До 6 ГБ · 20 чанков · 144 FPS" }
+            ]: Choice {
+                colors: root.colors; title: option.label; detail: option.info;
+                selected: root.preset == index; choose => { root.preset = index; }
+            }
+        }
+        if root.error-message != "": Text {
+            x: 32px; y: parent.height - 118px; width: parent.width - 64px; height: 47px;
+            text: root.error-message; font-size: 13px; color: root.colors.danger; wrap: word-wrap;
+        }
+        if root.step > 0: Button {
+            x: 32px; y: parent.height - 66px; width: 104px; height: 40px;
+            text: root.english ? "Back" : "Назад";
+            clicked => { root.step -= 1; root.error-message = ""; }
+        }
+        Button {
+            x: parent.width - 190px; y: parent.height - 66px; width: 158px; height: 40px;
+            text: root.step == 2 ? (root.english ? "Finish setup" : "Завершить") : (root.english ? "Continue" : "Далее");
+            primary: true; enabled: root.step != 1 || root.valid-name;
+            clicked => { if root.step == 2 { root.finish(); } else { root.step += 1; root.error-message = ""; } }
+        }
+    }
+}

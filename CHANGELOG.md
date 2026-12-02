@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.18 — 2026-12-02
+
+- Choose a language, a local Minecraft nickname, and a performance profile in a three-step setup wizard.
+- Select English or Russian for launcher menus and switch later by reopening setup in Settings.
+- Existing players can keep their profile and their current settings. The memory presets take installed RAM into account.
+
 ## 0.2.0-beta.17 — 2026-12-02
 
 ### Fixed

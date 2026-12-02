@@ -1,5 +1,9 @@
 fn main() {
-    slint_build::compile("ui/app.slint").expect("failed to compile Slint UI");
+    let config = slint_build::CompilerConfiguration::new()
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None)
+        .with_bundled_translations("ui/lang");
+    slint_build::compile_with_config("ui/app.slint", config).expect("failed to compile Slint UI");
+    println!("cargo:rerun-if-changed=ui/lang/ru/LC_MESSAGES/imlauncher.po");
 
     #[cfg(windows)]
     {

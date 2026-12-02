@@ -5,6 +5,7 @@ mod downloads;
 mod dialogs;
 mod imcraft;
 mod library_probe;
+mod locale;
 mod loader_update;
 mod cosmetics;
 mod core;
@@ -23,6 +24,7 @@ mod instance_deletion;
 mod instance_view;
 mod runtime;
 mod server;
+mod onboarding;
 mod settings;
 mod studio;
 mod skin_editor;
@@ -94,6 +96,10 @@ struct ScreenshotEntry {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let arguments=std::env::args().collect::<Vec<_>>();
+    if let Some(index) = arguments.iter().position(|arg| arg == "--probe-setup") {
+        let output = arguments.get(index + 1).ok_or("Specify a screenshot output directory")?;
+        return crate::ui_preview::setup::run(Path::new(output));
+    }
     if let Some(index)=arguments.iter().position(|arg|arg=="--probe-library") {
         return crate::library_probe::run(Path::new(arguments.get(index+1).ok_or("Укажи папку данных")?),Path::new(arguments.get(index+2).ok_or("Укажи файл отчёта")?));
     }
@@ -351,10 +357,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let group_selection: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
 
     let ui = MainWindow::new()?;
+    onboarding::register(&ui, &primary_profile, &paths, &config, &imlink_presence)?;
     activation.attach(&ui);
     let tray = AppTray::new()?;
     ui.set_system_memory_mb(system_memory_mb().clamp(4096, 262_144) as i32);
-    ui.set_status_text("Готов. ImLauncher работает без браузерного движка.".into());
+    ui.set_status_text(locale::text("Готов. ImLauncher работает без браузерного движка.", "Ready to play.").into());
     apply_config_to_ui(&ui, &config.lock().expect("config lock"));
     refresh_profile_ui(&ui, &paths);
 
@@ -370,11 +377,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let server=Arc::clone(&managed_server);let weak=ui.as_weak();
         tray.on_quit_app(move || {
-            if let Some(ui)=weak.upgrade(){ui.set_status_text("Сохраняем сервер перед выходом…".into());}
+            if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Сохраняем сервер перед выходом…", "Saving the server before closing…").into());}
             let server=Arc::clone(&server);let weak=weak.clone();
             thread::spawn(move || {
                 let result=server.lock().map_err(|_|"Состояние сервера недоступно".to_string()).and_then(|guard|guard.as_ref().map(|s|s.graceful_stop(Duration::from_secs(25)).map_err(|e|e.to_string())).unwrap_or(Ok(())));
-                let _=slint::invoke_from_event_loop(move || match result {Ok(())=>{let _=slint::quit_event_loop();},Err(error)=>if let Some(ui)=weak.upgrade(){let _=ui.show();ui.set_status_text(format!("Сервер не остановлен: {error}").into());}});
+                let _=slint::invoke_from_event_loop(move || match result {Ok(())=>{let _=slint::quit_event_loop();},Err(error)=>if let Some(ui)=weak.upgrade(){let _=ui.show();ui.set_status_text(locale::message!("Сервер не остановлен: {error}", "Could not stop the server: {error}").into());}});
             });
         });
     }
@@ -634,7 +641,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 populate_friends(&ui, &peers, &cfg, &selected);
                 populate_groups(&ui, &cfg);
                 populate_current_chat(&ui, &social);
-                ui.set_status_text("ImLink: список друзей и групп обновлён.".into());
+                ui.set_status_text(locale::text("ImLink: список друзей и групп обновлён.", "ImLink friends and groups updated.").into());
             }
         });
     }
@@ -664,15 +671,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.on_join_friend(move |address| {
             let address = address.to_string();
             let Ok(ip) = address.parse::<std::net::IpAddr>() else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("ImLink: некорректный адрес друга.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("ImLink: некорректный адрес друга.", "Invalid friend address.").into()); }
                 return;
             };
             let nickname = config.lock().expect("config lock").imlink.network_name.clone();
             if let Some(ui) = weak.upgrade() {
                 ui.set_launch_busy(true);
                 ui.set_launch_progress(2);
-                ui.set_launch_stage("Проверка друга".into());
-                ui.set_status_text(format!("ImLink: проверяем соединение с {address}…").into());
+                ui.set_launch_stage(locale::text("Проверка друга", "Checking friend").into());
+                ui.set_status_text(locale::message!("ImLink: проверяем соединение с {address}…", "Testing the connection to {address}…").into());
             }
             let weak_thread = weak.clone();
             let peers_thread = peers.clone();
@@ -698,8 +705,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(ui) = weak_stage.upgrade() {
                             ui.set_launch_progress(4);
-                            ui.set_launch_stage("Получение manifest".into());
-                            ui.set_status_text(format!("Подключение к {remote_name}: получаем manifest сборки…").into());
+                            ui.set_launch_stage(locale::text("Получение manifest", "Getting the manifest").into());
+                            ui.set_status_text(locale::message!("Подключение к {remote_name}: получаем manifest сборки…", "Connecting to {remote_name} and fetching the instance manifest…").into());
                         }
                     });
                     let manifest = crate::imlink::sync::fetch_manifest(ip, sync_port).map_err(|e| format!("manifest: {e}"))?;
@@ -730,14 +737,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 ui.set_page(1);
                                 ui.set_instance_section(4);
                                 ui.set_launch_progress(96);
-                                ui.set_launch_stage("Запуск и подключение".into());
-                                ui.set_status_text("Сборка синхронизирована. Запускаем Minecraft и подключаемся…".into());
+                                ui.set_launch_stage(locale::text("Запуск и подключение", "Launching and connecting").into());
+                                ui.set_status_text(locale::text("Сборка синхронизирована. Запускаем Minecraft и подключаемся…", "Instance synchronized. Launching Minecraft and connecting…").into());
                                 ui.invoke_launch_instance(id.into());
                             }
                             Err(err) => {
                                 ui.set_launch_busy(false);
                                 ui.set_launch_progress(0);
-                                ui.set_launch_stage("Ошибка ImLink".into());
+                                ui.set_launch_stage(locale::text("Ошибка ImLink", "ImLink error").into());
                                 ui.set_status_text(format!("ImLink: {err}").into());
                             }
                         }
@@ -761,7 +768,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let nickname = config.lock().expect("config lock").imlink.network_name.clone();
             let local_presence = presence.lock().map(|p| p.clone()).unwrap_or_default();
             if local_presence.social_port.is_none(){if let Some(ui)=weak.upgrade(){ui.set_friend_connect_status("Служба ImLink не смогла открыть порт. Закрой старые экземпляры лаунчера и перезапусти этот.".into());}return}
-            if let Some(ui) = weak.upgrade() { ui.set_friend_connect_busy(true);ui.set_friend_connect_status(format!("Проверяем {endpoint}…").into());ui.set_status_text(format!("ImLink: связываемся с {ip}…").into()); }
+            if let Some(ui) = weak.upgrade() { ui.set_friend_connect_busy(true);ui.set_friend_connect_status(format!("Проверяем {endpoint}…").into());ui.set_status_text(locale::message!("ImLink: связываемся с {ip}…", "Contacting {ip}…").into()); }
             let weak_thread = weak.clone();
             let peers_thread = peers.clone();
             let social_thread = social.clone();
@@ -795,10 +802,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             Ok((_request_id, remote)) => {
                                 ui.set_friend_connect_status(format!("{} подтвердил получение приглашения. Ждём принятия в разделе «Запросы».",remote.nickname).into());
                                 ui.set_friend_ip_input("".into());
-                                ui.set_status_text(format!("Приглашение отправлено {}. После подтверждения друг сохранится автоматически.", remote.nickname).into());
+                                ui.set_status_text(locale::message!("Приглашение отправлено {}. После подтверждения друг сохранится автоматически.", "Invitation sent to {}. Your friend will be saved when they accept.", remote.nickname).into());
                                 ui.invoke_refresh_friends();
                             }
-                            Err(err) => {ui.set_friend_connect_status(format!("{err}").into());ui.set_status_text(format!("Не удалось связаться: {err}").into());},
+                            Err(err) => {ui.set_friend_connect_status(format!("{err}").into());ui.set_status_text(locale::message!("Не удалось связаться: {err}", "Connection failed: {err}").into());},
                         }
                     }
                 });
@@ -877,12 +884,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.on_create_group(move |name| {
             let name: String = name.to_string().trim().chars().take(64).collect();
             if name.is_empty() {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Введите название группы.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Введите название группы.", "Enter a group name.").into()); }
                 return;
             }
             let selected = group_selection.lock().expect("group selection lock").clone();
             if selected.is_empty() {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Выберите хотя бы одного онлайн-друга для группы.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Выберите хотя бы одного онлайн-друга для группы.", "Choose at least one online friend.").into()); }
                 return;
             }
             let (nickname, members) = {
@@ -894,7 +901,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 (guard.imlink.network_name.clone(), members)
             };
             if members.is_empty() {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Выбранные друзья сейчас офлайн.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Выбранные друзья сейчас офлайн.", "The selected friends are offline.").into()); }
                 return;
             }
             let group_id = uuid::Uuid::new_v4().to_string();
@@ -914,7 +921,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_selected_group_id(group_id.clone().into());
                 ui.set_selected_group_name(name.clone().into());
                 populate_groups(&ui, &config.lock().expect("config lock"));
-                ui.set_status_text(format!("Группа «{name}» создана. Отправляем приглашения…").into());
+                ui.set_status_text(locale::message!("Группа «{name}» создана. Отправляем приглашения…", "Group “{name}” created. Sending invitations…").into());
             }
             let weak_thread = weak.clone();
             thread::spawn(move || {
@@ -928,7 +935,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak_thread.upgrade() {
-                        ui.set_status_text(format!("Приглашение в «{name}» доставлено: {delivered}/{}.", members.len()).into());
+                        ui.set_status_text(locale::message!("Приглашение в «{name}» доставлено: {delivered}/{}.", "“{name}” invitations delivered: {delivered}/{}.", members.len()).into());
                     }
                 });
             });
@@ -967,13 +974,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let guard = config.lock().expect("config lock");
                 if !group_id.is_empty() {
                     let Some(group) = guard.imlink.groups.iter().find(|group| group.id == group_id) else {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text("Группа больше не найдена.".into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Группа больше не найдена.", "This group is no longer available.").into()); }
                         return;
                     };
                     (guard.imlink.network_name.clone(), group.members.iter().map(|m| m.address.clone()).collect::<Vec<_>>(), format!("group:{group_id}"))
                 } else {
                     if !guard.imlink.friends.iter().any(|friend| friend.address == friend_address) {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text("Чат доступен после взаимного добавления в друзья.".into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Чат доступен после взаимного добавления в друзья.", "Chat becomes available when both players have accepted the friend request.").into()); }
                         return;
                     }
                     (guard.imlink.network_name.clone(), vec![friend_address.clone()], format!("friend:{friend_address}"))
@@ -995,7 +1002,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if delivered < targets.len() {
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(ui) = weak_thread.upgrade() {
-                            ui.set_status_text(format!("Сообщение доставлено {delivered}/{} получателей. Офлайн-участники его не получили.", targets.len()).into());
+                            ui.set_status_text(locale::message!("Сообщение доставлено {delivered}/{} получателей. Офлайн-участники его не получили.", "Message delivered to {delivered}/{} recipients. Offline members did not receive it.", targets.len()).into());
                         }
                     });
                 }
@@ -1010,7 +1017,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let address = address.to_string();
             let snapshot = presence.lock().map(|p| p.clone()).unwrap_or_default();
             if !snapshot.joinable {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сначала откройте свой мир для LAN или запустите сервер — приглашать пока некуда.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сначала откройте свой мир для LAN или запустите сервер — приглашать пока некуда.", "Open a world to LAN or start a server before inviting friends.").into()); }
                 return;
             }
             let Ok(ip) = address.parse::<std::net::IpAddr>() else { return; };
@@ -1067,7 +1074,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let group_id = group_id.to_string();
             let snapshot = presence.lock().map(|p| p.clone()).unwrap_or_default();
             if !snapshot.joinable {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сначала откройте свой мир или сервер для подключения.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сначала откройте свой мир или сервер для подключения.", "Open your world or server to connections first.").into()); }
                 return;
             }
             let members = config.lock().expect("config lock").imlink.groups.iter().find(|g| g.id == group_id).map(|g| g.members.clone()).unwrap_or_default();
@@ -1080,7 +1087,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     if crate::imlink::social::send_group_session_invite(ip, social_port, &nickname, &group_id).is_ok() { delivered += 1; }
                 }
                 let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak_thread.upgrade() {
-                    ui.set_status_text(format!("Приглашение в мир отправлено участникам группы: {delivered}/{}.", members.len()).into());
+                    ui.set_status_text(locale::message!("Приглашение в мир отправлено участникам группы: {delivered}/{}.", "World invitations delivered: {delivered}/{}.", members.len()).into());
                 });
             });
         });
@@ -1103,7 +1110,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             if !accepted {
                 if kind == "friend_request" {
-                    if let Err(error)=social.decide_friend(&request_id,false){if let Some(ui)=weak.upgrade(){ui.set_status_text(format!("Не удалось сохранить решение: {error}").into());}return}
+                    if let Err(error)=social.decide_friend(&request_id,false){if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::message!("Не удалось сохранить решение: {error}", "Could not save your decision: {error}").into());}return}
                     let nickname = config.lock().expect("config lock").imlink.network_name.clone();
                     let ip = request.sender_ip;
                     let request_id_thread = request_id.clone();
@@ -1113,7 +1120,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 social.dismiss_request(&request_id);
                 if let Some(ui) = weak.upgrade() {
                     populate_social_request(&ui, social.peek_request().as_ref());
-                    ui.set_status_text("Запрос отклонён.".into());
+                    ui.set_status_text(locale::text("Запрос отклонён.", "Request declined.").into());
                 }
                 return;
             }
@@ -1124,9 +1131,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let mut guard = config.lock().expect("config lock");
                         let original=guard.clone();
                         upsert_imlink_friend(&mut guard, &request.sender_ip.to_string(), &request.sender_nickname, &request.sender_profile_id);
-                        if let Err(error)=guard.save(&paths){*guard=original;if let Some(ui)=weak.upgrade(){ui.set_status_text(format!("Не удалось сохранить друга: {error}").into());}return}
+                        if let Err(error)=guard.save(&paths){*guard=original;if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::message!("Не удалось сохранить друга: {error}", "Could not save friend: {error}").into());}return}
                     }
-                    if let Err(error)=social.decide_friend(&request_id,true){if let Some(ui)=weak.upgrade(){ui.set_status_text(format!("Не удалось сохранить подтверждение: {error}").into());}return}
+                    if let Err(error)=social.decide_friend(&request_id,true){if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::message!("Не удалось сохранить подтверждение: {error}", "Could not save confirmation: {error}").into());}return}
                     social.trust_peer(request.sender_ip);
                     let nickname = config.lock().expect("config lock").imlink.network_name.clone();
                     let local_presence = presence.lock().map(|p| p.clone()).unwrap_or_default();
@@ -1170,7 +1177,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         populate_groups(&ui, &config.lock().expect("config lock"));
                         ui.set_selected_group_id(request.group_id.into());
                         ui.set_selected_group_name(request.group_name.into());
-                        ui.set_status_text("Приглашение в группу принято.".into());
+                        ui.set_status_text(locale::text("Приглашение в группу принято.", "Group invitation accepted.").into());
                     }
                 }
                 "session_invite" | "join_approved" => {
@@ -1183,7 +1190,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "join_request" => {
                     let snapshot = presence.lock().map(|p| p.clone()).unwrap_or_default();
                     if !snapshot.joinable {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text("Нельзя одобрить запрос: ваша текущая сессия не открыта для подключения.".into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Нельзя одобрить запрос: ваша текущая сессия не открыта для подключения.", "Open your current session to connections before accepting this request.").into()); }
                         return;
                     }
                     social.dismiss_request(&request_id);
@@ -1199,7 +1206,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 "world_request" => {
                     if world_name.trim().is_empty() {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text("Выберите локальный мир, который хотите предложить.".into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Выберите локальный мир, который хотите предложить.", "Choose a local world to share.").into()); }
                         return;
                     }
                     social.dismiss_request(&request_id);
@@ -1228,21 +1235,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let world_name = world_name.to_string();
             let friend_address = friend_address.to_string();
             let Some(peer) = peers.snapshot().into_iter().find(|peer| peer.address.ip().to_string() == friend_address) else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("ImLink: друг больше не отвечает.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("ImLink: друг больше не отвечает.", "Your friend has stopped responding.").into()); }
                 return;
             };
             let Some(peer_sync_port) = peer.presence.sync_port else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("ImLink: у друга недоступен канал синхронизации.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("ImLink: у друга недоступен канал синхронизации.", "Your friend's sync service is unavailable.").into()); }
                 return;
             };
             let receiver_world_port = peer.presence.world_port.unwrap_or_else(|| peer_sync_port.saturating_add(1));
             let Some(instance) = load_instances(&share_paths).unwrap_or_default().into_iter().find(|item| item.id.to_string() == instance_id) else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сборка для отправки мира не найдена.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сборка для отправки мира не найдена.", "The instance containing the world could not be found.").into()); }
                 return;
             };
             let saves = instance.game_dir.join("saves");
             let Ok(info) = crate::worlds::inspect_world(&saves, &world_name) else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Мир для отправки не найден или недоступен.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Мир для отправки не найден или недоступен.", "The selected world is unavailable.").into()); }
                 return;
             };
             let sender_nickname = presence.lock().ok().map(|p| p.nickname.clone()).unwrap_or_else(|| "Player".into());
@@ -1250,7 +1257,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_world_share_busy(true);
                 ui.set_world_share_progress(2);
                 ui.set_world_share_stage("Подготовка manifest".into());
-                ui.set_status_text(format!("Готовим мир «{}» к безопасной LAN-передаче…", info.name).into());
+                ui.set_status_text(locale::message!("Готовим мир «{}» к безопасной LAN-передаче…", "Preparing “{}” for LAN transfer…", info.name).into());
             }
             let weak_thread = weak.clone();
             let share_state = Arc::clone(&share_state);
@@ -1284,12 +1291,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             Ok(()) => {
                                 ui.set_world_share_progress(100);
                                 ui.set_world_share_stage("Предложение отправлено".into());
-                                ui.set_status_text("Предложение мира отправлено. Передача начнётся только после подтверждения друга.".into());
+                                ui.set_status_text(locale::text("Предложение мира отправлено. Передача начнётся только после подтверждения друга.", "World offered. Transfer will begin when your friend accepts.").into());
                             }
                             Err(err) => {
                                 ui.set_world_share_progress(0);
                                 ui.set_world_share_stage("Ошибка передачи".into());
-                                ui.set_status_text(format!("Не удалось предложить мир: {err}").into());
+                                ui.set_status_text(locale::message!("Не удалось предложить мир: {err}", "Could not offer world: {err}").into());
                             }
                         }
                     }
@@ -1306,17 +1313,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let offer_id = offer_id.to_string();
             let offer = offers.lock().ok().and_then(|guard| guard.iter().find(|offer| offer.offer_id == offer_id).cloned());
             let Some(offer) = offer else {
-                if let Some(ui) = weak.upgrade() { populate_incoming_world_offer(&ui, None); ui.set_status_text("Предложение мира уже недоступно.".into()); }
+                if let Some(ui) = weak.upgrade() { populate_incoming_world_offer(&ui, None); ui.set_status_text(locale::text("Предложение мира уже недоступно.", "This world offer has expired.").into()); }
                 return;
             };
             let Some(ui_now) = weak.upgrade() else { return; };
             let active_id = ui_now.get_active_instance_id().to_string();
             if active_id.is_empty() {
-                ui_now.set_status_text("Сначала выберите сборку, в которую сохранить мир.".into());
+                ui_now.set_status_text(locale::text("Сначала выберите сборку, в которую сохранить мир.", "Choose the instance where you want to save the world.").into());
                 return;
             }
             let Some(instance) = load_instances(&receive_paths).unwrap_or_default().into_iter().find(|item| item.id.to_string() == active_id) else {
-                ui_now.set_status_text("Активная сборка не найдена.".into());
+                ui_now.set_status_text(locale::text("Активная сборка не найдена.", "Active instance not found.").into());
                 return;
             };
             ui_now.set_incoming_world_offer_visible(false);
@@ -1349,11 +1356,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             Ok(path) => {
                                 crate::imlink::world_share::dismiss_offer(&offers_done, &offer_id_done);
                                 populate_instance_detail(&ui, &paths_done, &ui.get_active_instance_id().to_string());
-                                ui.set_status_text(format!("Мир получен: {}", path.file_name().and_then(|n| n.to_str()).unwrap_or("world")).into());
+                                ui.set_status_text(locale::message!("Мир получен: {}", "World received: {}", path.file_name().and_then(|n| n.to_str()).unwrap_or("world")).into());
                                 populate_incoming_world_offer(&ui, crate::imlink::world_share::peek_offer(&offers_done).as_ref());
                             }
                             Err(err) => {
-                                ui.set_status_text(format!("Передача мира не завершена: {err}").into());
+                                ui.set_status_text(locale::message!("Передача мира не завершена: {err}", "World transfer incomplete: {err}").into());
                                 populate_incoming_world_offer(&ui, Some(&offer));
                             }
                         }
@@ -1371,7 +1378,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             crate::imlink::world_share::dismiss_offer(&offers, &offer_id);
             if let Some(ui) = weak.upgrade() {
                 populate_incoming_world_offer(&ui, crate::imlink::world_share::peek_offer(&offers).as_ref());
-                ui.set_status_text("Предложение мира отклонено. Файлы не передавались.".into());
+                ui.set_status_text(locale::text("Предложение мира отклонено. Файлы не передавались.", "World offer declined. No files were transferred.").into());
             }
         });
     }
@@ -1383,7 +1390,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.on_filter_instances(move |query, loader| {
             if let Some(ui) = weak.upgrade() {
                 populate_instances_filtered(&ui, &filter_paths, query.as_str(), loader.as_str());
-                ui.set_status_text("Фильтр библиотеки применён.".into());
+                ui.set_status_text(locale::text("Фильтр библиотеки применён.", "Library filter applied.").into());
             }
         });
     }
@@ -1443,7 +1450,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     ui.set_active_instance_id(id.clone().into());
                     ui.set_active_instance_name(instance.name.clone().into());
                     ui.invoke_open_instance(id.into());
-                    ui.set_status_text(format!("Активная сборка: {}", instance.name).into());
+                    ui.set_status_text(locale::message!("Активная сборка: {}", "Active instance: {}", instance.name).into());
                 }
             }
         });
@@ -1458,11 +1465,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let loader_text = loader.to_string().trim().to_string();
             let requested_loader_version = loader_version.to_string().trim().to_string();
             if name.is_empty() || minecraft.is_empty() {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Укажи название и версию Minecraft.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Укажи название и версию Minecraft.", "Enter a name and a Minecraft version.").into()); }
                 return;
             }
             if let Some(ui) = weak.upgrade() {
-                ui.set_status_text(format!("Проверяем Minecraft {minecraft} и доступность загрузчика…").into());
+                ui.set_status_text(locale::message!("Проверяем Minecraft {minecraft} и доступность загрузчика…", "Checking Minecraft {minecraft} and loader availability…").into());
             }
             let weak = weak.clone();
             let paths = create_paths.clone();
@@ -1481,9 +1488,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 ui.set_page(1);
                                 ui.set_instance_section(0);
                                 ui.set_content_kind("mod".into());
-                                ui.set_status_text("Сборка создана. Можно ставить контент или сразу запускать.".into());
+                                ui.set_status_text(locale::text("Сборка создана. Можно ставить контент или сразу запускать.", "Instance created. Add content or play now.").into());
                             }
-                            Err(err) => ui.set_status_text(format!("Не удалось создать сборку: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Не удалось создать сборку: {err}", "Could not create instance: {err}").into()),
                         }
                     }
                 });
@@ -1534,7 +1541,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_content_operation_project(project_id.clone().into());
                 ui.set_content_operation_progress(0);
                 ui.set_content_operation_stage("Подготовка modpack".into());
-                ui.set_status_text("Скачиваем manifest модпака…".into());
+                ui.set_status_text(locale::text("Скачиваем manifest модпака…", "Downloading the modpack manifest…").into());
             }
             thread::spawn(move || {
                 let _download=crate::downloads::Scope::new("Установка онлайн-сборки");
@@ -1574,8 +1581,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 ui.set_content_operation_project("".into());
                                 ui.set_content_operation_progress(0);
                                 ui.set_content_operation_stage("".into());
-                                ui.set_status_text(format!(
-                                    "Модпак установлен: {} файлов, server-only пропущено: {}.",
+                                ui.set_status_text(locale::message!(
+                                    "Модпак установлен: {} файлов, server-only пропущено: {}.", "Modpack installed: {} files, {} server-only files skipped.",
                                     report.downloaded_files, report.skipped_server_only
                                 ).into());
                             }
@@ -1583,7 +1590,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 ui.set_content_operation_project("".into());
                                 ui.set_content_operation_progress(0);
                                 ui.set_content_operation_stage("".into());
-                                ui.set_status_text(format!("Не удалось установить модпак: {err}").into());
+                                ui.set_status_text(locale::message!("Не удалось установить модпак: {err}", "Could not install modpack: {err}").into());
                             },
                         }
                     }
@@ -1606,7 +1613,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let candidates = candidates_state.lock().expect("import candidates").clone();
             if let Some(ui) = weak.upgrade() {
                 populate_import_items(&ui, &candidates, &selection);
-                ui.set_status_text(format!("Выбрано сборок: {}", selection.len()).into());
+                ui.set_status_text(locale::message!("Выбрано сборок: {}", "Selected instances: {}", selection.len()).into());
             }
         });
     }
@@ -1638,7 +1645,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Some(ui) = weak.upgrade() {
                 let selection = selection_state.lock().expect("import selection");
                 populate_import_items(&ui, &candidates, &selection);
-                ui.set_status_text("Параметры импорта сохранены. Эти значения имеют приоритет над автоопределением.".into());
+                ui.set_status_text(locale::text("Параметры импорта сохранены. Эти значения имеют приоритет над автоопределением.", "Import settings saved. Your choices override automatic detection.").into());
             }
         });
     }
@@ -1651,7 +1658,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mutation_running=game_running.clone();
         ui.on_import_selected(move |launcher_name, root_path| {
             let Some(operation)=crate::core::operation::MutationGuard::acquire(&mutation_running) else {
-                if let Some(ui)=weak.upgrade(){ui.set_status_text("Дождись завершения операции и закрой Minecraft перед импортом.".into());}return;
+                if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Дождись завершения операции и закрой Minecraft перед импортом.", "Wait for the current operation to finish and close Minecraft before importing.").into());}return;
             };
             let launcher_name = launcher_name.to_string();
             let root_path = root_path.to_string();
@@ -1661,12 +1668,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .cloned()
                 .collect();
             if sources.is_empty() {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Отметь хотя бы одну сборку для импорта.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Отметь хотя бы одну сборку для импорта.", "Select at least one instance to import.").into()); }
                 return;
             }
             if let Some(ui) = weak.upgrade() {
                 ui.set_import_busy(true);
-                ui.set_status_text(format!("Импортируем выбранные сборки из {launcher_name}…").into());
+                ui.set_status_text(locale::message!("Импортируем выбранные сборки из {launcher_name}…", "Importing selected instances from {launcher_name}…").into());
             }
             let weak = weak.clone();
             let paths = import_paths.clone();
@@ -1692,7 +1699,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let done = imported_instances.len() + failures.len();
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(ui) = weak_progress.upgrade() {
-                            ui.set_status_text(format!("Импорт: {name} ({done}/{total})").into());
+                            ui.set_status_text(locale::message!("Импорт: {name} ({done}/{total})", "Importing {name} ({done}/{total})").into());
                         }
                     });
                 }
@@ -1797,12 +1804,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         populate_instances(&ui, &paths);
                         populate_instance_detail(&ui, &paths, &id);
                         mark_catalog_project_state(&ui, &project_id, false, true);
-                        ui.set_status_text(format!(
-                            "{title} добавлен в очередь. Сейчас ничего не скачивается — {} объект(ов) установятся перед следующим запуском Minecraft.",
+                        ui.set_status_text(locale::message!(
+                            "{title} добавлен в очередь. Сейчас ничего не скачивается — {} объект(ов) установятся перед следующим запуском Minecraft.", "{title} queued. {} item(s) will be installed before the next Minecraft launch.",
                             queued
                         ).into());
                     }
-                    Err(err) => ui.set_status_text(format!("Не удалось добавить в очередь: {err}").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось добавить в очередь: {err}", "Could not queue item: {err}").into()),
                 }
             }
         });
@@ -1832,9 +1839,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         populate_instances(&ui, &queue_paths);
                         populate_instance_detail(&ui, &queue_paths, &id);
                         mark_catalog_project_state(&ui, &project_id, false, false);
-                        ui.set_status_text(format!("Убрано из очереди. Осталось: {remaining}.").into());
+                        ui.set_status_text(locale::message!("Убрано из очереди. Осталось: {remaining}.", "Removed from queue. {remaining} remaining.").into());
                     }
-                    Err(err) => ui.set_status_text(format!("Не удалось изменить очередь: {err}").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось изменить очередь: {err}", "Could not update queue: {err}").into()),
                 }
             }
         });
@@ -1846,7 +1853,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mutation_running = Arc::clone(&game_running);
         ui.on_remove_catalog_project(move |project_id, instance_id, project_type, title| {
             let Some(operation)=crate::core::operation::MutationGuard::acquire(&mutation_running) else {
-                if let Some(ui)=weak.upgrade(){ui.set_status_text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.".into());}
+                if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.", "Wait for the current operation to finish or close Minecraft before changing instance files.").into());}
                 return;
             };
             let weak = weak.clone();
@@ -1855,7 +1862,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let instance_id = instance_id.to_string();
             let project_type = project_type.to_string();
             let title = title.to_string();
-            if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("Удаляем {title}…").into()); }
+            if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("Удаляем {title}…", "Removing {title}…").into()); }
             thread::spawn(move || {
                 let _operation=operation;
                 let instances = load_instances(&paths).unwrap_or_default();
@@ -1885,10 +1892,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 populate_instances(&ui, &paths_done);
                                 populate_instance_detail(&ui, &paths_done, &id_done);
                                 mark_catalog_project_state(&ui, &project_done, false, false);
-                                ui.set_status_text(format!("{title} удалён. Удалено файлов: {count}.").into());
+                                ui.set_status_text(locale::message!("{title} удалён. Удалено файлов: {count}.", "Removed {title} and {count} file(s).").into());
                             }
-                            Ok(_) => ui.set_status_text("Не удалось безопасно определить файл этого импортированного объекта. Удаление отменено.".into()),
-                            Err(err) => ui.set_status_text(format!("Удаление не удалось: {err}").into()),
+                            Ok(_) => ui.set_status_text(locale::text("Не удалось безопасно определить файл этого импортированного объекта. Удаление отменено.", "The imported file could not be identified. Removal cancelled.").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Удаление не удалось: {err}", "Removal failed: {err}").into()),
                         }
                     }
                 });
@@ -1903,7 +1910,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mutation_running = Arc::clone(&game_running);
         ui.on_update_single_mod(move |instance_id, file_name| {
             let Some(operation)=crate::core::operation::MutationGuard::acquire(&mutation_running) else {
-                if let Some(ui)=weak.upgrade(){ui.set_status_text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.".into());}
+                if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.", "Wait for the current operation to finish or close Minecraft before changing instance files.").into());}
                 return;
             };
             let weak = weak.clone();
@@ -1912,7 +1919,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let instance_id = instance_id.to_string();
             let file_name = file_name.to_string();
             if let Some(ui) = weak.upgrade() {
-                ui.set_status_text(format!("Проверяем обновление только для {file_name}…").into());
+                ui.set_status_text(locale::message!("Проверяем обновление только для {file_name}…", "Checking for updates to {file_name}…").into());
             }
             thread::spawn(move || {
                 let _operation=operation;
@@ -1945,13 +1952,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             Ok(report) if report.updated => {
                                 populate_instances(&ui, &paths_done);
                                 populate_instance_detail(&ui, &paths_done, &id_done);
-                                ui.set_status_text(format!(
-                                    "{}: {} → {}. Установлено файлов: {}. Старый JAR сохранён в backup.",
+                                ui.set_status_text(locale::message!(
+                                    "{}: {} → {}. Установлено файлов: {}. Старый JAR сохранён в backup.", "{}: {} → {}. Installed {} files and backed up the previous JAR.",
                                     report.mod_name, report.previous_version, report.new_version, report.installed_files
                                 ).into());
                             }
-                            Ok(report) => ui.set_status_text(format!("{} уже на последней совместимой версии {}.", report.mod_name, report.new_version).into()),
-                            Err(err) => ui.set_status_text(format!("Обновление отменено: {err}").into()),
+                            Ok(report) => ui.set_status_text(locale::message!("{} уже на последней совместимой версии {}.", "{} is already on the latest compatible version ({}).", report.mod_name, report.new_version).into()),
+                            Err(err) => ui.set_status_text(locale::message!("Обновление отменено: {err}", "Update cancelled: {err}").into()),
                         }
                     }
                 });
@@ -1965,7 +1972,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mutation_running = Arc::clone(&game_running);
         ui.on_remove_installed_content(move |instance_id, kind, name| {
             let Some(operation)=crate::core::operation::MutationGuard::acquire(&mutation_running) else {
-                if let Some(ui)=weak.upgrade(){ui.set_status_text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.".into());}
+                if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.", "Wait for the current operation to finish or close Minecraft before changing instance files.").into());}
                 return;
             };
             let instance_id = instance_id.to_string();
@@ -1974,7 +1981,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let weak_thread = weak.clone();
             let paths = remove_paths.clone();
             if let Some(ui) = weak.upgrade() {
-                ui.set_status_text(format!("Удаляем {name}…").into());
+                ui.set_status_text(locale::message!("Удаляем {name}…", "Removing {name}…").into());
             }
             thread::spawn(move || {
                 let _operation=operation;
@@ -2019,9 +2026,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             Ok(id) => {
                                 populate_instances(&ui, &paths_done);
                                 populate_instance_detail(&ui, &paths_done, &id);
-                                ui.set_status_text(format!("Удалено: {name}").into());
+                                ui.set_status_text(locale::message!("Удалено: {name}", "Removed {name}").into());
                             }
-                            Err(err) => ui.set_status_text(format!("Удаление не выполнено: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Удаление не выполнено: {err}", "Could not remove item: {err}").into()),
                         }
                     }
                 });
@@ -2170,7 +2177,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mutation_running = Arc::clone(&game_running);
         ui.on_update_all_mods(move |instance_id| {
             let Some(operation)=crate::core::operation::MutationGuard::acquire(&mutation_running) else {
-                if let Some(ui)=weak.upgrade(){ui.set_status_text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.".into());}
+                if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.", "Wait for the current operation to finish or close Minecraft before changing instance files.").into());}
                 return;
             };
             let id = instance_id.to_string();
@@ -2189,7 +2196,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(ui) = weak_thread.upgrade() {
                             ui.set_update_busy(false);
-                            ui.set_update_summary("Сборка больше не найдена.".into());
+                            ui.set_update_summary(locale::text("Сборка больше не найдена.", "This instance is no longer available.").into());
                         }
                     });
                     return;
@@ -2229,8 +2236,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 ui.set_status_text(summary.into());
                             }
                             Err(err) => {
-                                ui.set_update_summary(format!("Обновление не применено: {err}").into());
-                                ui.set_status_text(format!("Обновление не применено: {err}").into());
+                                ui.set_update_summary(locale::message!("Обновление не применено: {err}", "Could not apply update: {err}").into());
+                                ui.set_status_text(locale::message!("Обновление не применено: {err}", "Could not apply update: {err}").into());
                             }
                         }
                     }
@@ -2245,7 +2252,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mutation_running = Arc::clone(&game_running);
         ui.on_rollback_mod_update(move |instance_id| {
             let Some(operation)=crate::core::operation::MutationGuard::acquire(&mutation_running) else {
-                if let Some(ui)=weak.upgrade(){ui.set_status_text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.".into());}
+                if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.", "Wait for the current operation to finish or close Minecraft before changing instance files.").into());}
                 return;
             };
             let id = instance_id.to_string();
@@ -2262,7 +2269,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(ui) = weak_thread.upgrade() {
                             ui.set_update_busy(false);
-                            ui.set_status_text("Сборка больше не найдена.".into());
+                            ui.set_status_text(locale::text("Сборка больше не найдена.", "This instance is no longer available.").into());
                         }
                     });
                     return;
@@ -2285,9 +2292,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 ui.set_rollback_available(false);
                                 ui.set_rollback_detail("Откат применён. Этот snapshot больше не используется.".into());
                                 ui.set_update_summary("Предыдущий набор модов восстановлен.".into());
-                                ui.set_status_text("Обновление модов успешно отменено.".into());
+                                ui.set_status_text(locale::text("Обновление модов успешно отменено.", "Mod update rolled back.").into());
                             }
-                            Err(err) => ui.set_status_text(format!("Откат не выполнен: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Откат не выполнен: {err}", "Could not roll back: {err}").into()),
                         }
                     }
                 });
@@ -2331,7 +2338,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 let text = format_migration_analysis(&analysis, &target);
                                 ui.set_migration_analysis(text.into());
                                 ui.set_migration_ready(true);
-                                ui.set_status_text(format!("Проверка завершена: {} переносимо, {} не переносимо.", analysis.transferable(), analysis.blocked()).into());
+                                ui.set_status_text(locale::message!("Проверка завершена: {} переносимо, {} не переносимо.", "Check complete: {} compatible, {} incompatible.", analysis.transferable(), analysis.blocked()).into());
                             }
                             Err(err) => {
                                 ui.set_migration_analysis(format!("Проверка не удалась: {err}").into());
@@ -2351,7 +2358,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mutation_running = Arc::clone(&game_running);
         ui.on_execute_migration(move |instance_id, target| {
             let Some(operation)=crate::core::operation::MutationGuard::acquire(&mutation_running) else {
-                if let Some(ui)=weak.upgrade(){ui.set_status_text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.".into());}
+                if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::text("Дождись завершения другой операции или закрой Minecraft перед изменением файлов сборки.", "Wait for the current operation to finish or close Minecraft before changing instance files.").into());}
                 return;
             };
             let id = instance_id.to_string();
@@ -2390,11 +2397,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 ui.set_instance_section(6);
                                 ui.set_migration_ready(false);
                                 ui.set_migration_analysis(format!("Новая сборка «{}» создана. Установлено проектов: {}. Не перенесено: {}. Старая сборка сохранена без изменений.", report.instance.name, report.installed_projects, report.skipped_projects).into());
-                                ui.set_status_text(format!("Перенос завершён: {}", report.instance.name).into());
+                                ui.set_status_text(locale::message!("Перенос завершён: {}", "Migration complete: {}", report.instance.name).into());
                             }
                             Err(err) => {
-                                ui.set_migration_analysis(format!("Перенос не выполнен: {err}").into());
-                                ui.set_status_text(format!("Перенос не выполнен: {err}").into());
+                                ui.set_migration_analysis(locale::message!("Перенос не выполнен: {err}", "Migration failed: {err}").into());
+                                ui.set_status_text(locale::message!("Перенос не выполнен: {err}", "Migration failed: {err}").into());
                             }
                         }
                     }
@@ -2448,13 +2455,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         match result {
                             Ok(detail)=>{
                                 apply_instance_detail(&ui,&done_paths,detail);
-                                ui.set_status_text(format!("Открыта сборка: {}",ui.get_active_instance_name()).into());
+                                ui.set_status_text(locale::message!("Открыта сборка: {}", "Opened instance: {}",ui.get_active_instance_name()).into());
                                 if ui.get_page()==1 && ui.get_instance_section()<=2 {
                                     ui.set_catalog_loading(true);
                                     ui.invoke_search_catalog(ui.get_search_query(),ui.get_search_minecraft(),ui.get_search_loader(),ui.get_content_kind(),ui.get_mod_category(),ui.get_mod_sort(),ui.get_mod_environment());
                                 }
                             },
-                            Err(error)=>{ui.set_instance_open_error(error.clone().into());ui.set_status_text(format!("Не удалось открыть сборку: {error}").into());}
+                            Err(error)=>{ui.set_instance_open_error(error.clone().into());ui.set_status_text(locale::message!("Не удалось открыть сборку: {error}", "Could not open instance: {error}").into());}
                         }
                         ui.set_instance_loading(false);
                     }
@@ -2489,7 +2496,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let profile_name = profile_name.to_string().trim().to_string();
             if !profile_name.is_empty() && !is_valid_minecraft_username(&profile_name) {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_status_text("Ник должен содержать 3–16 символов: латинские буквы, цифры или _.".into());
+                    ui.set_status_text(locale::text("Ник должен содержать 3–16 символов: латинские буквы, цифры или _.", "Use 3–16 letters (A–Z), digits, or underscores.").into());
                 }
                 return;
             }
@@ -2529,9 +2536,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Ok(_) => {
                         populate_instances(&ui, &save_paths);
                         populate_instance_detail(&ui, &save_paths, &id);
-                        ui.set_status_text("Параметры запуска этой сборки сохранены.".into());
+                        ui.set_status_text(locale::text("Параметры запуска этой сборки сохранены.", "Launch settings saved for this instance.").into());
                     }
-                    Err(err) => ui.set_status_text(format!("Не удалось сохранить параметры: {err}").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось сохранить параметры: {err}", "Could not save settings: {err}").into()),
                 }
             }
         });
@@ -2551,19 +2558,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let id = instance_id.to_string();
             let instances = load_instances(&launch_paths).unwrap_or_default();
             let Some(mut instance) = instances.into_iter().find(|i| i.id.to_string() == id) else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сборка не найдена.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сборка не найдена.", "Instance not found.").into()); }
                 return;
             };
             let profile = match select_or_create_profile(&launch_paths, &instance) {
                 Ok(profile) => profile,
                 Err(err) => {
-                    if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("Не удалось подготовить локальный профиль: {err}").into()); }
+                    if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("Не удалось подготовить локальный профиль: {err}", "Could not prepare local profile: {err}").into()); }
                     return;
                 }
             };
             if game_running.swap(true, Ordering::SeqCst) {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_status_text("Minecraft уже запущен или сейчас подготавливается.".into());
+                    ui.set_status_text(locale::text("Minecraft уже запущен или сейчас подготавливается.", "Minecraft is running or preparing to launch.").into());
                 }
                 return;
             }
@@ -2595,10 +2602,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 runtime_settings.pause_background_scans = false;
             }
             if let Some(ui) = weak.upgrade() {
-                ui.set_status_text(format!("Подготавливаем {}…", instance.name).into());
+                ui.set_status_text(locale::message!("Подготавливаем {}…", "Preparing {}…", instance.name).into());
                 ui.set_launch_busy(true);
                 ui.set_launch_progress(3);
-                ui.set_launch_stage("Подготовка runtime".into());
+                ui.set_launch_stage(locale::text("Подготовка runtime", "Preparing the runtime").into());
                 ui.set_launch_log_tail(format!("Запуск: {}\nMinecraft {} • {}", instance.name, instance.minecraft_version, instance.loader.label()).into());
                 ui.set_launch_details_open(false);
             }
@@ -2638,7 +2645,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     if crate::import::metadata::refine(&mut instance,missing) {
                         if missing {instance.launch.java_mode="auto".into();instance.launch.java_path=None;instance.java_path=None;}
                         if let Err(error)=save_instance(&paths_thread,&instance){
-                            game_running.store(false,Ordering::SeqCst);let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_launch_busy(false);ui.set_status_text(format!("Не удалось сохранить исправленные параметры импорта: {error}").into());});return;
+                            game_running.store(false,Ordering::SeqCst);let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_launch_busy(false);ui.set_status_text(locale::message!("Не удалось сохранить исправленные параметры импорта: {error}", "Could not save corrected import settings: {error}").into());});return;
                         }
                         progress(format!("Импорт восстановлен: Minecraft {} · {} {}",instance.minecraft_version,instance.loader.label(),instance.loader_version.as_deref().unwrap_or("авто")));
                     }
@@ -2646,7 +2653,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if matches!(instance.loader,LoaderKind::Forge|LoaderKind::NeoForge)&&instance.loader_version.is_none(){
                     match resolve_created_loader_version(&instance.loader,&instance.minecraft_version,"") {
                         Ok(version)=>{instance.loader_version=version;if let Err(error)=save_instance(&paths_thread,&instance){progress(format!("Параметры загрузчика не сохранены: {error}"));}},
-                        Err(error)=>{game_running.store(false,Ordering::SeqCst);let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_launch_busy(false);ui.set_status_text(format!("Не удалось подобрать загрузчик импортированной сборки: {error}").into());});return;}
+                        Err(error)=>{game_running.store(false,Ordering::SeqCst);let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_launch_busy(false);ui.set_status_text(locale::message!("Не удалось подобрать загрузчик импортированной сборки: {error}", "Could not determine the loader for the imported instance: {error}").into());});return;}
                     }
                 }
                 let pending_before = PendingContentQueue::load(&instance.game_dir).items.len();
@@ -2664,8 +2671,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                         let _ = ui.show();
                                         ui.set_launch_busy(false);
                                         ui.set_minecraft_running(false);
-                                        ui.set_launch_stage("Ошибка очереди контента".into());
-                                        ui.set_status_text(format!("Контент скачан, но состояние сборки не сохранено: {err}").into());
+                                        ui.set_launch_stage(locale::text("Ошибка очереди контента", "Content queue error").into());
+                                        ui.set_status_text(locale::message!("Контент скачан, но состояние сборки не сохранено: {err}", "Content downloaded, but instance state could not be saved: {err}").into());
                                     }
                                 });
                                 return;
@@ -2706,9 +2713,9 @@ error: {}
                                     let _ = ui.show();
                                     ui.set_launch_busy(false);
                                     ui.set_minecraft_running(false);
-                                    ui.set_launch_stage("Ошибка очереди контента".into());
-                                    ui.set_status_text(format!("Запуск остановлен: {err}").into());
-                                    ui.set_diagnostic_title("Не удалось установить контент из очереди".into());
+                                    ui.set_launch_stage(locale::text("Ошибка очереди контента", "Content queue error").into());
+                                    ui.set_status_text(locale::message!("Запуск остановлен: {err}", "Launch stopped: {err}").into());
+                                    ui.set_diagnostic_title(locale::text("Не удалось установить контент из очереди", "Could not install queued content").into());
                                     ui.set_diagnostic_detail(err.clone().into());
                                     ui.set_diagnostic_action("Проверь сеть или убери проблемный объект из очереди. Остальные элементы сохраняются и не теряются.".into());
                                     ui.set_diagnostic_source(paths_thread.logs.join("launch-error-last.txt").to_string_lossy().to_string().into());
@@ -2734,7 +2741,7 @@ error: {}
                         if let Ok(mut p) = presence_thread.lock() { p.playing = false; p.joinable = false; }
                         if crate::downloads::is_cancelled_error(&err) {
                             let weak=weak_thread.clone();
-                            let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){let _=ui.show();ui.set_launch_busy(false);ui.set_minecraft_running(false);ui.set_launch_stage("Отменено".into());ui.set_status_text("Загрузка и подготовка запуска отменены. Готовые проверенные файлы остались в кэше.".into());});
+                            let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){let _=ui.show();ui.set_launch_busy(false);ui.set_minecraft_running(false);ui.set_launch_stage(locale::text("Отменено", "Cancelled").into());ui.set_status_text(locale::text("Загрузка и подготовка запуска отменены. Готовые проверенные файлы остались в кэше.", "Launch preparation cancelled. Verified downloads remain in the cache.").into());});
                             return;
                         }
                         let report = format!(
@@ -2749,9 +2756,9 @@ error: {}
                                 let _ = ui.show();
                                 ui.set_launch_busy(false);
                                 ui.set_minecraft_running(false);
-                                ui.set_launch_stage("Ошибка подготовки".into());
-                                ui.set_status_text(format!("Запуск не подготовлен: {err}").into());
-                                ui.set_diagnostic_title("Не удалось подготовить запуск".into());
+                                ui.set_launch_stage(locale::text("Ошибка подготовки", "Preparation failed").into());
+                                ui.set_status_text(locale::message!("Запуск не подготовлен: {err}", "Launch preparation failed: {err}").into());
+                                ui.set_diagnostic_title(locale::text("Не удалось подготовить запуск", "Could not prepare the launch").into());
                                 ui.set_diagnostic_detail(err.clone().into());
                                 ui.set_diagnostic_action("Открой вкладку «Диагностика». Подробность сохранена в launch-error-last.txt.".into());
                                 ui.set_diagnostic_source(paths_thread.logs.join("launch-error-last.txt").to_string_lossy().to_string().into());
@@ -2775,7 +2782,7 @@ error: {}
                 }
 
                 let session_ready=if advertise_session {
-                    progress("Готовим сборку для подключения друзей…".into());
+                    progress(locale::text("Готовим сборку для подключения друзей…", "Preparing the instance for friends to join…").into());
                     match crate::imlink::sync::prepare_session_pack(&instance,&session_share,true){
                         Ok(ready)=>ready,
                         Err(error)=>{progress(format!("Не удалось подготовить передачу сборки: {error}. Игра запустится, публикация этой сессии отключена."));false}
@@ -2813,8 +2820,8 @@ error: {}
                                 let _ = ui.show();
                                 ui.set_launch_busy(false);
                                 ui.set_minecraft_running(false);
-                                ui.set_launch_stage("Ошибка запуска Java".into());
-                                ui.set_status_text(format!("Не удалось запустить Java: {err}").into());
+                                ui.set_launch_stage(locale::text("Ошибка запуска Java", "Java launch failed").into());
+                                ui.set_status_text(locale::message!("Не удалось запустить Java: {err}", "Could not start Java: {err}").into());
                             }
                             if let Some(tray) = tray.upgrade() { tray.set_game_running(false); }
                         });
@@ -2829,11 +2836,11 @@ error: {}
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak_started.upgrade() {
                         ui.set_launch_progress(100);
-                        ui.set_launch_stage("Minecraft запущен".into());
+                        ui.set_launch_stage(locale::text("Minecraft запущен", "Minecraft is running").into());
                         ui.set_launch_busy(false);
                         ui.set_minecraft_running(true);
                         ui.set_launch_details_open(false);
-                        ui.set_status_text(format!("Minecraft запущен: {version_id}. ImLauncher продолжает работать в трее и поддерживает ImLink.").into());
+                        ui.set_status_text(locale::message!("Minecraft запущен: {version_id}. ImLauncher продолжает работать в трее и поддерживает ImLink.", "Minecraft {version_id} is running. ImLauncher is available in the system tray.").into());
                         if hide_on_launch { let _ = ui.hide(); }
                     }
                     if let Some(tray) = tray_started.upgrade() { tray.set_game_running(true); }
@@ -2845,13 +2852,13 @@ error: {}
                     match crate::cosmetics::lan_runtime::recover_after_crash(&paths_thread,&instance,launch_started){
                         Ok(Some(notice))=>{
                             skin_recovery=Some(notice.clone());
-                            let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||{if let Some(ui)=weak.upgrade(){ui.set_launch_busy(true);ui.set_minecraft_running(false);ui.set_launch_stage("Повторный запуск без модуля скинов…".into());ui.set_status_text(notice.into());}});
+                            let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||{if let Some(ui)=weak.upgrade(){ui.set_launch_busy(true);ui.set_minecraft_running(false);ui.set_launch_stage(locale::text("Повторный запуск без модуля скинов…", "Retrying without the skin module…").into());ui.set_status_text(notice.into());}});
                             // Exactly one retry, with the same game settings and mod set.
                             // Only the confirmed faulty launcher-owned skin hook is parked.
                             launch_started=std::time::SystemTime::now();
                             match crate::runtime::process::GameProcess::spawn(&plan.java,&plan.working_dir,&plan.args,&plan.log_file,&runtime_settings){
                                 Ok(retry)=>{
-                                    let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||{if let Some(ui)=weak.upgrade(){ui.set_launch_busy(false);ui.set_minecraft_running(true);ui.set_launch_stage("Запуск без модуля скинов".into());}});
+                                    let weak=weak_thread.clone();let _=slint::invoke_from_event_loop(move||{if let Some(ui)=weak.upgrade(){ui.set_launch_busy(false);ui.set_minecraft_running(true);ui.set_launch_stage(locale::text("Запуск без модуля скинов", "Launching without the skin module").into());}});
                                     result=retry.wait();
                                 }
                                 Err(err)=>result=Err(err),
@@ -2887,7 +2894,7 @@ error: {}
                                 let _ = ui.show();
                                 ui.set_diagnostic_instance_id(diagnostic_instance_id.clone().into());
                                 ui.set_crash_open(true);
-                                ui.set_diagnostic_title("Minecraft завершился с ошибкой".into());
+                                ui.set_diagnostic_title(locale::text("Minecraft завершился с ошибкой", "Minecraft exited with an error").into());
                                 ui.set_diagnostic_detail(format!("Код завершения: {:?}. Можно запустить Crash Doctor.", status.code()).into());
                                 ui.set_diagnostic_action("Открой Crash Doctor: он проверит latest.log и crash-reports этой сборки.".into());
                                 ui.set_diagnostic_source(log_file_text.clone().into());
@@ -2901,9 +2908,9 @@ error: {}
                                     if let Some(source)=report.source.as_ref(){ui.set_diagnostic_source(source.to_string_lossy().to_string().into());}
                                 }
                                 if let Some(notice)=skin_recovery.as_ref(){ui.set_diagnostic_action(format!("{notice}\n\n{}",ui.get_diagnostic_action()).into());}
-                                ui.set_status_text("Minecraft завершился нештатно. Диагностический лог сохранён и доступен для просмотра.".into());
+                                ui.set_status_text(locale::text("Minecraft завершился нештатно. Диагностический лог сохранён и доступен для просмотра.", "Minecraft closed unexpectedly. The diagnostic log is ready to view.").into());
                             }
-                            Err(err) => ui.set_status_text(format!("Ошибка ожидания процесса Minecraft: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Ошибка ожидания процесса Minecraft: {err}", "Error waiting for Minecraft to exit: {err}").into()),
                         }
                     }
                 });
@@ -2933,7 +2940,7 @@ error: {}
             let nickname = config.lock().expect("config lock").imlink.network_name.clone();
             if let Some(ui) = weak.upgrade() {
                 populate_multiservers(&ui, &paths, &peers, active.as_deref(), runtime, &nickname);
-                ui.set_status_text("MultiServer: состояние LAN обновлено.".into());
+                ui.set_status_text(locale::text("MultiServer: состояние LAN обновлено.", "MultiServer LAN status updated.").into());
             }
         });
     }
@@ -2973,7 +2980,7 @@ error: {}
             let peers_thread = peers.clone();
             if let Some(ui) = weak.upgrade() {
                 ui.set_multi_busy(true); ui.set_multi_progress(5); ui.set_multi_stage("Подготовка MultiServer".into());
-                ui.set_status_text("Создаём MultiServer и начальную ревизию…".into());
+                ui.set_status_text(locale::text("Создаём MultiServer и начальную ревизию…", "Creating the MultiServer and its first revision…").into());
             }
             thread::spawn(move || {
                 let result = (|| -> Result<crate::imlink::multiserver::MultiServerRecord, String> {
@@ -2995,9 +3002,9 @@ error: {}
                             ui.set_multi_selected_id(record.id.clone().into());
                             populate_multiservers(&ui, &paths_done, &peers_done, None, crate::imlink::multiserver::ActiveRuntimeSummary::default(), &nickname_done);
                             ui.set_page(9);
-                            ui.set_status_text(format!("MultiServer «{}» создан. Ревизия #{} готова.", record.name, record.revision).into());
+                            ui.set_status_text(locale::message!("MultiServer «{}» создан. Ревизия #{} готова.", "MultiServer “{}” created. Revision #{} is ready.", record.name, record.revision).into());
                         }
-                        Err(err) => ui.set_status_text(format!("MultiServer не создан: {err}").into()),
+                        Err(err) => ui.set_status_text(locale::message!("MultiServer не создан: {err}", "Could not create MultiServer: {err}").into()),
                     }
                 });
             });
@@ -3014,31 +3021,31 @@ error: {}
             let address = address.to_string();
             let instance_id = instance_id.to_string();
             if server_state.lock().expect("managed server lock").as_ref().is_some_and(|server| server.is_running()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Останови локальный сервер перед синхронизацией MultiServer.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Останови локальный сервер перед синхронизацией MultiServer.", "Stop the local server before synchronizing.").into()); }
                 return;
             }
             let Ok(ip) = address.parse::<std::net::IpAddr>() else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("MultiServer: адрес источника недоступен.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("MultiServer: адрес источника недоступен.", "The source address is unavailable.").into()); }
                 return;
             };
             let Some(peer) = peers.snapshot().into_iter().find(|peer| peer.address.ip() == ip) else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("MultiServer: друг больше не отвечает в LAN.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("MultiServer: друг больше не отвечает в LAN.", "Your friend has stopped responding on the LAN.").into()); }
                 return;
             };
             let Some(port) = peer.presence.multiserver_port else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("MultiServer: у друга недоступен канал синхронизации.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("MultiServer: у друга недоступен канал синхронизации.", "Your friend's MultiServer sync service is unavailable.").into()); }
                 return;
             };
             if peer.presence.multi_servers.iter().any(|advert| advert.id == server_id && advert.active) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Пока сервер запущен у друга, мир не синхронизируется. Можно подключиться к игре или дождаться остановки хоста.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Пока сервер запущен у друга, мир не синхронизируется. Можно подключиться к игре или дождаться остановки хоста.", "Your friend is hosting the world. Join the game or wait for the host to stop before syncing.").into()); }
                 return;
             }
             let weak_thread = weak.clone();
             let paths_thread = paths.clone();
             let peers_thread = peers.clone();
             if let Some(ui) = weak.upgrade() {
-                ui.set_multi_busy(true); ui.set_multi_progress(2); ui.set_multi_stage("Получение manifest".into());
-                ui.set_status_text("MultiServer: проверяем и получаем новую ревизию…".into());
+                ui.set_multi_busy(true); ui.set_multi_progress(2); ui.set_multi_stage(locale::text("Получение manifest", "Getting the manifest").into());
+                ui.set_status_text(locale::text("MultiServer: проверяем и получаем новую ревизию…", "Checking and downloading the new revision…").into());
             }
             thread::spawn(move || {
                 let result = (|| -> Result<crate::imlink::multiserver::MultiServerRecord, String> {
@@ -3060,9 +3067,9 @@ error: {}
                         Ok(record) => {
                             ui.set_multi_selected_id(record.id.clone().into());
                             populate_multiservers(&ui, &paths_done, &peers_done, None, crate::imlink::multiserver::ActiveRuntimeSummary::default(), "");
-                            ui.set_status_text(format!("MultiServer синхронизирован до ревизии #{}.", record.revision).into());
+                            ui.set_status_text(locale::message!("MultiServer синхронизирован до ревизии #{}.", "MultiServer synchronized to revision #{}.", record.revision).into());
                         }
-                        Err(err) => ui.set_status_text(format!("Синхронизация MultiServer не удалась: {err}").into()),
+                        Err(err) => ui.set_status_text(locale::message!("Синхронизация MultiServer не удалась: {err}", "MultiServer synchronization failed: {err}").into()),
                     }
                 });
             });
@@ -3081,41 +3088,41 @@ error: {}
         ui.on_start_multiserver(move |server_id| {
             let server_id = server_id.to_string();
             if server_state.lock().expect("managed server lock").as_ref().is_some_and(|server| server.is_running()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Уже запущен другой server Java-процесс. Останови его перед сменой хоста.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Уже запущен другой server Java-процесс. Останови его перед сменой хоста.", "Stop the other Java server before changing hosts.").into()); }
                 return;
             }
             let record = match crate::imlink::multiserver::load_record(&paths, &server_id) {
                 Ok(record) => record,
-                Err(err) => { if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("MultiServer не найден: {err}").into()); } return; }
+                Err(err) => { if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("MultiServer не найден: {err}", "MultiServer not found: {err}").into()); } return; }
             };
             for peer in peers.snapshot() {
                 for advert in &peer.presence.multi_servers {
                     if advert.id != server_id { continue; }
                     if advert.active {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("Сервер уже жив у {}. Подключись к нему вместо запуска второй копии.", peer.presence.nickname).into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("Сервер уже жив у {}. Подключись к нему вместо запуска второй копии.", "{} is hosting the server. Join the active game.", peer.presence.nickname).into()); }
                         return;
                     }
                     if advert.revision > record.revision {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("У {} есть более новая ревизия #{}. Сначала синхронизируй.", peer.presence.nickname, advert.revision).into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("У {} есть более новая ревизия #{}. Сначала синхронизируй.", "{} has a newer revision (#{}). Synchronize first.", peer.presence.nickname, advert.revision).into()); }
                         return;
                     }
                     if advert.revision == record.revision && !advert.state_hash.is_empty() && advert.state_hash != record.state_hash {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text("Обнаружено расхождение одной ревизии на двух ПК. Автоматическое слияние запрещено — выбери, чью копию сохранить.".into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Обнаружено расхождение одной ревизии на двух ПК. Автоматическое слияние запрещено — выбери, чью копию сохранить.", "The same revision differs on the two PCs. Choose which copy to keep.").into()); }
                         return;
                     }
                     if !record.server_mod_hash.is_empty() && !advert.server_mod_hash.is_empty() && advert.server_mod_hash != record.server_mod_hash {
-                        if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("У {} отличается набор server-compatible модов. Сначала синхронизируй одинаковую сборку.", peer.presence.nickname).into()); }
+                        if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("У {} отличается набор server-compatible модов. Сначала синхронизируй одинаковую сборку.", "{} has a different set of server-compatible mods. Synchronize the instance first.", peer.presence.nickname).into()); }
                         return;
                     }
                 }
             }
             let server_dir = crate::imlink::multiserver::server_root(&paths, &server_id);
             if !crate::server::builder::eula_is_accepted(&server_dir) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сначала прими Minecraft EULA на этом компьютере.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сначала прими Minecraft EULA на этом компьютере.", "Accept the Minecraft EULA on this computer first.").into()); }
                 return;
             }
             if transition_busy.swap(true, Ordering::SeqCst) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("MultiServer уже выполняет запуск, остановку или публикацию ревизии.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("MultiServer уже выполняет запуск, остановку или публикацию ревизии.", "The MultiServer is already starting, stopping, or publishing a revision.").into()); }
                 return;
             }
             let weak_thread = weak.clone();
@@ -3128,7 +3135,7 @@ error: {}
             let transition = Arc::clone(&transition_busy);
             if let Some(ui) = weak.upgrade() {
                 ui.set_multi_busy(true); ui.set_multi_progress(8); ui.set_multi_stage("Host lock в локальной сети".into()); ui.set_multi_log_tail("".into());
-                ui.set_multi_status_label("ЗАПУСКАЕТСЯ".into()); ui.set_status_text("MultiServer: согласуем единственного хоста с компьютерами в LAN…".into());
+                ui.set_multi_status_label("ЗАПУСКАЕТСЯ".into()); ui.set_status_text(locale::text("MultiServer: согласуем единственного хоста с компьютерами в LAN…", "Agreeing on a single host with the other LAN clients…").into());
             }
             thread::spawn(move || {
                 let result = (|| -> Result<(), String> {
@@ -3213,7 +3220,7 @@ error: {}
                 let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak_thread.upgrade() {
                     ui.set_multi_busy(false);
                     match result {
-                        Ok(()) => { ui.set_multi_progress(100); ui.set_multi_stage("ONLINE".into()); ui.set_multi_online(true); ui.set_multi_local_host(true); ui.set_multi_ready(true); ui.set_multi_status_label("ONLINE · ЭТОТ ПК".into()); ui.set_status_text("MultiServer запущен. Этот ПК — единственный активный хост.".into()); }
+                        Ok(()) => { ui.set_multi_progress(100); ui.set_multi_stage("ONLINE".into()); ui.set_multi_online(true); ui.set_multi_local_host(true); ui.set_multi_ready(true); ui.set_multi_status_label("ONLINE · ЭТОТ ПК".into()); ui.set_status_text(locale::text("MultiServer запущен. Этот ПК — единственный активный хост.", "MultiServer started. This PC is hosting.").into()); }
                         Err(err) if server_running => { ui.set_multi_online(true); ui.set_multi_local_host(true); ui.set_multi_ready(false); ui.set_multi_status_label("ЗАПУЩЕН · ЖДЁМ ГОТОВНОСТИ".into()); ui.set_status_text(format!("MultiServer: {err}").into()); }
                         Err(err) => { ui.set_multi_online(false); ui.set_multi_local_host(false); ui.set_multi_ready(false); ui.set_multi_status_label("ОШИБКА ЗАПУСКА".into()); ui.set_status_text(format!("MultiServer: {err}").into()); }
                     }
@@ -3231,11 +3238,11 @@ error: {}
         let config = Arc::clone(&config);
         ui.on_stop_multiserver(move || {
             let Some(server_id) = active_host.lock().expect("multiserver host lock").clone() else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Этот компьютер сейчас не является хостом MultiServer.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Этот компьютер сейчас не является хостом MultiServer.", "This PC is not currently hosting the MultiServer.").into()); }
                 return;
             };
             publish_busy.store(true, Ordering::SeqCst);
-            if let Some(ui) = weak.upgrade() { ui.set_multi_busy(true); ui.set_multi_progress(20); ui.set_multi_stage("Корректная остановка".into()); ui.set_multi_status_label("ОСТАНОВКА · СОХРАНЯЕМ МИР".into()); ui.set_status_text("Сохраняем мир и останавливаем Java…".into()); }
+            if let Some(ui) = weak.upgrade() { ui.set_multi_busy(true); ui.set_multi_progress(20); ui.set_multi_stage("Корректная остановка".into()); ui.set_multi_status_label("ОСТАНОВКА · СОХРАНЯЕМ МИР".into()); ui.set_status_text(locale::text("Сохраняем мир и останавливаем Java…", "Saving the world and stopping Java…").into()); }
             let weak_thread = weak.clone();
             let paths_thread = paths.clone();
             let state = Arc::clone(&server_state);
@@ -3267,8 +3274,8 @@ error: {}
                     } else {
                         ui.set_multi_online(false); ui.set_multi_local_host(false); ui.set_multi_ready(false); ui.set_multi_uptime("00:00:00".into()); ui.set_multi_players_online(0);
                         match result {
-                            Ok(record) => { ui.set_multi_local_revision(record.revision.min(i32::MAX as u64) as i32); ui.set_multi_remote_revision(record.revision.min(i32::MAX as u64) as i32); ui.set_multi_status_label("OFFLINE · СВОБОДЕН".into()); ui.set_status_text(format!("MultiServer остановлен. Опубликована стабильная ревизия #{}.", record.revision).into()); }
-                            Err(err) => { ui.set_multi_status_label("OFFLINE · НУЖНА ПРОВЕРКА".into()); ui.set_status_text(format!("Сервер остановлен, но ревизия не опубликована: {err}").into()); }
+                            Ok(record) => { ui.set_multi_local_revision(record.revision.min(i32::MAX as u64) as i32); ui.set_multi_remote_revision(record.revision.min(i32::MAX as u64) as i32); ui.set_multi_status_label("OFFLINE · СВОБОДЕН".into()); ui.set_status_text(locale::message!("MultiServer остановлен. Опубликована стабильная ревизия #{}.", "MultiServer stopped. Revision #{} published.", record.revision).into()); }
+                            Err(err) => { ui.set_multi_status_label("OFFLINE · НУЖНА ПРОВЕРКА".into()); ui.set_status_text(locale::message!("Сервер остановлен, но ревизия не опубликована: {err}", "Server stopped, but the revision could not be published: {err}").into()); }
                         }
                     }
                 });
@@ -3286,7 +3293,7 @@ error: {}
         ui.on_restart_multiserver(move |server_id| {
             let id = server_id.to_string();
             if active_host.lock().expect("multiserver host lock").as_deref() != Some(id.as_str()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Перезапуск доступен только текущему хосту.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Перезапуск доступен только текущему хосту.", "Only the current host can restart the server.").into()); }
                 return;
             }
             publish_busy.store(true, Ordering::SeqCst);
@@ -3320,8 +3327,8 @@ error: {}
                         ui.set_status_text(match result { Ok(()) => "Java всё ещё работает; перезапуск отменён, host lock сохранён.".into(), Err(err) => format!("Не удалось остановить MultiServer для перезапуска: {err}").into() });
                     } else {
                         match result {
-                            Ok(()) => { ui.set_status_text("Мир сохранён. Запускаем MultiServer заново…".into()); ui.invoke_start_multiserver(id_for_start.into()); }
-                            Err(err) => { ui.set_multi_online(false); ui.set_multi_local_host(false); ui.set_multi_status_label("OFFLINE · НУЖНА ПРОВЕРКА".into()); ui.set_status_text(format!("MultiServer остановлен, но перезапуск отменён: {err}").into()); }
+                            Ok(()) => { ui.set_status_text(locale::text("Мир сохранён. Запускаем MultiServer заново…", "World saved. Restarting MultiServer…").into()); ui.invoke_start_multiserver(id_for_start.into()); }
+                            Err(err) => { ui.set_multi_online(false); ui.set_multi_local_host(false); ui.set_multi_status_label("OFFLINE · НУЖНА ПРОВЕРКА".into()); ui.set_status_text(locale::message!("MultiServer остановлен, но перезапуск отменён: {err}", "MultiServer stopped, but restart was cancelled: {err}").into()); }
                         }
                     }
                 });
@@ -3337,16 +3344,16 @@ error: {}
         ui.on_join_multiserver(move |server_id| {
             let server_id = server_id.to_string();
             let Some((address, _, _, advert)) = best_remote_multiserver(&peers, &server_id) else {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Активный хост MultiServer не найден.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Активный хост MultiServer не найден.", "No active MultiServer host found.").into()); }
                 return;
             };
             if !advert.active || advert.game_port == 0 {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("MultiServer сейчас не запущен у друга.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("MultiServer сейчас не запущен у друга.", "Your friend is not hosting the MultiServer.").into()); }
                 return;
             }
             let record = match crate::imlink::multiserver::load_record(&paths, &server_id) {
                 Ok(record) => record,
-                Err(_) => { if let Some(ui) = weak.upgrade() { ui.set_status_text("Сначала создай локальную копию MultiServer, чтобы ImLauncher знал нужную сборку.".into()); } return; }
+                Err(_) => { if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сначала создай локальную копию MultiServer, чтобы ImLauncher знал нужную сборку.", "Create a local MultiServer copy so ImLauncher can select the right instance.").into()); } return; }
             };
             let target = format!("{}:{}", address, advert.game_port);
             *pending.lock().expect("pending join lock") = Some(target);
@@ -3354,7 +3361,7 @@ error: {}
                 populate_instance_detail(&ui, &paths, &record.instance_id);
                 ui.set_active_instance_id(record.instance_id.clone().into());
                 ui.set_page(1); ui.set_instance_section(4);
-                ui.set_status_text("MultiServer найден. Запускаем Minecraft и подключаемся к текущему хосту…".into());
+                ui.set_status_text(locale::text("MultiServer найден. Запускаем Minecraft и подключаемся к текущему хосту…", "Host found. Launching Minecraft and connecting…").into());
                 ui.invoke_launch_instance(record.instance_id.into());
             }
         });
@@ -3367,7 +3374,7 @@ error: {}
         ui.on_save_multiserver_settings(move |server_id, memory, port, max_players| {
             let id = server_id.to_string();
             if active_host.lock().expect("multiserver host lock").as_deref() == Some(id.as_str()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Останови MultiServer перед изменением настроек.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Останови MultiServer перед изменением настроек.", "Stop the MultiServer before editing its settings.").into()); }
                 return;
             }
             let dir = crate::imlink::multiserver::server_root(&paths, &id);
@@ -3386,7 +3393,7 @@ error: {}
         ui.on_accept_multiserver_eula(move |server_id| {
             let dir = crate::imlink::multiserver::server_root(&paths, server_id.as_str());
             let result = crate::server::builder::accept_eula(&dir);
-            if let Some(ui) = weak.upgrade() { match result { Ok(()) => { ui.set_multi_eula_accepted(true); ui.set_status_text("Minecraft EULA принята на этом компьютере.".into()); }, Err(err) => ui.set_status_text(format!("Не удалось сохранить EULA: {err}").into()) } }
+            if let Some(ui) = weak.upgrade() { match result { Ok(()) => { ui.set_multi_eula_accepted(true); ui.set_status_text(locale::text("Minecraft EULA принята на этом компьютере.", "Minecraft EULA accepted on this computer.").into()); }, Err(err) => ui.set_status_text(locale::message!("Не удалось сохранить EULA: {err}", "Could not save EULA acceptance: {err}").into()) } }
         });
     }
 
@@ -3397,13 +3404,13 @@ error: {}
         ui.on_backup_multiserver(move |server_id| {
             let id = server_id.to_string();
             if active_host.lock().expect("multiserver host lock").as_deref() == Some(id.as_str()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Останови MultiServer перед ручным backup.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Останови MultiServer перед ручным backup.", "Stop the MultiServer before making a manual backup.").into()); }
                 return;
             }
             let server_dir = crate::imlink::multiserver::server_root(&paths, &id);
             let result = crate::server::backups::create_backup(&server_dir);
             if result.is_ok() { let _ = crate::server::backups::prune_backups(&server_dir, 3); }
-            if let Some(ui) = weak.upgrade() { ui.set_status_text(match result { Ok(info) => format!("Backup MultiServer создан: {} · храним 3 последних", info.path.display()).into(), Err(err) => format!("Backup не создан: {err}").into() }); }
+            if let Some(ui) = weak.upgrade() { ui.set_status_text(match result { Ok(info) => format!("Backup MultiServer создан: {} · храним 3 последних", info.path.display()).into(), Err(err) => locale::message!("Backup не создан: {err}", "Could not create backup: {err}").into() }); }
         });
     }
 
@@ -3415,14 +3422,14 @@ error: {}
         ui.on_delete_multiserver(move |server_id| {
             let id = server_id.to_string();
             if active_host.lock().expect("multiserver host lock").as_deref() == Some(id.as_str()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Нельзя удалить MultiServer, пока этот ПК является хостом.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Нельзя удалить MultiServer, пока этот ПК является хостом.", "Stop hosting before deleting the MultiServer.").into()); }
                 return;
             }
             let result = crate::imlink::multiserver::delete(&paths, &id);
             if let Some(ui) = weak.upgrade() {
                 match result {
-                    Ok(()) => { ui.set_multi_selected_id("".into()); populate_multiservers(&ui, &paths, &peers, None, crate::imlink::multiserver::ActiveRuntimeSummary::default(), ""); ui.set_page(8); ui.set_status_text("Локальная копия MultiServer удалена. Копии друзей не затронуты.".into()); }
-                    Err(err) => ui.set_status_text(format!("Не удалось удалить MultiServer: {err}").into()),
+                    Ok(()) => { ui.set_multi_selected_id("".into()); populate_multiservers(&ui, &paths, &peers, None, crate::imlink::multiserver::ActiveRuntimeSummary::default(), ""); ui.set_page(8); ui.set_status_text(locale::text("Локальная копия MultiServer удалена. Копии друзей не затронуты.", "Local MultiServer copy removed. Friends keep their copies.").into()); }
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось удалить MultiServer: {err}", "Could not delete MultiServer: {err}").into()),
                 }
             }
         });
@@ -3434,12 +3441,12 @@ error: {}
         let active_host = Arc::clone(&multiserver_active_host);
         ui.on_send_multiserver_command(move |command| {
             if active_host.lock().expect("multiserver host lock").is_none() {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Команды доступны только текущему локальному хосту MultiServer.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Команды доступны только текущему локальному хосту MultiServer.", "Only the current local host can send server commands.").into()); }
                 return;
             }
             let command = command.to_string();
             let result = server_state.lock().expect("managed server lock").as_ref().map(|server| server.command(&command));
-            if let Some(ui) = weak.upgrade() { if let Some(Err(err)) = result { ui.set_status_text(format!("Команда не отправлена: {err}").into()); } }
+            if let Some(ui) = weak.upgrade() { if let Some(Err(err)) = result { ui.set_status_text(locale::message!("Команда не отправлена: {err}", "Could not send command: {err}").into()); } }
         });
     }
 
@@ -3461,7 +3468,7 @@ error: {}
                 ui.set_server_busy(true);
                 ui.set_server_progress(5);
                 ui.set_server_stage("Проверка сборки".into());
-                ui.set_status_text("Server Manager: подготовка сервера…".into());
+                ui.set_status_text(locale::text("Server Manager: подготовка сервера…", "Preparing the server…").into());
             }
             thread::spawn(move || {
                 let instances = load_instances(&paths).unwrap_or_default();
@@ -3511,12 +3518,12 @@ error: {}
                                 ui.set_server_path(report.server_dir.to_string_lossy().to_string().into());
                                 ui.set_server_eula_accepted(crate::server::builder::eula_is_accepted(&report.server_dir));
                                 ui.set_server_log_tail(format!("{}\n\nLaunch: {}", lines.join("\n"), runtime_desc).into());
-                                ui.set_status_text("Сервер готов. Для первого запуска нужно явно принять Minecraft EULA.".into());
+                                ui.set_status_text(locale::text("Сервер готов. Для первого запуска нужно явно принять Minecraft EULA.", "Server ready. Accept the Minecraft EULA before starting it for the first time.").into());
                             }
                             Err(err) => {
                                 ui.set_server_busy(false);
                                 ui.set_server_summary(format!("Не удалось подготовить сервер: {err}").into());
-                                ui.set_status_text(format!("Server Manager: ошибка: {err}").into());
+                                ui.set_status_text(locale::message!("Server Manager: ошибка: {err}", "Server Manager error: {err}").into());
                             }
                         }
                     }
@@ -3531,12 +3538,12 @@ error: {}
         let server_state = Arc::clone(&managed_server);
         ui.on_save_server_settings(move |instance_id, memory, port, max_players| {
             if server_state.lock().expect("managed server lock").as_ref().is_some_and(|s| s.is_running()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Останови сервер перед изменением порта, RAM или лимита игроков.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Останови сервер перед изменением порта, RAM или лимита игроков.", "Stop the server before changing its port, memory, or player limit.").into()); }
                 return;
             }
             let server_dir = paths.servers.join(instance_id.to_string());
             if !server_dir.is_dir() {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сначала подготовь сервер.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сначала подготовь сервер.", "Prepare the server first.").into()); }
                 return;
             }
             let mut settings = crate::server::builder::load_server_settings(&server_dir);
@@ -3546,8 +3553,8 @@ error: {}
             let result = crate::server::builder::save_server_settings(&server_dir, &settings);
             if let Some(ui) = weak.upgrade() {
                 match result {
-                    Ok(()) => ui.set_status_text("Настройки сервера сохранены.".into()),
-                    Err(err) => ui.set_status_text(format!("Не удалось сохранить настройки сервера: {err}").into()),
+                    Ok(()) => ui.set_status_text(locale::text("Настройки сервера сохранены.", "Server settings saved.").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось сохранить настройки сервера: {err}", "Could not save server settings: {err}").into()),
                 }
             }
         });
@@ -3561,8 +3568,8 @@ error: {}
             let result = crate::server::builder::accept_eula(&server_dir);
             if let Some(ui) = weak.upgrade() {
                 match result {
-                    Ok(()) => { ui.set_server_eula_accepted(true); ui.set_status_text("Minecraft EULA принята явным действием пользователя.".into()); }
-                    Err(err) => ui.set_status_text(format!("Не удалось сохранить EULA: {err}").into()),
+                    Ok(()) => { ui.set_server_eula_accepted(true); ui.set_status_text(locale::text("Minecraft EULA принята явным действием пользователя.", "Minecraft EULA accepted.").into()); }
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось сохранить EULA: {err}", "Could not save EULA acceptance: {err}").into()),
                 }
             }
         });
@@ -3576,11 +3583,11 @@ error: {}
         let multi_transition = Arc::clone(&multiserver_publish_busy);
         ui.on_start_server(move |instance_id, memory| {
             if active_multi.lock().expect("multiserver host lock").is_some() || multi_transition.load(Ordering::Relaxed) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сейчас активен MultiServer или выполняется передача host lock. Сначала заверши его через MultiServer админ-панель.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сейчас активен MultiServer или выполняется передача host lock. Сначала заверши его через MultiServer админ-панель.", "Stop the MultiServer from its admin panel before continuing.").into()); }
                 return;
             }
             if server_state.lock().expect("managed server lock").as_ref().is_some_and(|s| s.is_running()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сервер уже запущен.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сервер уже запущен.", "Server is already running.").into()); }
                 return;
             }
             let instance_id = instance_id.to_string();
@@ -3629,12 +3636,12 @@ error: {}
                                 ui.set_server_running(true);
                                 ui.set_server_ready(true);
                                 ui.set_server_summary("Сервер полностью готов. Консоль и статистика обновляются автоматически.".into());
-                                ui.set_status_text("Сервер готов к подключениям.".into());
+                                ui.set_status_text(locale::text("Сервер готов к подключениям.", "Server is ready for connections.").into());
                             }
                             Err(err) => {
                                 ui.set_server_busy(false);
                                 ui.set_server_summary(format!("Запуск требует внимания: {err}").into());
-                                ui.set_status_text(format!("Сервер: {err}").into());
+                                ui.set_status_text(locale::message!("Сервер: {err}", "Server: {err}").into());
                             }
                         }
                     }
@@ -3650,7 +3657,7 @@ error: {}
         ui.on_stop_server(move || {
             if active_multi.lock().expect("multiserver host lock").is_some() {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_status_text("Это процесс MultiServer — останавливаем его безопасно с публикацией новой ревизии мира…".into());
+                    ui.set_status_text(locale::text("Это процесс MultiServer — останавливаем его безопасно с публикацией новой ревизии мира…", "Saving the MultiServer world and publishing its new revision…").into());
                     ui.invoke_stop_multiserver();
                 }
                 return;
@@ -3665,8 +3672,8 @@ error: {}
                     ui.set_server_busy(false);
                     match result {
                         Some(Ok(())) => { ui.set_server_running(false); ui.set_server_ready(false); ui.set_server_summary("Сервер остановлен.".into()); }
-                        Some(Err(err)) => ui.set_status_text(format!("Ошибка остановки: {err}").into()),
-                        None => ui.set_status_text("Сервер не запущен".into()),
+                        Some(Err(err)) => ui.set_status_text(locale::message!("Ошибка остановки: {err}", "Shutdown failed: {err}").into()),
+                        None => ui.set_status_text(locale::text("Сервер не запущен", "Server is offline").into()),
                     }
                 });
             });
@@ -3685,7 +3692,7 @@ error: {}
             }
             let result = server_state.lock().expect("managed server lock").as_ref().map(|srv| srv.command(&command));
             if let Some(ui) = weak.upgrade() {
-                if let Some(Err(err)) = result { ui.set_status_text(format!("Команда не отправлена: {err}").into()); }
+                if let Some(Err(err)) = result { ui.set_status_text(locale::message!("Команда не отправлена: {err}", "Could not send command: {err}").into()); }
             }
         });
     }
@@ -3696,15 +3703,15 @@ error: {}
         let server_state = Arc::clone(&managed_server);
         ui.on_backup_server(move |instance_id| {
             if server_state.lock().expect("managed server lock").as_ref().is_some_and(|s| s.is_running()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Останови сервер перед ручным backup, чтобы мир был консистентным.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Останови сервер перед ручным backup, чтобы мир был консистентным.", "Stop the server before making a consistent backup.").into()); }
                 return;
             }
             let dir = paths.servers.join(instance_id.to_string());
             let result = crate::server::backups::create_backup(&dir);
             if let Some(ui) = weak.upgrade() {
                 match result {
-                    Ok(info) => ui.set_status_text(format!("Backup создан: {} ({})", info.path.display(), format_bytes(info.size_bytes)).into()),
-                    Err(err) => ui.set_status_text(format!("Backup не создан: {err}").into()),
+                    Ok(info) => ui.set_status_text(locale::message!("Backup создан: {} ({})", "Backup created: {} ({})", info.path.display(), format_bytes(info.size_bytes)).into()),
+                    Err(err) => ui.set_status_text(locale::message!("Backup не создан: {err}", "Could not create backup: {err}").into()),
                 }
             }
         });
@@ -3719,7 +3726,7 @@ error: {}
             let instance_id = instance_id.to_string();
             if let Some(ui) = weak.upgrade() {
                 ui.set_diagnostic_instance_id(instance_id.clone().into());
-                ui.set_diagnostic_title("Читаем последние логи…".into());
+                ui.set_diagnostic_title(locale::text("Читаем последние логи…", "Reading recent logs…").into());
                 ui.set_diagnostic_detail("Проверяем crash-reports, latest.log, debug.log и hs_err_pid.".into());
                 ui.set_diagnostic_action("Пока ничего не меняем в сборке.".into());
                 ui.set_diagnostic_source("".into());
@@ -3772,10 +3779,10 @@ error: {}
                                 if let Some(network_detail) = automatic_network_detail.as_ref() {
                                     ui.set_network_diagnostic_detail(network_detail.clone().into());
                                 }
-                                ui.set_status_text("Crash Doctor завершил анализ. Исходные логи доступны для просмотра ниже.".into());
+                                ui.set_status_text(locale::text("Crash Doctor завершил анализ. Исходные логи доступны для просмотра ниже.", "Analysis complete. You can view the original logs below.").into());
                             }
                             Err(err) => {
-                                ui.set_diagnostic_title("Не удалось прочитать диагностику".into());
+                                ui.set_diagnostic_title(locale::text("Не удалось прочитать диагностику", "Could not read diagnostics").into());
                                 ui.set_diagnostic_detail(format!("Ошибка чтения логов: {err}").into());
                                 ui.set_diagnostic_action("Проверь права доступа к папке сборки.".into());
                                 ui.set_diagnostic_source(source.into());
@@ -3806,7 +3813,7 @@ error: {}
             let nickname = nickname.to_string().trim().to_string();
             let model = if model.to_string() == "slim" { "slim" } else { "wide" }.to_string();
             if !is_valid_minecraft_username(&nickname) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Ник должен содержать 3–16 символов: латинские буквы, цифры или _.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Ник должен содержать 3–16 символов: латинские буквы, цифры или _.", "Use 3–16 letters (A–Z), digits, or underscores.").into()); }
                 return;
             }
             match update_primary_profile_identity(&profile_paths, &nickname, &model) {
@@ -3829,10 +3836,10 @@ error: {}
                         ui.set_imlink_network_name(nickname.clone().into());
                         ui.set_profile_model(profile.cosmetics.model.clone().into());
                         refresh_profile_ui(&ui, &profile_paths);
-                        ui.set_status_text(format!("Профиль сохранён: {nickname}.").into());
+                        ui.set_status_text(locale::message!("Профиль сохранён: {nickname}.", "Profile saved: {nickname}.").into());
                     }
                 }
-                Err(err) => if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("Не удалось сохранить профиль: {err}").into()); },
+                Err(err) => if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("Не удалось сохранить профиль: {err}", "Could not save profile: {err}").into()); },
             }
         });
     }
@@ -3855,8 +3862,8 @@ error: {}
             })();
             if let Some(ui) = weak.upgrade() {
                 match result {
-                    Ok(_) => { refresh_profile_ui(&ui, &profile_paths); ui.set_status_text("Скин выбран.".into()); }
-                    Err(err) => ui.set_status_text(format!("Не удалось импортировать скин: {err}").into()),
+                    Ok(_) => { refresh_profile_ui(&ui, &profile_paths); ui.set_status_text(locale::text("Скин выбран.", "Skin selected.").into()); }
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось импортировать скин: {err}", "Could not import skin: {err}").into()),
                 }
             }
         });
@@ -3871,7 +3878,7 @@ error: {}
                 crate::cosmetics::touch_revision(&mut profile.cosmetics);
                 let _ = crate::cosmetics::save_primary_profile(&profile_paths, &profile);
             }
-            if let Some(ui) = weak.upgrade() { refresh_profile_ui(&ui, &profile_paths); ui.set_status_text("Скин удалён из профиля.".into()); }
+            if let Some(ui) = weak.upgrade() { refresh_profile_ui(&ui, &profile_paths); ui.set_status_text(locale::text("Скин удалён из профиля.", "Skin removed from profile.").into()); }
         });
     }
 
@@ -3890,7 +3897,7 @@ error: {}
             if let Some(ui) = weak.upgrade() {
                 match result {
                     Ok(path) => ui.set_profile_model_preview(load_image_or_default(Some(&path))),
-                    Err(err) => ui.set_status_text(format!("Не удалось обновить 3D-превью: {err}").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось обновить 3D-превью: {err}", "Could not update 3D preview: {err}").into()),
                 }
             }
         });
@@ -4032,7 +4039,7 @@ error: {}
             let remote_url = remote_url.to_string();
             let model = model.to_string();
             let display_name = display_name.to_string();
-            if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("Применяем «{display_name}»…").into()); }
+            if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("Применяем «{display_name}»…", "Applying “{display_name}”…").into()); }
             let weak_thread = weak.clone();
             let paths_thread = profile_paths.clone();
             thread::spawn(move || {
@@ -4049,9 +4056,9 @@ error: {}
                     match result {
                         Ok(()) => {
                             refresh_profile_ui(&ui, &paths_thread);
-                            ui.set_status_text(format!("Скин «{display_name}» выбран.").into());
+                            ui.set_status_text(locale::message!("Скин «{display_name}» выбран.", "Skin “{display_name}” selected.").into());
                         }
-                        Err(err) => ui.set_status_text(format!("Не удалось применить «{display_name}»: {err}").into()),
+                        Err(err) => ui.set_status_text(locale::message!("Не удалось применить «{display_name}»: {err}", "Could not apply “{display_name}”: {err}").into()),
                     }
                 });
             });
@@ -4067,7 +4074,7 @@ error: {}
             let nickname = nickname.to_string().trim().to_string();
             if !is_valid_minecraft_username(&nickname) {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_status_text("Ник должен содержать 3–16 символов: латинские буквы, цифры или _.".into());
+                    ui.set_status_text(locale::text("Ник должен содержать 3–16 символов: латинские буквы, цифры или _.", "Use 3–16 letters (A–Z), digits, or underscores.").into());
                 }
                 return;
             }
@@ -4092,10 +4099,10 @@ error: {}
                         ui.set_imlink_network_name(nickname.clone().into());
                         ui.set_imlink_port(48888);
                         refresh_profile_ui(&ui, &profile_paths);
-                        ui.set_status_text(format!("Ник сохранён: {nickname}.").into());
+                        ui.set_status_text(locale::message!("Ник сохранён: {nickname}.", "Nickname saved: {nickname}.").into());
                     }
                 }
-                Err(err) => if let Some(ui) = weak.upgrade() { ui.set_status_text(format!("Не удалось сохранить ник: {err}").into()); },
+                Err(err) => if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::message!("Не удалось сохранить ник: {err}", "Could not save nickname: {err}").into()); },
             }
         });
     }
@@ -4126,7 +4133,7 @@ error: {}
                     ui.get_create_loader().to_string(),
                     settings_paths.cache.join("versions"),
                 );
-                ui.set_status_text("Фильтр версий Minecraft сохранён.".into());
+                ui.set_status_text(locale::text("Фильтр версий Minecraft сохранён.", "Minecraft version filter saved.").into());
             }
         });
     }
@@ -4167,8 +4174,8 @@ error: {}
             if let Some(ui) = weak.upgrade() {
                 apply_config_to_ui(&ui, &guard);
                 match result {
-                    Ok(_) => ui.set_status_text("Настройки ImLauncher сохранены.".into()),
-                    Err(err) => ui.set_status_text(format!("Не удалось сохранить настройки: {err}").into()),
+                    Ok(_) => ui.set_status_text(locale::text("Настройки ImLauncher сохранены.", "Launcher settings saved.").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось сохранить настройки: {err}", "Could not save settings: {err}").into()),
                 }
             }
         });
@@ -4180,7 +4187,7 @@ error: {}
             let accent = accent.to_string();
             let Some(palette) = derive_palette_from_accent(&accent) else {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_status_text("Не удалось применить основной цвет.".into());
+                    ui.set_status_text(locale::text("Не удалось применить основной цвет.", "Could not apply the primary color.").into());
                 }
                 return;
             };
@@ -4188,7 +4195,7 @@ error: {}
                 ui.set_setting_theme_preset("accent".into());
                 set_palette_fields(&ui, &palette);
                 apply_theme_palette(&ui, &palette);
-                ui.set_status_text("Палитра собрана из основного цвета. Нажми «Сохранить», чтобы оставить её.".into());
+                ui.set_status_text(locale::text("Палитра собрана из основного цвета. Нажми «Сохранить», чтобы оставить её.", "Palette updated. Select Save to keep it.").into());
             }
         });
     }
@@ -4213,14 +4220,14 @@ error: {}
             ];
             if let Some((name, value)) = colors.iter().find(|(_, value)| parse_hex_color(value).is_none()) {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_status_text(format!("Цвет {name} задан неверно: {value}. Используйте #RRGGBB.").into());
+                    ui.set_status_text(locale::message!("Цвет {name} задан неверно: {value}. Используйте #RRGGBB.", "Invalid {name} color: {value}. Enter a #RRGGBB value.").into());
                 }
                 return;
             }
             let image_path = image_path.to_string();
             if image_enabled && (!image_path.is_empty() && !Path::new(&image_path).is_file()) {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_status_text("Фоновое изображение не найдено. Выберите существующий PNG/JPG/WebP.".into());
+                    ui.set_status_text(locale::text("Фоновое изображение не найдено. Выберите существующий PNG/JPG/WebP.", "Background image not found. Choose an existing PNG, JPG, or WebP file.").into());
                 }
                 return;
             }
@@ -4263,7 +4270,7 @@ error: {}
                 ui.set_setting_background_path("".into());
                 ui.set_background_load_key("".into());
                 ui.set_custom_background(slint::Image::default());
-                ui.set_status_text("Фон отключён в предпросмотре. Нажми «Сохранить всё».".into());
+                ui.set_status_text(locale::text("Фон отключён в предпросмотре. Нажми «Сохранить всё».", "Preview background disabled. Select Save all to keep the change.").into());
             }
         });
     }
@@ -4311,8 +4318,8 @@ error: {}
             let result = open_in_file_manager(Path::new(&raw_path));
             if let Some(ui) = weak.upgrade() {
                 match result {
-                    Ok(()) => ui.set_status_text(format!("Открыто: {raw_path}").into()),
-                    Err(err) => ui.set_status_text(format!("Не удалось открыть путь: {err}").into()),
+                    Ok(()) => ui.set_status_text(locale::message!("Открыто: {raw_path}", "Opened: {raw_path}").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось открыть путь: {err}", "Could not open path: {err}").into()),
                 }
             }
         });
@@ -4325,8 +4332,8 @@ error: {}
             let result = open_file_default(Path::new(&raw_path));
             if let Some(ui) = weak.upgrade() {
                 match result {
-                    Ok(()) => ui.set_status_text(format!("Файл открыт: {raw_path}").into()),
-                    Err(err) => ui.set_status_text(format!("Не удалось открыть файл: {err}").into()),
+                    Ok(()) => ui.set_status_text(locale::message!("Файл открыт: {raw_path}", "Opened file: {raw_path}").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось открыть файл: {err}", "Could not open file: {err}").into()),
                 }
             }
         });
@@ -4344,7 +4351,7 @@ error: {}
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak_thread.upgrade() {
                         ui.set_diagnostic_log_preview(preview.into());
-                        ui.set_status_text(format!("Показан лог: {}", path.display()).into());
+                        ui.set_status_text(locale::message!("Показан лог: {}", "Showing log: {}", path.display()).into());
                     }
                 });
             });
@@ -4359,7 +4366,7 @@ error: {}
                 if ui.get_network_diagnostic_busy() { return; }
                 ui.set_network_diagnostic_busy(true);
                 ui.set_network_diagnostic_detail("Проверяем адреса каталога, Minecraft, загрузчиков, Java, скинов, ImCraft и резервных источников…".into());
-                ui.set_status_text("Запущена проверка сетевых сервисов…".into());
+                ui.set_status_text(locale::text("Запущена проверка сетевых сервисов…", "Checking network services…").into());
             }
             let weak_thread = weak.clone();
             let paths = network_paths.clone();
@@ -4425,7 +4432,7 @@ error: {}
                             }
                             Err(err) => {
                                 ui.set_zapret_last_result(format!("Не удалось настроить zapret: {err}").into());
-                                ui.set_status_text("Автонастройка zapret не выполнена.".into());
+                                ui.set_status_text(locale::text("Автонастройка zapret не выполнена.", "Automatic zapret configuration failed.").into());
                             }
                         }
                     }
@@ -4448,7 +4455,7 @@ error: {}
             if game_running.load(Ordering::Relaxed) {
                 if let Some(ui) = weak.upgrade() {
                     ui.set_instance_delete_error("Сначала закрой Minecraft.".into());
-                    ui.set_status_text("Нельзя удалять сборку, пока Minecraft запущен.".into());
+                    ui.set_status_text(locale::text("Нельзя удалять сборку, пока Minecraft запущен.", "Close Minecraft before deleting an instance.").into());
                 }
                 return;
             }
@@ -4477,7 +4484,7 @@ error: {}
                                 ui.set_instance_delete_error("".into());
                                 if ui.get_active_instance_id().to_string() == instance_id {
                                     ui.set_active_instance_id("".into());
-                                    ui.set_active_instance_name("Сборка не выбрана".into());
+                                    ui.set_active_instance_name(locale::text("Сборка не выбрана", "No instance selected").into());
                                     ui.set_active_instance_meta("".into());
                                 }
                                 populate_instances(&ui, &paths_done);
@@ -4485,12 +4492,12 @@ error: {}
                                 if !next_id.is_empty() { populate_instance_detail(&ui, &paths_done, &next_id); }
                                 ui.set_page(0);
                                 refresh_screenshot_gallery_async(ui.as_weak(), paths_done.clone());
-                                ui.set_status_text("Сборка полностью удалена.".into());
+                                ui.set_status_text(locale::text("Сборка полностью удалена.", "Instance deleted.").into());
                             }
                             Err(err) => {
                                 populate_instances(&ui, &paths_done);
                                 ui.set_instance_delete_error(format!("Не удалось удалить: {err}").into());
-                                ui.set_status_text(format!("Не удалось удалить сборку: {err}").into());
+                                ui.set_status_text(locale::message!("Не удалось удалить сборку: {err}", "Could not delete instance: {err}").into());
                             }
                         }
                     }
@@ -4505,7 +4512,7 @@ error: {}
         let server_state = Arc::clone(&managed_server);
         ui.on_delete_server(move |instance_id| {
             if server_state.lock().expect("managed server lock").as_ref().is_some_and(|s| s.is_running()) {
-                if let Some(ui) = weak.upgrade() { ui.set_status_text("Сначала корректно останови сервер.".into()); }
+                if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сначала корректно останови сервер.", "Stop the server first.").into()); }
                 return;
             }
             let instance_id = instance_id.to_string();
@@ -4536,9 +4543,9 @@ error: {}
                                 ui.set_server_running(false);
                                 ui.set_server_log_tail("".into());
                                 ui.set_server_summary("Сервер удалён. Его можно создать заново из текущей сборки.".into());
-                                ui.set_status_text("Сервер удалён.".into());
+                                ui.set_status_text(locale::text("Сервер удалён.", "Server deleted.").into());
                             }
-                            Err(err) => ui.set_status_text(format!("Не удалось удалить сервер: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Не удалось удалить сервер: {err}", "Could not delete server: {err}").into()),
                         }
                     }
                 });
@@ -4598,9 +4605,9 @@ error: {}
                         match result {
                             Ok((id, path)) => {
                                 populate_instance_detail(&ui, &paths_done, &id);
-                                ui.set_status_text(format!("Копия мира создана: {}", path.file_name().unwrap_or_default().to_string_lossy()).into());
+                                ui.set_status_text(locale::message!("Копия мира создана: {}", "World copy created: {}", path.file_name().unwrap_or_default().to_string_lossy()).into());
                             }
-                            Err(err) => ui.set_status_text(format!("Не удалось скопировать мир: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Не удалось скопировать мир: {err}", "Could not copy world: {err}").into()),
                         }
                     }
                 });
@@ -4639,10 +4646,10 @@ error: {}
                         ui.set_world_operation_busy(false);
                         match result {
                             Ok(path) => {
-                                ui.set_status_text(format!("Мир экспортирован: {}", path.display()).into());
+                                ui.set_status_text(locale::message!("Мир экспортирован: {}", "World exported: {}", path.display()).into());
                                 let _ = open_in_file_manager(path.parent().unwrap_or(&path));
                             }
-                            Err(err) => ui.set_status_text(format!("Не удалось экспортировать мир: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Не удалось экспортировать мир: {err}", "Could not export world: {err}").into()),
                         }
                     }
                 });
@@ -4682,9 +4689,9 @@ error: {}
                         match result {
                             Ok(id) => {
                                 populate_instance_detail(&ui, &paths_done, &id);
-                                ui.set_status_text(format!("Мир удалён: {world_name}").into());
+                                ui.set_status_text(locale::message!("Мир удалён: {world_name}", "World deleted: {world_name}").into());
                             }
-                            Err(err) => ui.set_status_text(format!("Не удалось удалить мир: {err}").into()),
+                            Err(err) => ui.set_status_text(locale::message!("Не удалось удалить мир: {err}", "Could not delete world: {err}").into()),
                         }
                     }
                 });
@@ -4726,7 +4733,7 @@ error: {}
         TRAY_AVAILABLE.store(false,Ordering::SeqCst);
         let tray=tray.as_weak();
         ui.window().on_close_requested(move || { if let Some(tray)=tray.upgrade(){tray.invoke_quit_app();} slint::CloseRequestResponse::KeepWindowShown });
-        ui.set_status_text("Системный трей недоступен; лаунчер работает в обычном окне.".into());
+        ui.set_status_text(locale::text("Системный трей недоступен; лаунчер работает в обычном окне.", "System tray unavailable. The launcher will use its main window.").into());
     }
     slint::run_event_loop()?;
     Ok(())
@@ -4955,10 +4962,10 @@ fn refresh_minecraft_versions_async(
                         let next = if items.iter().any(|v| v == &current) { current } else { items[0].clone() };
                         ui.set_minecraft_version_items(ModelRc::from(Rc::new(VecModel::from(items.iter().cloned().map(Into::into).collect::<Vec<slint::SharedString>>()))));
                         ui.set_create_minecraft(next.into());
-                        ui.set_status_text(format!("Доступные версии для {} обновлены.", loader_label(&loader)).into());
+                        ui.set_status_text(locale::message!("Доступные версии для {} обновлены.", "Available versions for {} updated.", loader_label(&loader)).into());
                     }
-                    Ok(_) => ui.set_status_text("По выбранным фильтрам версии Minecraft не найдены.".into()),
-                    Err(err) => ui.set_status_text(format!("Не удалось обновить список версий Minecraft: {err}").into()),
+                    Ok(_) => ui.set_status_text(locale::text("По выбранным фильтрам версии Minecraft не найдены.", "No Minecraft versions match these filters.").into()),
+                    Err(err) => ui.set_status_text(locale::message!("Не удалось обновить список версий Minecraft: {err}", "Could not refresh Minecraft versions: {err}").into()),
                 }
             }
         });
@@ -5720,8 +5727,8 @@ fn cache_screenshot_thumbnail(cache_root: &Path, source: &Path) -> Option<PathBu
 
 fn populate_instances(ui: &MainWindow, paths: &AppPaths) {
     let loaded=match crate::core::config::read_instances_report(paths){
-        Ok(report)=>{ui.set_library_load_warning(if report.issues.is_empty(){"".into()}else{format!("Не удалось прочитать записей: {}. Данные сохранены; проверь папку библиотеки.",report.issues.len()).into()});report.instances},
-        Err(e)=>{ui.set_library_load_warning(format!("Не удалось открыть папку библиотеки: {e}").into());vec![]}
+        Ok(report)=>{ui.set_library_load_warning(if report.issues.is_empty(){"".into()}else{locale::message!("Не удалось прочитать записей: {}. Данные сохранены; проверь папку библиотеки.", "Could not read {} entries. Check the library folder.",report.issues.len()).into()});report.instances},
+        Err(e)=>{ui.set_library_load_warning(locale::message!("Не удалось открыть папку библиотеки: {e}", "Could not open library folder: {e}").into());vec![]}
     };
     let defaults=AppConfig::load_or_create(paths).map(|c|c.game).unwrap_or_default();
     let physical=crate::system_memory_mb();
@@ -5731,7 +5738,7 @@ fn populate_instances(ui: &MainWindow, paths: &AppPaths) {
             id: i.id.to_string().into(),
             title: i.name.clone().into(),
             meta: format!("Minecraft {} • {}", i.minecraft_version, i.loader.label()).into(),
-            detail: format!("{} МБ RAM • {} модов", launch.max_memory_mb, i.mods.len()).into(),
+            detail: locale::message!("{} МБ RAM • {} модов", "{} MB RAM • {} mods", launch.max_memory_mb, i.mods.len()).into(),
             accent: i.loader.accent().into(),
             icon: load_image_or_default(i.icon_path.as_deref()),
             cover: crate::gallery::load_cover(paths,&i.id.to_string()),
@@ -5739,13 +5746,13 @@ fn populate_instances(ui: &MainWindow, paths: &AppPaths) {
     }).collect();
     if !loaded.iter().any(|i| i.id.to_string() == ui.get_active_instance_id().as_str()) {
         ui.set_active_instance_id("".into());
-        ui.set_active_instance_name("Сборка не выбрана".into());
+        ui.set_active_instance_name(locale::text("Сборка не выбрана", "No instance selected").into());
         ui.set_active_instance_meta("".into());
         ui.set_active_instance_cover(slint::Image::default());
         if let Some(first) = loaded.first() {
             ui.set_active_instance_id(first.id.to_string().into());
             ui.set_active_instance_name(first.name.clone().into());
-            ui.set_active_instance_meta(format!("Minecraft {} • {} • {} модов", first.minecraft_version, first.loader.label(), first.mods.len()).into());
+            ui.set_active_instance_meta(locale::message!("Minecraft {} • {} • {} модов", "Minecraft {} • {} • {} mods", first.minecraft_version, first.loader.label(), first.mods.len()).into());
             ui.set_active_instance_cover(crate::gallery::load_cover(paths,&first.id.to_string()));
         }
     }
@@ -5762,7 +5769,7 @@ fn populate_instance_detail(ui: &MainWindow, paths: &AppPaths, instance_id: &str
         let _=slint::invoke_from_event_loop(move || {
             if let Some(ui)=weak.upgrade(){
                 if ui.get_active_instance_id().as_str()!=id{return;}
-                match result {Ok(detail)=>apply_instance_detail(&ui,&paths,detail),Err(error)=>ui.set_status_text(format!("Не удалось обновить сборку: {error}").into())}
+                match result {Ok(detail)=>apply_instance_detail(&ui,&paths,detail),Err(error)=>ui.set_status_text(locale::message!("Не удалось обновить сборку: {error}", "Could not refresh instance: {error}").into())}
             }
         });
     });
@@ -5771,7 +5778,7 @@ fn populate_instance_detail(ui: &MainWindow, paths: &AppPaths, instance_id: &str
 fn apply_instance_detail(ui:&MainWindow,paths:&AppPaths,detail:crate::instance_view::Detail) {
     let crate::instance_view::Detail{instance,launch,pending:pending_queue,mods:display_mods,resources,shaders,worlds,cover,profile_name,server}=detail;
     let old=ui.get_library_all_items();
-    let rows=(0..old.row_count()).filter_map(|n|old.row_data(n)).map(|mut card|{if card.id.as_str()==instance.id.to_string(){card.title=instance.name.clone().into();card.meta=format!("Minecraft {} • {}",instance.minecraft_version,instance.loader.label()).into();card.detail=format!("{} МБ RAM • {} модов",launch.max_memory_mb,instance.mods.len()).into();}card}).collect::<Vec<_>>();
+    let rows=(0..old.row_count()).filter_map(|n|old.row_data(n)).map(|mut card|{if card.id.as_str()==instance.id.to_string(){card.title=instance.name.clone().into();card.meta=format!("Minecraft {} • {}",instance.minecraft_version,instance.loader.label()).into();card.detail=locale::message!("{} МБ RAM • {} модов", "{} MB RAM • {} mods",launch.max_memory_mb,instance.mods.len()).into();}card}).collect::<Vec<_>>();
     ui.set_library_all_items(ModelRc::from(Rc::new(VecModel::from(rows))));
     populate_instances_filtered(ui,paths,ui.get_library_query().as_str(),ui.get_library_loader_filter().as_str());
     let pending_count=pending_queue.items.len();
@@ -5780,13 +5787,13 @@ fn apply_instance_detail(ui:&MainWindow,paths:&AppPaths,detail:crate::instance_v
     ui.set_active_instance_cover(crate::instance_view::image(cover));
     ui.set_active_instance_id(instance.id.to_string().into());
     ui.set_active_instance_name(instance.name.clone().into());
-    ui.set_active_instance_meta(format!(
-        "Minecraft {} • {}{} • {} модов{} • {} МБ RAM",
+    ui.set_active_instance_meta(locale::message!(
+        "Minecraft {} • {}{} • {} модов{} • {} МБ RAM", "Minecraft {} • {}{} • {} mods{} • {} MB RAM",
         instance.minecraft_version,
         instance.loader.label(),
         instance.loader_version.as_deref().map(|v| format!(" {v}")).unwrap_or_default(),
         instance.mods.len(),
-        if pending_count > 0 { format!(" • {pending_count} в очереди") } else { String::new() },
+        if pending_count > 0 { locale::message!(" • {pending_count} в очереди", " • {pending_count} queued") } else { String::new() },
         launch.max_memory_mb,
     ).into());
     ui.set_active_instance_path(instance.game_dir.to_string_lossy().to_string().into());
@@ -5799,8 +5806,8 @@ fn apply_instance_detail(ui:&MainWindow,paths:&AppPaths,detail:crate::instance_v
             file_name: m.file_name.clone().into(),
             disabled: crate::content::toggle::is_disabled(&m.file_name),
             title: m.display_name.clone().into(),
-            version: m.display_version.as_ref().map(|v| format!("Версия {v}")).unwrap_or_else(|| "Версия из metadata не определена".into()).into(),
-            meta: format!("{}{}{} • {}",if crate::content::toggle::is_disabled(&m.file_name){"Отключён · "}else{""},if m.project_id.is_some(){"Modrinth · "}else{""},m.environment.label(),m.file_name).into(),
+            version: m.display_version.as_ref().map(|v| locale::message!("Версия {v}", "Version {v}")).unwrap_or_else(|| locale::text("Версия из metadata не определена", "Version not found in metadata").into()).into(),
+            meta: format!("{}{}{} • {}",if crate::content::toggle::is_disabled(&m.file_name){locale::text("Отключён · ", "Disabled · ")}else{""},if m.project_id.is_some(){"Modrinth · "}else{""},m.environment.label(),m.file_name).into(),
             project_id: m.project_id.clone().unwrap_or_default().into(),
             pending: false,
             icon: crate::instance_view::image(row.icon),
@@ -6005,7 +6012,7 @@ fn populate_import_items(ui: &MainWindow, items: &[Instance], selected: &HashSet
                 instance.minecraft_version,
                 instance.loader.label(),
                 instance.loader_version.as_deref().map(|v| format!(" {v}")).unwrap_or_default(),
-                if instance.minecraft_version == "unknown" || instance.loader == LoaderKind::Unknown { " • проверь параметры" } else { " • определено автоматически" },
+                if instance.minecraft_version == "unknown" || instance.loader == LoaderKind::Unknown { " • проверь параметры" } else { locale::text(" • определено автоматически", " • detected automatically") },
             ).into(),
             path: instance.game_dir.to_string_lossy().to_string().into(),
             selected: selected.contains(&key),
@@ -6155,7 +6162,7 @@ fn fetch_catalog_async(
                     Err(err) => {
                         ui.set_catalog_has_more(false);
                         ui.set_catalog_error(err.clone().into());
-                        ui.set_status_text(format!("Каталог недоступен: {err}").into());
+                        ui.set_status_text(locale::message!("Каталог недоступен: {err}", "Catalog unavailable: {err}").into());
                     }
                 }
             }
@@ -6242,7 +6249,7 @@ fn refresh_profile_ui(ui: &MainWindow, paths: &AppPaths) {
     let profile = match crate::cosmetics::ensure_primary_profile(paths, "Player") {
         Ok(profile) => profile,
         Err(err) => {
-            ui.set_status_text(format!("Не удалось загрузить профиль: {err}").into());
+            ui.set_status_text(locale::message!("Не удалось загрузить профиль: {err}", "Could not load profile: {err}").into());
             return;
         }
     };
@@ -6295,7 +6302,7 @@ fn refresh_profile_ui_async(ui:&MainWindow,paths:AppPaths) {
                         ui.set_profile_skin_preview(crate::instance_view::image(skin));ui.set_profile_head_preview(crate::instance_view::image(head));
                         if PROFILE_MODEL_REQUEST.load(Ordering::SeqCst)==model_ticket{ui.set_profile_model_preview(crate::instance_view::image(model));}
                     },
-                    Err(error)=>ui.set_status_text(format!("Профиль: {error}").into()),
+                    Err(error)=>ui.set_status_text(locale::message!("Профиль: {error}", "Profile: {error}").into()),
                 }
             }
         });

@@ -6,7 +6,7 @@ component SLineEdit inherits LineEdit {
 export struct AtelierItem {id:string,title:string,category:string,description:string,price:string,owned:bool,active:bool,slot:int,value:int}
 export struct AtelierBuild {id:string,title:string,meta:string,cover:image}
 export struct MemoryTile {symbol:string,open:bool,matched:bool}
-export global Doctor {in-out property <bool> open:false;in-out property <bool> busy:false;in-out property <string> body:"Мастер временно отключает группы модов и помогает сузить круг. Общие библиотеки остаются включёнными. Другое сообщение об ошибке не считается повторением исходного сбоя.";callback action(string);}
+export global Doctor {in-out property <bool> open:false;in-out property <bool> busy:false;in-out property <string> body:@tr("The wizard temporarily disables groups of mods to narrow down the cause. Shared libraries stay enabled. Report a different error separately.");callback action(string);}
 export global Studio {
     in-out property <color> bg:#101522; in-out property <color> panel:#192133;
     in-out property <color> accent:#8be1c8; in-out property <color> ink:#edf4fc; in-out property <color> muted:#94a5be;
@@ -17,7 +17,7 @@ export global Studio {
     in-out property <int> effects:2;
     in-out property <bool> available:true;
     in-out property <bool> running:false; in-out property <bool> visible:false; in-out property <int> intensity:55;
-    in-out property <string> balance:"150"; in-out property <string> message:"Собери собственный ImLauncher";
+    in-out property <string> balance:"150"; in-out property <string> message:@tr("Design your ImLauncher");
     in-out property <[AtelierItem]> items; in-out property <string> category:"Все"; in-out property <string> query:"";
     in-out property <int> tab:0; in-out property <int> game:0; in-out property <int> bet:25;
     in-out property <int> spin-round:0;
@@ -33,17 +33,17 @@ export global Studio {
     in-out property <int> mine-strike:0; in-out property <string> mine-amount:"";
     in-out property <int> pairs:0; in-out property <int> memory-moves:0;
     in-out property <int> result-a:0; in-out property <int> result-b:1; in-out property <int> result-c:2;
-    in-out property <string> result:"Выбери игру. Все награды — виртуальные изумруды.";
+    in-out property <string> result:@tr("Choose a game to earn virtual emeralds.");
     in-out property <string> rules-text; in-out property <bool> rules-open:false;
     in-out property <[MemoryTile]> memory;
     in-out property <int> reaction-cell:-1; in-out property <int> reaction-time:0;
     in-out property <string> score:"0"; in-out property <string> history;
-    in-out property <string> roulette-id; in-out property <string> roulette-title:"Куда отправимся?";
-    in-out property <string> roulette-meta:"Выбираем только настоящие сборки из библиотеки";
+    in-out property <string> roulette-id; in-out property <string> roulette-title:@tr("Where to next?");
+    in-out property <string> roulette-meta:@tr("Choose from the instances in your library");
     in-out property <image> roulette-cover; in-out property <string> roulette-loader:"Все";
     in-out property <bool> roulette-ready:true; in-out property <bool> roulette-repeat:false;
-    in-out property <string> profile-title:"Путешественник";
-    in-out property <string> rank:"Путешественник";
+    in-out property <string> profile-title:@tr("Traveler");
+    in-out property <string> rank:@tr("Traveler");
     in-out property <int> warning:0; in-out property <string> preview-id;
     in-out property <string> live-id;
     in-out property <int> preview-slot:0; in-out property <int> preview-value:0;
@@ -55,13 +55,13 @@ export global SkinStudio {
     in-out property <int> tool:0; in-out property <int> brush:1; in-out property <int> layer:1;
     in-out property <bool> mirror:false; in-out property <bool> slim:false; in-out property <bool> grid:false;
     in-out property <bool> undo:false; in-out property <bool> redo:false; in-out property <bool> dirty:false;
-    in-out property <string> status:"Отдельный черновик · рисуй по модели · профиль меняется кнопкой «Надеть скин»";
+    in-out property <string> status:@tr("Draw on the model. Select “Wear skin” to apply this draft to your profile.");
     in-out property <int> part:0; in-out property <int> yaw:-18;
     in-out property <bool> editor-3d:true;in-out property <bool> rotate-mode:false;in-out property <bool> interacting:false;
     in-out property <int> pitch:7;in-out property <int> zoom:105;
     in-out property <bool> base-visible:true;in-out property <bool> outer-visible:true;
     in-out property <[bool]> body-parts:[true,true,true,true,true,true];
-    in-out property <string> hover-text:"Наведи на персонажа — выбери пиксель";
+    in-out property <string> hover-text:@tr("Point at the character to pick a pixel");
     in-out property <color> ink:#75BBDD;in-out property <float> hue:200;in-out property <float> saturation:0.47;in-out property <float> value:0.86;
     changed ink=>{SkinStudio.hue=SkinStudio.ink.to-hsv().hue;SkinStudio.saturation=SkinStudio.ink.to-hsv().saturation;SkinStudio.value=SkinStudio.ink.to-hsv().value;}
     callback pick-color(color);
@@ -126,7 +126,7 @@ component WorldDraw inherits Rectangle {
     animate position {duration:Studio.motion && root.moving ? 3300ms : 0ms;easing:ease-out;}
     Timer {interval:16ms;running:root.launch;triggered=>{root.launch=false;root.moving=true;root.position=32;}}
     background:transparent;clip:true;
-    if Studio.build-strip.length==0:Text {text:"✧\nВыбери сборку — компас найдёт мир из твоей библиотеки";color:Studio.muted;font-size:18px;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;}
+    if Studio.build-strip.length==0:Text {text:@tr("✧\nPick an instance from your library with the compass");color:Studio.muted;font-size:18px;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;}
     for item[i] in Studio.build-strip:Rectangle {x:(root.width - 224px)/2 + (i - root.position)*240px;y:14px;width:224px;height:parent.height - 28px;border-radius:20px;background:Studio.bg;border-width:1px;border-color:abs(i - root.position)<0.55?Studio.accent:Studio.muted.with-alpha(0.3);
         transform-scale:1 - min(0.14,abs(i - root.position)*0.065);
         Image {x:1px;y:1px;width:parent.width - 2px;height:parent.height - 2px;source:item.cover.width>0?item.cover:@image-url("../assets/library-card.svg");image-fit:cover;}
@@ -140,35 +140,35 @@ component WorldDraw inherits Rectangle {
 export component AtelierPage inherits Rectangle {
     in property <image> head;callback play(string);callback open(string);
     background:transparent;
-    Text {x:30px;y:24px;text:Studio.tab == 1 ? "Аркада · вне миров" : "Твой ImLauncher";color:Studio.ink;font-size:30px;font-weight:700;font-family:VisualFX.theme == 4 ? "Georgia" : "Segoe UI";}
-    Text {x:32px;y:66px;text:"Миры · коллекция · маленькие приключения";color:Studio.muted;font-size:12px;}
+    Text {x:30px;y:24px;text:Studio.tab == 1 ? @tr("Arcade") : @tr("Your ImLauncher");color:Studio.ink;font-size:30px;font-weight:700;font-family:VisualFX.theme == 4 ? "Georgia" : "Segoe UI";}
+    Text {x:32px;y:66px;text:@tr("Worlds · collections · adventures");color:Studio.muted;font-size:12px;}
     Rectangle {x:parent.width - 190px;y:26px;width:158px;height:48px;border-radius:14px;background:Studio.accent.with-alpha(0.1);border-width:1px;border-color:Studio.accent.with-alpha(0.4);
-        Text {text:Studio.hidden?"Свободный режим":"◆  "+(Studio.spin > 0 ? Studio.balance-before : Studio.balance);color:Studio.accent;font-size:18px;font-weight:700;horizontal-alignment:center;vertical-alignment:center;}
+        Text {text:Studio.hidden?@tr("Free mode"):"◆  "+(Studio.spin > 0 ? Studio.balance-before : Studio.balance);color:Studio.accent;font-size:18px;font-weight:700;horizontal-alignment:center;vertical-alignment:center;}
     }
     HorizontalLayout {x:30px;y:102px;width:parent.width - 60px;height:40px;spacing:8px;
-        SButton {text:"Ателье";active:Studio.tab==0;clicked=>{Studio.tab=0;}}
-        if !Studio.hidden:SButton {text:"Аркада";active:Studio.tab==1;clicked=>{Studio.tab=1;}}
-        SButton {text:"Куда играть?";active:Studio.tab==2;clicked=>{Studio.tab=2;}}
-        if !Studio.hidden:SButton {text:"История";active:Studio.tab==3;clicked=>{Studio.tab=3;}}
-        SButton {text:"Настроить";active:Studio.tab==4;clicked=>{Studio.tab=4;}}
+        SButton {text:@tr("Studio");active:Studio.tab==0;clicked=>{Studio.tab=0;}}
+        if !Studio.hidden:SButton {text:@tr("variant-2" => "Arcade");active:Studio.tab==1;clicked=>{Studio.tab=1;}}
+        SButton {text:@tr("Pick an instance");active:Studio.tab==2;clicked=>{Studio.tab=2;}}
+        if !Studio.hidden:SButton {text:@tr("History");active:Studio.tab==3;clicked=>{Studio.tab=3;}}
+        SButton {text:@tr("Customize");active:Studio.tab==4;clicked=>{Studio.tab=4;}}
     }
     if Studio.tab==0:Rectangle {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;background:transparent;
-        SLineEdit {x:0px;y:0px;width:parent.width - 252px;height:38px;placeholder-text:"Найти украшение";text<=>Studio.query;edited=>{Studio.command("filter","");}}
-        ComboBox {x:parent.width - 240px;y:0px;width:240px;height:38px;model:["Все","Библиотека","Карточки","Меню сборки","Профиль","Декорации","Темы"];current-value<=>Studio.category;selected(v)=>{Studio.command("filter","");}}
+        SLineEdit {x:0px;y:0px;width:parent.width - 252px;height:38px;placeholder-text:@tr("Find a decoration");text<=>Studio.query;edited=>{Studio.command("filter","");}}
+        ComboBox {x:parent.width - 240px;y:0px;width:240px;height:38px;model:[@tr("All"),@tr("Library"),@tr("Cards"),@tr("Instance menu"),@tr("Profile"),@tr("Decorations"),@tr("variant-2" => "Themes")];in property <[string]> choice-keys: ["Все", "Библиотека", "Карточки", "Меню сборки", "Профиль", "Декорации", "Темы"]; current-index: Studio.category == "Библиотека" ? 1 : Studio.category == "Карточки" ? 2 : Studio.category == "Меню сборки" ? 3 : Studio.category == "Профиль" ? 4 : Studio.category == "Декорации" ? 5 : Studio.category == "Темы" ? 6 : 0; selected(v)=>{ Studio.category = self.choice-keys[self.current-index]; Studio.command("filter","");}}
         gallery:=ScrollView {y:54px;width:parent.width;height:parent.height - 54px;content-width:self.width;content-height:ceil(Studio.items.length/cols)*(256px+14px);property <int> cols:max(2,floor(self.width/270px));
             for item[i] in Studio.items:Rectangle {x:mod(i,gallery.cols)*(gallery.width/gallery.cols);y:floor(i/gallery.cols)*270px;width:gallery.width/gallery.cols - 12px;height:256px;border-radius:16px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:item.active?Studio.accent:Studio.muted.with-alpha(0.2);
                 Motif {x:12px;y:12px;width:parent.width - 24px;height:104px;slot:item.slot;variant:item.value;}
                 Text {x:16px;y:127px;width:parent.width - 32px;text:item.title;color:Studio.ink;font-size:16px;font-weight:600;overflow:elide;}
                 Text {x:16px;y:153px;width:parent.width - 32px;height:42px;text:item.description;color:Studio.muted;font-size:11px;wrap:word-wrap;overflow:elide;}
-                SButton {x:12px;y:208px;width:76px;height:34px;text:"Примерить";clicked=>{Studio.command("preview",item.id);}}
-                SButton {x:96px;y:208px;width:parent.width - 108px;height:34px;active:item.active;enabled:!item.active;text:item.active?"Надето":item.owned?"Надеть":item.price+" ◆";clicked=>{Studio.command(item.owned?"equip":"buy",item.id);}}
+                SButton {x:12px;y:208px;width:76px;height:34px;text:@tr("variant-2" => "Preview");clicked=>{Studio.command("preview",item.id);}}
+                SButton {x:96px;y:208px;width:parent.width - 108px;height:34px;active:item.active;enabled:!item.active;text:item.active?@tr("Equipped"):item.owned?@tr("Equip"):item.price+" ◆";clicked=>{Studio.command(item.owned?"equip":"buy",item.id);}}
             }
         }
     }
     if Studio.tab == 1: Rectangle {
         x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;background:transparent;
         HorizontalLayout {x:0px;y:0px;width:parent.width;height:36px;spacing:7px;
-            for title[i] in ["Обсерватория","Артефакты","Кристальная шахта","Созвездия","Архив реликвий"]:SButton {text:title;active:Studio.game == i;clicked=>{Studio.command("select-game",i + "");}}
+            for title[i] in [@tr("Observatory"),@tr("Artifacts"),@tr("Crystal mine"),@tr("Constellations"),@tr("Relic archive")]:SButton {text:title;active:Studio.game == i;clicked=>{Studio.command("select-game",i + "");}}
         }
         game-stage:=Rectangle {property <int> scene:Studio.game;property <bool> entering:false;property <float> reveal:1;
             changed scene=>{self.entering=true;self.reveal=0;}
@@ -209,41 +209,41 @@ export component AtelierPage inherits Rectangle {
                 WinCelebration {width:parent.width;height:parent.height;}
             }
             console:=Rectangle {x:parent.width - 266px;y:14px;width:250px;height:parent.height - 28px;border-radius:15px;background:@linear-gradient(165deg,#142a34ee 0%,#071321f5 100%);border-width:1px;border-color:#e4c68d44;
-                Text {x:18px;y:15px;width:parent.width - 36px;text:"КОЛЛЕКЦИЯ · 0" + (Studio.game + 1);color:#d7bc88;font-size:9px;letter-spacing:1.5px;}
-                Text {x:18px;y:39px;width:parent.width - 36px;height:52px;text:["Астральная\nобсерватория","Машина\nартефактов","Кристальная\nшахта","Ловец\nсозвездий","Архив\nреликвий"][Studio.game];color:#f4eddd;font-size:22px;font-weight:700;wrap:word-wrap;}
-                Text {x:18px;y:96px;width:parent.width - 36px;height:30px;text:["Поймай свою орбиту.","Три символа. Один момент.","Разбуди свет внутри камня.","Свет гаснет. Успей коснуться.","У каждого артефакта есть пара."][Studio.game];color:#b6c9c6;font-size:11px;wrap:word-wrap;}
+                Text {x:18px;y:15px;width:parent.width - 36px;text:@tr("COLLECTION · 0") + (Studio.game + 1);color:#d7bc88;font-size:9px;letter-spacing:1.5px;}
+                Text {x:18px;y:39px;width:parent.width - 36px;height:52px;text:[@tr("Astral\nobservatory"),@tr("Artifact\nmachine"),@tr("Crystal\nmine"),@tr("Constellation\ncatcher"),@tr("Relic\narchive")][Studio.game];color:#f4eddd;font-size:22px;font-weight:700;wrap:word-wrap;}
+                Text {x:18px;y:96px;width:parent.width - 36px;height:30px;text:[@tr("Catch your orbit."),@tr("Three symbols. One moment."),@tr("Uncover the light in the stone."),@tr("Touch the stars before they fade."),@tr("Find each artifact’s matching pair.")][Studio.game];color:#b6c9c6;font-size:11px;wrap:word-wrap;}
                 if Studio.game < 2:ComboBox {x:18px;y:138px;width:parent.width - 36px;height:32px;enabled:Studio.spin == 0;model:["25","50","100","250"];current-value:Studio.bet + "";selected(v)=>{Studio.command("bet",v);}}
                 if Studio.game == 0:HorizontalLayout {x:18px;y:182px;width:parent.width - 36px;height:31px;spacing:5px;
-                    for label[i] in ["Красн.","Чёрн.","Ноль"] :SButton {min-width:60px;text:label;active:Studio.choice == i;enabled:Studio.spin == 0;clicked=>{Studio.command("choice",i == 0 ? "Красное" : i == 1 ? "Чёрное" : "Ноль");}}
+                    for label[i] in [@tr("Red"),@tr("Black"),@tr("Zero")] :SButton {min-width:60px;text:label;active:Studio.choice == i;enabled:Studio.spin == 0;clicked=>{Studio.command("choice",i == 0 ? "Красное" : i == 1 ? "Чёрное" : "Ноль");}}
                 }
-                if Studio.game == 1:Text {x:18px;y:184px;width:parent.width - 36px;text:"◆ ×12   ✦ ×8\nЛюбая пара ×2";color:#cdbb91;font-size:12px;wrap:word-wrap;}
-                if Studio.game == 2:SButton {x:18px;y:135px;width:parent.width - 36px;height:32px;enabled:Studio.pick-level < 5;text:Studio.pick-level == 5 ? "Кирка V · максимум" : "Кирка " + Studio.pick-level + " · улучшить за " + Studio.mine-cost + " ◆";clicked=>{Studio.command("upgrade","");}}
-                if Studio.game == 2:Text {x:18px;y:176px;width:parent.width - 36px;text:"Удары: " + Studio.mine-progress + " / " + Studio.mine-required + " · запас " + Studio.mine-daily + "/150 ◆";color:#b5d6c4;font-size:11px;wrap:word-wrap;}
-                if Studio.game == 3:Text {x:18px;y:136px;width:parent.width - 36px;text:Studio.reaction-time + " сек";color:#a8edce;font-size:36px;font-weight:700;}
-                if Studio.game == 3:Text {x:18px;y:186px;width:parent.width - 36px;text:Studio.score + " очков";color:#d6c39b;font-size:16px;}
-                if Studio.game == 4:Text {x:18px;y:140px;width:parent.width - 36px;text:Studio.pairs + " / 6 пар\n" + Studio.memory-moves + " ходов";color:#b7edcf;font-size:18px;wrap:word-wrap;}
-                SButton {x:18px;y:parent.height - 106px;width:parent.width - 36px;height:44px;active:true;text:Studio.game < 2 ? Studio.spin > 0 ? "Вращение…" : "Испытать удачу" : Studio.game == 2 ? Studio.mine-daily >= 150 ? "Запас исчерпан" : Studio.mine-ready ? "Ударить по руде" : "Кирка возвращается…" : Studio.game == 3 ? Studio.reaction-time > 0 ? "Завершить раунд" : "Начать · 30 секунд" : "Новая партия";
+                if Studio.game == 1:Text {x:18px;y:184px;width:parent.width - 36px;text:@tr("◆ ×12   ✦ ×8\nAny pair ×2");color:#cdbb91;font-size:12px;wrap:word-wrap;}
+                if Studio.game == 2:SButton {x:18px;y:135px;width:parent.width - 36px;height:32px;enabled:Studio.pick-level < 5;text:Studio.pick-level == 5 ? @tr("Pickaxe V · max level") : @tr("Pickaxe ") + Studio.pick-level + @tr(" · upgrade for ") + Studio.mine-cost + " ◆";clicked=>{Studio.command("upgrade","");}}
+                if Studio.game == 2:Text {x:18px;y:176px;width:parent.width - 36px;text:@tr("Hits: ") + Studio.mine-progress + " / " + Studio.mine-required + @tr(" · remaining ") + Studio.mine-daily + "/150 ◆";color:#b5d6c4;font-size:11px;wrap:word-wrap;}
+                if Studio.game == 3:Text {x:18px;y:136px;width:parent.width - 36px;text:Studio.reaction-time + @tr(" sec");color:#a8edce;font-size:36px;font-weight:700;}
+                if Studio.game == 3:Text {x:18px;y:186px;width:parent.width - 36px;text:Studio.score + @tr(" points");color:#d6c39b;font-size:16px;}
+                if Studio.game == 4:Text {x:18px;y:140px;width:parent.width - 36px;text:Studio.pairs + @tr(" / 6 pairs\n") + Studio.memory-moves + @tr(" moves");color:#b7edcf;font-size:18px;wrap:word-wrap;}
+                SButton {x:18px;y:parent.height - 106px;width:parent.width - 36px;height:44px;active:true;text:Studio.game < 2 ? Studio.spin > 0 ? @tr("Spinning…") : @tr("Try your luck") : Studio.game == 2 ? Studio.mine-daily >= 150 ? @tr("Out of stock") : Studio.mine-ready ? @tr("Strike the ore") : @tr("Pickaxe returning…") : Studio.game == 3 ? Studio.reaction-time > 0 ? @tr("End round") : @tr("Start · 30 seconds") : @tr("New game");
                     enabled:Studio.spin == 0 && !Studio.running && (Studio.game != 2 || Studio.mine-ready);clicked=>{Studio.command(Studio.game == 2 ? "mine" : Studio.game == 3 && Studio.reaction-time > 0 ? "finish-reaction" : "play","");}
                 }
-                SButton {x:18px;y:parent.height - 49px;width:parent.width - 36px;height:28px;text:"Правила и награды";clicked=>{Studio.command("rules","");Studio.rules-open=true;}}
+                SButton {x:18px;y:parent.height - 49px;width:parent.width - 36px;height:28px;text:@tr("Rules and rewards");clicked=>{Studio.command("rules","");Studio.rules-open=true;}}
             }
-            Text {x:22px;y:parent.height - 32px;width:parent.width - 314px;height:24px;text:Studio.spin > 0 ? "МЕХАНИЗМ В ДВИЖЕНИИ · ждём остановки" : Studio.result;color:#dbd8bf;font-size:10px;overflow:elide;vertical-alignment:center;}
+            Text {x:22px;y:parent.height - 32px;width:parent.width - 314px;height:24px;text:Studio.spin > 0 ? @tr("SPINNING · waiting for the result") : Studio.result;color:#dbd8bf;font-size:10px;overflow:elide;vertical-alignment:center;}
         }
     }
     if Studio.tab==2:Rectangle {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;border-radius:24px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}clip:true;
         SceneArt {width:parent.width;height:parent.height;kind:1;opacity:0.34;}
-        Text {x:26px;y:20px;text:Studio.spin>0?"ВЫБИРАЕМ СЛЕДУЮЩИЙ МИР":"КОМПАС ПРИКЛЮЧЕНИЙ";color:Studio.accent;font-size:11px;letter-spacing:2px;}
+        Text {x:26px;y:20px;text:Studio.spin>0?@tr("CHOOSING YOUR NEXT WORLD"):@tr("ADVENTURE COMPASS");color:Studio.accent;font-size:11px;letter-spacing:2px;}
         WorldDraw {x:0px;y:52px;width:parent.width;height:max(156px,parent.height - 224px);}
-        Text {x:26px;y:parent.height - 165px;width:parent.width - 52px;text:Studio.roulette-id!=""?Studio.roulette-title:Studio.spin>0?"Каждая карточка — твоя настоящая сборка":"Куда отправимся сегодня?";color:Studio.ink;font-size:22px;font-weight:600;overflow:elide;}
+        Text {x:26px;y:parent.height - 165px;width:parent.width - 52px;text:Studio.roulette-id!=""?Studio.roulette-title:Studio.spin>0?@tr("Every card is an instance from your library"):@tr("Where shall we go today?");color:Studio.ink;font-size:22px;font-weight:600;overflow:elide;}
         HorizontalLayout {x:26px;y:parent.height - 122px;width:parent.width - 52px;height:30px;spacing:8px;
-            ComboBox {model:["Все","Fabric","Forge","NeoForge","Quilt","Vanilla"];current-value<=>Studio.roulette-loader;}
-            SButton {text:Studio.roulette-ready?"Только готовые":"Любая сборка";clicked=>{Studio.roulette-ready=!Studio.roulette-ready;}}
-            SButton {text:Studio.roulette-repeat?"Повторы разрешены":"Без повтора";clicked=>{Studio.roulette-repeat=!Studio.roulette-repeat;}}
+            ComboBox {model:[@tr("All"),"Fabric","Forge","NeoForge","Quilt","Vanilla"];in property <[string]> choice-keys: ["Все", "Fabric", "Forge", "NeoForge", "Quilt", "Vanilla"]; current-index: Studio.roulette-loader == "Fabric" ? 1 : Studio.roulette-loader == "Forge" ? 2 : Studio.roulette-loader == "NeoForge" ? 3 : Studio.roulette-loader == "Quilt" ? 4 : Studio.roulette-loader == "Vanilla" ? 5 : 0; selected(v)=>{ Studio.roulette-loader = self.choice-keys[self.current-index]; }}
+            SButton {text:Studio.roulette-ready?@tr("Ready only"):@tr("Any instance");clicked=>{Studio.roulette-ready=!Studio.roulette-ready;}}
+            SButton {text:Studio.roulette-repeat?@tr("Allow repeats"):@tr("No repeats");clicked=>{Studio.roulette-repeat=!Studio.roulette-repeat;}}
         }
         HorizontalLayout {x:26px;y:parent.height - 77px;width:parent.width - 52px;height:40px;spacing:10px;
-            SButton {text:Studio.spin>0?"Компас вращается…":"Выбрать приключение";active:true;enabled:Studio.spin==0;clicked=>{Studio.command("pick-build","");}}
-            SButton {text:"Играть";enabled:Studio.roulette-id!=""&&Studio.spin==0;clicked=>{root.play(Studio.roulette-id);}}
-            SButton {text:"Открыть сборку";enabled:Studio.roulette-id!=""&&Studio.spin==0;clicked=>{root.open(Studio.roulette-id);}}
+            SButton {text:Studio.spin>0?@tr("Compass spinning…"):@tr("Choose adventure");active:true;enabled:Studio.spin==0;clicked=>{Studio.command("pick-build","");}}
+            SButton {text:@tr("Play");enabled:Studio.roulette-id!=""&&Studio.spin==0;clicked=>{root.play(Studio.roulette-id);}}
+            SButton {text:@tr("Open instance");enabled:Studio.roulette-id!=""&&Studio.spin==0;clicked=>{root.open(Studio.roulette-id);}}
         }
         Text {x:28px;y:parent.height - 23px;text:Studio.roulette-meta;color:Studio.muted;font-size:10px;overflow:elide;}
     }
@@ -253,63 +253,63 @@ export component AtelierPage inherits Rectangle {
     if Studio.tab==4:settings:=ScrollView {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;content-width:self.width;
         VerticalLayout {width:settings.width;spacing:16px;
             Rectangle {height:144px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
-                Text {x:22px;y:20px;text:"Прогрессия и свободное оформление";color:Studio.ink;font-size:20px;font-weight:600;}
-                Text {x:22px;y:54px;width:parent.width - 44px;text:"Запуск Minecraft и моды всегда бесплатны. Если скрыть игры и валюту, всё оформление доступно без покупок; заработанный прогресс сохранится.";color:Studio.muted;font-size:12px;wrap:word-wrap;}
-                SButton {x:22px;y:94px;width:230px;enabled:!Studio.hidden;text:Studio.hidden?"Всё оформление доступно":Studio.all-open?"Вернуть прогрессию":"Открыть всё оформление";clicked=>{if Studio.all-open{Studio.command("free","off");}else{Studio.warning=1;}}}
-                SButton {x:266px;y:94px;width:230px;text:Studio.hidden?"Показывать аркаду":"Скрыть игры и валюту";clicked=>{Studio.command("hidden",Studio.hidden?"off":"on");}}
+                Text {x:22px;y:20px;text:@tr("Progression and free customization");color:Studio.ink;font-size:20px;font-weight:600;}
+                Text {x:22px;y:54px;width:parent.width - 44px;text:@tr("Minecraft and mods are always free to launch. Hide games and currency to unlock all decorations while keeping your earned progress.");color:Studio.muted;font-size:12px;wrap:word-wrap;}
+                SButton {x:22px;y:94px;width:230px;enabled:!Studio.hidden;text:Studio.hidden?@tr("All decorations unlocked"):Studio.all-open?@tr("Resume progression"):@tr("Unlock all decorations");clicked=>{if Studio.all-open{Studio.command("free","off");}else{Studio.warning=1;}}}
+                SButton {x:266px;y:94px;width:230px;text:Studio.hidden?@tr("Show arcade"):@tr("Hide games and currency");clicked=>{Studio.command("hidden",Studio.hidden?"off":"on");}}
             }
             Rectangle {height:274px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
-                Text {x:22px;y:18px;text:"Собери собственный стиль";color:Studio.ink;font-size:20px;font-weight:600;}
-                Text {x:22px;y:52px;width:parent.width - 44px;text:"Вид библиотеки, карточки, меню сборки и профиль выбираются отдельно в Ателье. Цвета и свой фон — в обычных настройках.";color:Studio.muted;font-size:12px;wrap:word-wrap;}
+                Text {x:22px;y:18px;text:@tr("Create your style");color:Studio.ink;font-size:20px;font-weight:600;}
+                Text {x:22px;y:52px;width:parent.width - 44px;text:@tr("Mix library layouts, cards, menus and profile decorations in the Studio. Change colors and backgrounds in Settings.");color:Studio.muted;font-size:12px;wrap:word-wrap;}
                 HorizontalLayout {x:22px;y:108px;width:parent.width - 44px;height:38px;spacing:10px;
-                    SButton {text:Studio.motion?"Анимации: вкл":"Анимации: выкл";clicked=>{Studio.command("motion",Studio.motion?"off":"on");}}
-                    SButton {text:"Сбросить формы";clicked=>{Studio.command("reset-style","");}}
-                    SButton {text:"Экспорт стиля";clicked=>{Studio.command("export","");}}
-                    SButton {text:"Импорт стиля";clicked=>{Studio.command("import","");}}
+                    SButton {text:Studio.motion?@tr("Animations: on"):@tr("Animations: off");clicked=>{Studio.command("motion",Studio.motion?"off":"on");}}
+                    SButton {text:@tr("Reset shapes");clicked=>{Studio.command("reset-style","");}}
+                    SButton {text:@tr("Export style");clicked=>{Studio.command("export","");}}
+                    SButton {text:@tr("Import style");clicked=>{Studio.command("import","");}}
                 }
                 HorizontalLayout {x:22px;y:164px;width:parent.width - 44px;height:36px;spacing:10px;
-                    SButton {text:Studio.sounds?"Звуки аркады: вкл":"Звуки аркады: выкл";clicked=>{Studio.command("sounds",Studio.sounds?"off":"on");}}
-                    SButton {text:"− Декор";clicked=>{Studio.command("intensity",max(0,Studio.intensity - 10)+"");}}
+                    SButton {text:Studio.sounds?@tr("Arcade sounds: on"):@tr("Arcade sounds: off");clicked=>{Studio.command("sounds",Studio.sounds?"off":"on");}}
+                    SButton {text:@tr("− Decor");clicked=>{Studio.command("intensity",max(0,Studio.intensity - 10)+"");}}
                     Text {text:Studio.intensity+"%";color:Studio.ink;vertical-alignment:center;horizontal-alignment:center;}
-                    SButton {text:"Декор +";clicked=>{Studio.command("intensity",min(100,Studio.intensity+10)+"");}}
+                    SButton {text:@tr("Decor +");clicked=>{Studio.command("intensity",min(100,Studio.intensity+10)+"");}}
                 }
-                SButton {x:22px;y:218px;width:parent.width - 44px;height:36px;text:Studio.effects == 0 ? "Эффекты нажатий: выключены" : Studio.effects == 1 ? "Эффекты нажатий: мягкие кольца" : "Эффекты нажатий: кольца и искры";clicked=>{Studio.command("effects",mod(Studio.effects + 1,3) + "");}}
+                SButton {x:22px;y:218px;width:parent.width - 44px;height:36px;text:Studio.effects == 0 ? @tr("Click effects: off") : Studio.effects == 1 ? @tr("Click effects: soft rings") : @tr("Click effects: rings and sparks");clicked=>{Studio.command("effects",mod(Studio.effects + 1,3) + "");}}
             }
             Rectangle {height:144px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
-                Text {x:22px;y:18px;text:"Профиль и подарок";color:Studio.ink;font-size:20px;font-weight:600;}
-                SLineEdit {x:22px;y:62px;width:240px;height:38px;text<=>Studio.profile-title;placeholder-text:"Титул профиля";}
-                SButton {x:274px;y:62px;width:150px;text:"Сохранить титул";clicked=>{Studio.command("title",Studio.profile-title);}}
-                if !Studio.hidden:SButton {x:436px;y:62px;width:190px;text:"Подарок · 75 ◆";clicked=>{Studio.command("daily","");}}
+                Text {x:22px;y:18px;text:@tr("Profile and gift");color:Studio.ink;font-size:20px;font-weight:600;}
+                SLineEdit {x:22px;y:62px;width:240px;height:38px;text<=>Studio.profile-title;placeholder-text:@tr("Profile title");}
+                SButton {x:274px;y:62px;width:150px;text:@tr("Save title");clicked=>{Studio.command("title",Studio.profile-title);}}
+                if !Studio.hidden:SButton {x:436px;y:62px;width:190px;text:@tr("Gift · 75 ◆");clicked=>{Studio.command("daily","");}}
             }
         }
     }
     Text {x:32px;y:parent.height - 40px;width:parent.width - 64px;height:32px;text:Studio.message;color:Studio.accent;font-size:12px;wrap:word-wrap;overflow:elide;}
     if !Studio.available:Rectangle {x:28px;y:150px;width:parent.width - 56px;height:parent.height - 170px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}TouchArea{}
-        Text {x:24px;y:24px;width:parent.width - 48px;text:"Прогресс недоступен";color:Studio.ink;font-size:24px;font-weight:600;}
-        Text {x:24px;y:80px;width:parent.width - 48px;text:Studio.message+"\n\nИсходный файл сохранён без изменений. Библиотека сборок и Skin Studio остаются доступны.";color:Studio.muted;font-size:13px;wrap:word-wrap;}
+        Text {x:24px;y:24px;width:parent.width - 48px;text:@tr("Progress unavailable");color:Studio.ink;font-size:24px;font-weight:600;}
+        Text {x:24px;y:80px;width:parent.width - 48px;text:Studio.message+@tr("\n\nYour original file was preserved. The library and Skin Studio are available.");color:Studio.muted;font-size:13px;wrap:word-wrap;}
     }
     if Studio.rules-open:Rectangle {width:parent.width;height:parent.height;background:#020916d9;TouchArea{}
         Rectangle {x:parent.width/2 - 280px;y:parent.height/2 - 144px;width:560px;height:288px;border-radius:20px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
-            Text {x:24px;y:22px;text:"Правила и награды";color:Studio.ink;font-size:24px;font-weight:600;}
+            Text {x:24px;y:22px;text:@tr("Rules and rewards");color:Studio.ink;font-size:24px;font-weight:600;}
             Text {x:24px;y:78px;width:parent.width - 48px;height:134px;text:Studio.rules-text;color:Studio.ink;font-size:14px;wrap:word-wrap;}
-            SButton {x:24px;y:232px;width:parent.width - 48px;text:"Понятно";clicked=>{Studio.rules-open=false;}}
+            SButton {x:24px;y:232px;width:parent.width - 48px;text:@tr("Got it");clicked=>{Studio.rules-open=false;}}
         }
     }
     if Studio.warning>0:Rectangle {width:parent.width;height:parent.height;background:#050914dc;TouchArea{}
         Rectangle {x:parent.width/2 - 280px;y:parent.height/2 - 118px;width:560px;height:236px;border-radius:22px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
-            Text {x:24px;y:22px;text:"Открыть всё?";color:Studio.ink;font-size:25px;font-weight:700;}
-            Text {x:24px;y:70px;width:parent.width - 48px;text:"Все украшения станут доступны сразу. Охота за ними закончится — дальше развлекаешь себя сам. Мы предупреждали :)\nЗаработанные предметы и баланс сохранятся.";color:Studio.muted;font-size:13px;wrap:word-wrap;}
-            SButton {x:24px;y:174px;width:190px;text:"Оставить прогрессию";clicked=>{Studio.warning=0;}}
-            SButton {x:230px;y:174px;width:306px;text:"Открыть. Я придумаю, чем заняться";active:true;clicked=>{Studio.command("free","on");Studio.warning=0;}}
+            Text {x:24px;y:22px;text:@tr("Unlock everything?");color:Studio.ink;font-size:25px;font-weight:700;}
+            Text {x:24px;y:70px;width:parent.width - 48px;text:@tr("Every decoration will be available immediately. Ready to retire from the treasure hunt? :)\nYou keep your balance and everything you have earned.");color:Studio.muted;font-size:13px;wrap:word-wrap;}
+            SButton {x:24px;y:174px;width:190px;text:@tr("Keep progression");clicked=>{Studio.warning=0;}}
+            SButton {x:230px;y:174px;width:306px;text:@tr("Unlock everything");active:true;clicked=>{Studio.command("free","on");Studio.warning=0;}}
         }
     }
     if Studio.preview-id!="":Rectangle {width:parent.width;height:parent.height;background:#050914ec;TouchArea{}
         Rectangle {x:parent.width/2 - 300px;y:parent.height/2 - 210px;width:600px;height:420px;border-radius:24px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
-            Text {x:24px;y:22px;text:"Примерка · без покупки";color:Studio.ink;font-size:24px;font-weight:600;}
+            Text {x:24px;y:22px;text:@tr("Try on");color:Studio.ink;font-size:24px;font-weight:600;}
             Motif {x:24px;y:74px;width:552px;height:250px;slot:Studio.preview-slot;variant:Studio.preview-value;}
-            SButton {x:24px;y:352px;width:118px;text:"Закрыть";clicked=>{Studio.preview-id="";}}
-            SButton {x:154px;y:352px;width:238px;text:"Посмотреть в интерфейсе";clicked=>{Studio.command("preview-live",Studio.preview-id);}}
-            SButton {x:404px;y:352px;width:172px;text:"Открыть и надеть";active:true;clicked=>{Studio.command("buy-equip",Studio.preview-id);}}
+            SButton {x:24px;y:352px;width:118px;text:@tr("Close");clicked=>{Studio.preview-id="";}}
+            SButton {x:154px;y:352px;width:238px;text:@tr("Preview in interface");clicked=>{Studio.command("preview-live",Studio.preview-id);}}
+            SButton {x:404px;y:352px;width:172px;text:@tr("Unlock and equip");active:true;clicked=>{Studio.command("buy-equip",Studio.preview-id);}}
         }
     }
 }
@@ -332,7 +332,7 @@ component SkinUvCanvas inherits Rectangle {
                 moved=>{if self.pressed{SkinStudio.stroke(editor-board.ox+floor(self.mouse-x/self.width*editor-board.uv-w),editor-board.oy+floor(self.mouse-y/self.height*editor-board.uv-h),1);}}
             }
         }
-        ComboBox {x:16px;y:parent.height - 42px;width:parent.width - 32px;height:30px;model:["Вся развёртка","Голова · все грани","Шапка · все грани","Лицо","Грудь","Правая рука","Левая нога","Левая рука","Правая нога","Куртка · грудь","Шапка · лицо"];selected(v)=>{SkinStudio.part=self.current-index;}}
+        ComboBox {x:16px;y:parent.height - 42px;width:parent.width - 32px;height:30px;model:[@tr("Full texture"),@tr("Head · all faces"),@tr("Hat · all faces"),@tr("Face"),@tr("Chest"),@tr("Right arm"),@tr("Left leg"),@tr("Left arm"),@tr("Right leg"),@tr("Jacket · chest"),@tr("Hat · face")];selected(v)=>{SkinStudio.part=self.current-index;}}
         keys:=FocusScope {width:0px;height:0px;key-pressed(e)=>{if e.modifiers.control{if e.text=="z"||e.text=="Z"||e.text=="я"||e.text=="Я"{SkinStudio.command(e.modifiers.shift?"redo":"undo");return accept;}if e.text=="y"||e.text=="Y"||e.text=="н"||e.text=="Н"{SkinStudio.command("redo");return accept;}if e.text=="c"||e.text=="с"{SkinStudio.command("copy");return accept;}if e.text=="v"||e.text=="м"{SkinStudio.command("paste");return accept;}if e.text=="s"||e.text=="ы"{SkinStudio.command("draft");return accept;}}return reject;}}
     }
 }
@@ -366,22 +366,22 @@ component SkinModelCanvas inherits Rectangle {
 export component SkinPage inherits Rectangle {
     callback back;background:transparent;
     Text {x:28px;y:22px;text:"Skin Studio · 3D";color:Studio.ink;font-size:29px;font-weight:700;}
-    Text {x:30px;y:65px;text:"Рисуй по персонажу · ПКМ — вращение · колесо — масштаб";color:Studio.muted;font-size:12px;}
-    SButton {x:parent.width - 177px;y:25px;width:149px;text:SkinStudio.editor-3d?"Развёртка 2D":"Персонаж 3D";clicked=>{SkinStudio.editor-3d=!SkinStudio.editor-3d;SkinStudio.command("view");}}
+    Text {x:30px;y:65px;text:@tr("Draw on the character · right-drag to rotate · scroll to zoom");color:Studio.muted;font-size:12px;}
+    SButton {x:parent.width - 177px;y:25px;width:149px;text:SkinStudio.editor-3d?@tr("2D texture"):@tr("3D character");clicked=>{SkinStudio.editor-3d=!SkinStudio.editor-3d;SkinStudio.command("view");}}
     HorizontalLayout {x:28px;y:100px;width:parent.width - 56px;height:36px;spacing:7px;
-        SButton {text:"Отмена";enabled:SkinStudio.undo;clicked=>{SkinStudio.command("undo");}}
-        SButton {text:"Повтор";enabled:SkinStudio.redo;clicked=>{SkinStudio.command("redo");}}
-        SButton {text:"Импорт PNG";clicked=>{SkinStudio.command("import");}}
-        SButton {text:"Экспорт PNG";clicked=>{SkinStudio.command("export");}}
-        SButton {text:"Черновик";clicked=>{SkinStudio.command("draft");}}
-        SButton {text:"Надеть скин";active:true;clicked=>{SkinStudio.command("apply");}}
+        SButton {text:@tr("variant-2" => "Cancel");enabled:SkinStudio.undo;clicked=>{SkinStudio.command("undo");}}
+        SButton {text:@tr("Redo");enabled:SkinStudio.redo;clicked=>{SkinStudio.command("redo");}}
+        SButton {text:@tr("Import PNG");clicked=>{SkinStudio.command("import");}}
+        SButton {text:@tr("Export PNG");clicked=>{SkinStudio.command("export");}}
+        SButton {text:@tr("Draft");clicked=>{SkinStudio.command("draft");}}
+        SButton {text:@tr("Wear skin");active:true;clicked=>{SkinStudio.command("apply");}}
     }
     tools:=ScrollView {x:28px;y:152px;width:156px;height:parent.height - 202px;content-width:self.width - 8px;
         VerticalLayout {width:tools.width - 8px;spacing:9px;
-            Text {text:"ИНСТРУМЕНТЫ";color:Studio.accent;font-size:10px;letter-spacing:1px;}
-            HorizontalLayout {height:34px;spacing:5px;for title[i] in ["Кисть","Ластик"]:SButton {min-width:60px;text:title;active:SkinStudio.tool==i && !SkinStudio.rotate-mode;clicked=>{SkinStudio.tool=i;SkinStudio.rotate-mode=false;}}}
-            HorizontalLayout {height:34px;spacing:5px;for title[i] in ["Заливка","Пипетка"]:SButton {min-width:60px;text:title;active:SkinStudio.tool==i+2 && !SkinStudio.rotate-mode;clicked=>{SkinStudio.tool=i+2;SkinStudio.rotate-mode=false;}}}
-            SButton {text:"Вращать модель";active:SkinStudio.rotate-mode;clicked=>{SkinStudio.rotate-mode=!SkinStudio.rotate-mode;}}
+            Text {text:@tr("TOOLS");color:Studio.accent;font-size:10px;letter-spacing:1px;}
+            HorizontalLayout {height:34px;spacing:5px;for title[i] in [@tr("Brush"),@tr("Eraser")]:SButton {min-width:60px;text:title;active:SkinStudio.tool==i && !SkinStudio.rotate-mode;clicked=>{SkinStudio.tool=i;SkinStudio.rotate-mode=false;}}}
+            HorizontalLayout {height:34px;spacing:5px;for title[i] in [@tr("variant-2" => "Fill"),@tr("Eyedropper")]:SButton {min-width:60px;text:title;active:SkinStudio.tool==i+2 && !SkinStudio.rotate-mode;clicked=>{SkinStudio.tool=i+2;SkinStudio.rotate-mode=false;}}}
+            SButton {text:@tr("Rotate model");active:SkinStudio.rotate-mode;clicked=>{SkinStudio.rotate-mode=!SkinStudio.rotate-mode;}}
             Rectangle {height:105px;background:@linear-gradient(90deg,#ffffff 0%,Colors.hsv(SkinStudio.hue,1,1) 100%);border-radius:6px;clip:true;
                 Rectangle{width:parent.width;height:parent.height;background:@linear-gradient(180deg,#00000000 0%,#000000 100%);}
                 Rectangle{x:SkinStudio.saturation*parent.width - 4px;y:(1 - SkinStudio.value)*parent.height - 4px;width:8px;height:8px;border-radius:4px;background:transparent;border-width:2px;border-color:#ffffff;}
@@ -396,8 +396,8 @@ export component SkinPage inherits Rectangle {
             HorizontalLayout {height:30px;spacing:5px;SButton{text:"−";min-width:32px;clicked=>{SkinStudio.brush=max(1,SkinStudio.brush - 1);}}Text{text:SkinStudio.brush+" px";color:Studio.ink;vertical-alignment:center;horizontal-alignment:center;}SButton{text:"+";min-width:32px;clicked=>{SkinStudio.brush=min(8,SkinStudio.brush+1);}}}
             HorizontalLayout {height:28px;spacing:4px;for shade[i] in [#1d2538,#edf4fc,#d29572,#e2be66]:Rectangle{background:shade;border-radius:4px;TouchArea{clicked=>{SkinStudio.command("swatch-"+i);}}}}
             HorizontalLayout {height:28px;spacing:4px;for shade[i] in [#77baa3,#6e9ed1,#ad86c4,#da8294]:Rectangle{background:shade;border-radius:4px;TouchArea{clicked=>{SkinStudio.command("swatch-"+(i+4));}}}}
-            SButton {text:SkinStudio.mirror?"Зеркало: вкл":"Зеркало: выкл";active:SkinStudio.mirror;clicked=>{SkinStudio.mirror=!SkinStudio.mirror;}}
-            SButton {text:SkinStudio.grid?"Сетка: вкл":"Сетка: выкл";clicked=>{SkinStudio.grid=!SkinStudio.grid;SkinStudio.command("view");}}
+            SButton {text:SkinStudio.mirror?@tr("Mirror: on"):@tr("Mirror: off");active:SkinStudio.mirror;clicked=>{SkinStudio.mirror=!SkinStudio.mirror;}}
+            SButton {text:SkinStudio.grid?@tr("Grid: on"):@tr("Grid: off");clicked=>{SkinStudio.grid=!SkinStudio.grid;SkinStudio.command("view");}}
             HorizontalLayout {height:30px;spacing:4px;SButton{text:"− α";min-width:38px;clicked=>{SkinStudio.alpha=max(0,SkinStudio.alpha - 51);}}Text{text:round(SkinStudio.alpha/255*100)+"%";color:Studio.ink;vertical-alignment:center;horizontal-alignment:center;}SButton{text:"α +";min-width:38px;clicked=>{SkinStudio.alpha=min(255,SkinStudio.alpha+51);}}}
         }
     }
@@ -411,21 +411,21 @@ export component SkinPage inherits Rectangle {
     }
     layers:=ScrollView {x:parent.width - 238px;y:152px;width:210px;height:parent.height - 202px;content-width:self.width - 8px;
         VerticalLayout {width:layers.width - 8px;spacing:9px;
-            Text {text:"СЛОИ И ЧАСТИ";color:Studio.accent;font-size:10px;letter-spacing:1px;}
-            HorizontalLayout {height:34px;spacing:5px;SButton{text:"База";active:SkinStudio.layer==1;clicked=>{SkinStudio.layer=1;SkinStudio.base-visible=true;SkinStudio.command("view");}}SButton{text:"Одежда";active:SkinStudio.layer==2;clicked=>{SkinStudio.layer=2;SkinStudio.outer-visible=true;SkinStudio.command("view");}}}
-            SButton {height:30px;text:SkinStudio.base-visible?"База видна · скрыть":"База скрыта · показать";clicked=>{SkinStudio.base-visible=!SkinStudio.base-visible;SkinStudio.command("view");}}
-            SButton {height:30px;text:SkinStudio.outer-visible?"Верхний слой виден · скрыть":"Верхний слой скрыт · показать";clicked=>{SkinStudio.outer-visible=!SkinStudio.outer-visible;SkinStudio.command("view");}}
-            for title[i] in ["Голова","Торс","Правая рука","Левая рука","Правая нога","Левая нога"]:HorizontalLayout {height:31px;spacing:5px;
+            Text {text:@tr("LAYERS & PARTS");color:Studio.accent;font-size:10px;letter-spacing:1px;}
+            HorizontalLayout {height:34px;spacing:5px;SButton{text:@tr("Base");active:SkinStudio.layer==1;clicked=>{SkinStudio.layer=1;SkinStudio.base-visible=true;SkinStudio.command("view");}}SButton{text:@tr("Clothing");active:SkinStudio.layer==2;clicked=>{SkinStudio.layer=2;SkinStudio.outer-visible=true;SkinStudio.command("view");}}}
+            SButton {height:30px;text:SkinStudio.base-visible?@tr("Base visible · hide"):@tr("Base hidden · show");clicked=>{SkinStudio.base-visible=!SkinStudio.base-visible;SkinStudio.command("view");}}
+            SButton {height:30px;text:SkinStudio.outer-visible?@tr("Outer layer visible · hide"):@tr("Outer layer hidden · show");clicked=>{SkinStudio.outer-visible=!SkinStudio.outer-visible;SkinStudio.command("view");}}
+            for title[i] in [@tr("Head"),@tr("Torso"),@tr("Right arm"),@tr("Left arm"),@tr("Right leg"),@tr("Left leg")]:HorizontalLayout {height:31px;spacing:5px;
                 SButton {text:title;active:SkinStudio.body-parts[i];clicked=>{SkinStudio.command("part-"+i);}}
                 SButton {text:"◎";min-width:32px;max-width:32px;clicked=>{SkinStudio.command("solo-"+i);}}
             }
-            SButton {height:31px;text:"Показать всё тело";clicked=>{SkinStudio.command("show-all");}}
-            SButton {height:31px;text:SkinStudio.slim?"Модель: Alex":"Модель: Steve";clicked=>{SkinStudio.slim=!SkinStudio.slim;SkinStudio.command("model");}}
-            HorizontalLayout {height:31px;spacing:5px;SButton{text:"Спереди";clicked=>{SkinStudio.yaw=0;SkinStudio.pitch=0;SkinStudio.command("view");}}SButton{text:"Сзади";clicked=>{SkinStudio.yaw=180;SkinStudio.pitch=0;SkinStudio.command("view");}}}
-            HorizontalLayout {height:31px;spacing:5px;SButton{text:"Слева";clicked=>{SkinStudio.yaw=-90;SkinStudio.pitch=0;SkinStudio.command("view");}}SButton{text:"Справа";clicked=>{SkinStudio.yaw=90;SkinStudio.pitch=0;SkinStudio.command("view");}}}
-            SButton {height:31px;text:"Сбросить камеру";clicked=>{SkinStudio.command("reset-view");}}
-            HorizontalLayout {height:31px;spacing:5px;SButton{text:"− Масштаб";clicked=>{SkinStudio.zoom=max(65,SkinStudio.zoom - 10);SkinStudio.command("view");}}SButton{text:"Масштаб +";clicked=>{SkinStudio.zoom=min(180,SkinStudio.zoom + 10);SkinStudio.command("view");}}}
-            if !SkinStudio.editor-3d:HorizontalLayout{height:31px;spacing:5px;SButton{text:"Копировать";clicked=>{SkinStudio.command("copy");}}SButton{text:"Вставить";clicked=>{SkinStudio.command("paste");}}}
+            SButton {height:31px;text:@tr("Show full body");clicked=>{SkinStudio.command("show-all");}}
+            SButton {height:31px;text:SkinStudio.slim?@tr("Model: Alex"):@tr("Model: Steve");clicked=>{SkinStudio.slim=!SkinStudio.slim;SkinStudio.command("model");}}
+            HorizontalLayout {height:31px;spacing:5px;SButton{text:@tr("Front");clicked=>{SkinStudio.yaw=0;SkinStudio.pitch=0;SkinStudio.command("view");}}SButton{text:@tr("Back view");clicked=>{SkinStudio.yaw=180;SkinStudio.pitch=0;SkinStudio.command("view");}}}
+            HorizontalLayout {height:31px;spacing:5px;SButton{text:@tr("Left");clicked=>{SkinStudio.yaw=-90;SkinStudio.pitch=0;SkinStudio.command("view");}}SButton{text:@tr("Right");clicked=>{SkinStudio.yaw=90;SkinStudio.pitch=0;SkinStudio.command("view");}}}
+            SButton {height:31px;text:@tr("Reset camera");clicked=>{SkinStudio.command("reset-view");}}
+            HorizontalLayout {height:31px;spacing:5px;SButton{text:@tr("− Zoom");clicked=>{SkinStudio.zoom=max(65,SkinStudio.zoom - 10);SkinStudio.command("view");}}SButton{text:@tr("Zoom +");clicked=>{SkinStudio.zoom=min(180,SkinStudio.zoom + 10);SkinStudio.command("view");}}}
+            if !SkinStudio.editor-3d:HorizontalLayout{height:31px;spacing:5px;SButton{text:@tr("variant-2" => "Copy");clicked=>{SkinStudio.command("copy");}}SButton{text:@tr("Paste");clicked=>{SkinStudio.command("paste");}}}
             if !SkinStudio.editor-3d:HorizontalLayout{height:31px;spacing:5px;SButton{text:"↔";clicked=>{SkinStudio.command("flip-h");}}SButton{text:"↕";clicked=>{SkinStudio.command("flip-v");}}SButton{text:"90°";clicked=>{SkinStudio.command("rotate");}}}
 
         }
@@ -437,19 +437,19 @@ export component DoctorDialog inherits Rectangle {
     visible:Doctor.open;background:#070b15ec;
     TouchArea{}
     Rectangle {x:parent.width/2 - 370px;y:36px;width:740px;height:parent.height - 72px;border-radius:20px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
-        Text {x:24px;y:22px;text:"Поиск конфликта · обратимые проверки";color:Studio.ink;font-size:24px;font-weight:600;}
-        Text {x:24px;y:62px;width:parent.width - 48px;text:"Перед ответом закрой Minecraft. Мастер не удаляет JAR и не меняет уже отключённые моды.";color:Studio.muted;font-size:12px;wrap:word-wrap;}
-        TextEdit {x:24px;y:108px;width:parent.width - 48px;height:parent.height - 268px;text:Doctor.busy?"Читаем зависимости и проверяем файлы…":Doctor.body;read-only:true;wrap:word-wrap;}
+        Text {x:24px;y:22px;text:@tr("Find mod conflicts");color:Studio.ink;font-size:24px;font-weight:600;}
+        Text {x:24px;y:62px;width:parent.width - 48px;text:@tr("Close Minecraft before reporting a result. The wizard keeps your JARs and skips mods you already disabled.");color:Studio.muted;font-size:12px;wrap:word-wrap;}
+        TextEdit {x:24px;y:108px;width:parent.width - 48px;height:parent.height - 268px;text:Doctor.busy?@tr("Reading dependencies and checking files…"):Doctor.body;read-only:true;wrap:word-wrap;}
         HorizontalLayout {x:24px;y:parent.height - 142px;width:parent.width - 48px;height:36px;spacing:8px;
-            SButton {text:"Начать / открыть";enabled:!Doctor.busy;clicked=>{Doctor.action("start");}}
-            SButton {text:"Подготовить проверку";active:true;enabled:!Doctor.busy;clicked=>{Doctor.action("prepare");}}
-            SButton {text:"Восстановить всё";enabled:!Doctor.busy;clicked=>{Doctor.action("restore");}}
+            SButton {text:@tr("Start / open");enabled:!Doctor.busy;clicked=>{Doctor.action("start");}}
+            SButton {text:@tr("Prepare test");active:true;enabled:!Doctor.busy;clicked=>{Doctor.action("prepare");}}
+            SButton {text:@tr("Restore all");enabled:!Doctor.busy;clicked=>{Doctor.action("restore");}}
         }
         HorizontalLayout {x:24px;y:parent.height - 96px;width:parent.width - 48px;height:36px;spacing:8px;
-            SButton {text:"Исходный сбой повторился";enabled:!Doctor.busy;clicked=>{Doctor.action("same");}}
-            SButton {text:"Исходный сбой исчез";enabled:!Doctor.busy;clicked=>{Doctor.action("fixed");}}
-            SButton {text:"Другая ошибка";enabled:!Doctor.busy;clicked=>{Doctor.action("different");}}
+            SButton {text:@tr("Original crash happened again");enabled:!Doctor.busy;clicked=>{Doctor.action("same");}}
+            SButton {text:@tr("Original crash is gone");enabled:!Doctor.busy;clicked=>{Doctor.action("fixed");}}
+            SButton {text:@tr("Different error");enabled:!Doctor.busy;clicked=>{Doctor.action("different");}}
         }
-        SButton {x:24px;y:parent.height - 48px;width:parent.width - 48px;height:30px;text:"Свернуть мастер и проверить запуск";enabled:!Doctor.busy;clicked=>{Doctor.open=false;}}
+        SButton {x:24px;y:parent.height - 48px;width:parent.width - 48px;height:30px;text:@tr("Minimize wizard and test launch");enabled:!Doctor.busy;clicked=>{Doctor.open=false;}}
     }
 }

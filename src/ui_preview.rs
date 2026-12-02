@@ -1,5 +1,6 @@
 //! Offscreen rendering of the real Slint UI against an isolated sample library.
 pub mod goal;
+pub mod setup;
 mod visual;
 pub use visual::render as render_visual;
 use crate::{

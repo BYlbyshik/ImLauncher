@@ -44,6 +44,12 @@ jobs:
         run: cargo test --locked --manifest-path tests/client_options/Cargo.toml
       - name: Build native Windows launcher
         run: cargo build --release --locked
+      - name: Exercise first-run setup in English and Russian
+        shell: pwsh
+        run: |
+          $probe = Start-Process -FilePath target/release/imlauncher.exe -ArgumentList '--probe-setup', 'setup-probe' -PassThru -WindowStyle Hidden
+          if (-not $probe.WaitForExit(90000)) { $probe.Kill(); throw "First-run setup timed out" }
+          if ($probe.ExitCode -ne 0 -or -not (Test-Path setup-probe/verified.txt)) { throw "First-run setup failed" }
       - name: Prepare build package
         shell: pwsh
         run: |

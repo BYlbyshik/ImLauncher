@@ -28,7 +28,11 @@ Windows x64 packages are available from [Releases](https://github.com/BYlbyshik/
 | **Diagnostics** | Inspect launch errors and test the services the launcher needs, including supported fallback routes. |
 | **Optional extras** | Try the built-in arcade and cosmetic progression, or unlock the cosmetic collection in settings. |
 
-Windows is the primary target. The current launcher interface is primarily in Russian; this repository's documentation is in English. Features are under active development, especially networking and loader-specific cosmetics.
+Windows is the primary target. Choose Russian or English when you first open the launcher. Some runtime diagnostics and third-party content use their original language. Features are under active development, especially networking and loader-specific cosmetics.
+
+## First launch
+
+Choose **Русский** or **English**, confirm your local Minecraft nickname, then pick a performance preset. If you already use ImLauncher, the wizard starts with your existing profile and offers **Keep current settings**. Finish the wizard to save your choices. You can reopen it from Settings.
 
 ## Settings behavior
 
