@@ -8,8 +8,12 @@
 
   **A native Minecraft launcher for building, organizing, and playing your modpacks.**
 
-  [Features](#features) · [Settings behavior](#settings-behavior) · [Build](#build-from-source) · [Contributing](CONTRIBUTING.md)
+  [Download](https://github.com/BYlbyshik/ImLauncher/releases) · [Features](#features) · [Settings behavior](#settings-behavior) · [Build](#build-from-source) · [Contributing](CONTRIBUTING.md)
 </div>
+
+## Download
+
+Windows x64 packages are available from [Releases](https://github.com/BYlbyshik/ImLauncher/releases). Extract the ZIP and run the included `.exe`. Close any running launcher, including its tray icon, before replacing an older copy. Your existing library remains in the launcher data folder.
 
 ## Features
 
