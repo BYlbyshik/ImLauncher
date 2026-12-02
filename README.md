@@ -52,7 +52,7 @@ Minecraft's Java runtime is separate from the launcher build. The launcher can p
 git clone https://github.com/BYlbyshik/ImLauncher.git
 cd ImLauncher
 cargo build --release --locked
-.	argetelease\imlauncher.exe
+.\target\release\imlauncher.exe
 ```
 
 You can also use `scripts/build_windows.ps1`. The [Windows workflow](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml) runs the focused settings tests and produces a Windows build artifact.
