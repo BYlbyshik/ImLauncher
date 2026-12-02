@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#132c40"/><stop offset="1" stop-color="#81ac9d"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#365e66"/><stop offset="1" stop-color="#172f40"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h1200v675H0z"/>
+<circle cx="910" cy="154" r="55" fill="#e2e9ca"/><circle cx="910" cy="154" r="89" fill="#e2e9ca" opacity=".05"/>
+<g fill="#dce9df" opacity=".55"><circle cx="200" cy="90" r="2"/><circle cx="443" cy="146" r="2"/><circle cx="650" cy="74" r="2"/><circle cx="1050" cy="82" r="2"/></g>
+<path fill="#5a807d" d="M0 420V300h80v-65h75v70h80v60h90v-50h65v-78h70v-70h60v70h60v85h90v-70h70v-60h70v95h60v50h100v-90h75v-56h70v90h105v389z"/>
+<path fill="#355b59" d="M0 675V385h100v50h70v-55h70v-65h75v85h65v58h80v-42h90v-55h70v90h80v-45h75v-65h70v80h80v-55h70v55h90v-95h95v100h70v259z"/>
+<path fill="url(#water)" d="M390 440h330v40h95v50h100v65h130v80H180v-80h75v-65h65v-50h70z"/>
+<path fill="#203f3e" d="M0 510h130v42h100v58h125v65H0zm1200-22h-110v55h-75v64H920v68h280z"/>
+<path fill="#8aaf88" d="M0 510h130v12H0zm1090-22h110v12h-110zM240 315h75v14h-75zm535 26h70v14h-70z"/>
+<g fill="#192f33"><path d="M82 520V244h30v276z"/><path d="M20 300v-44h57v-50h40v50h55v44zm-13 63v-44h179v44z"/><path d="M1080 530V242h30v288z"/><path d="M1028 310v-45h53v-53h28v53h58v45zm-18 62v-45h176v45z"/></g>
+<g fill="#b7d2be" opacity=".2"><path d="M490 510h170v3H490zm-95 66h370v3H395zm-53 61h502v3H342z"/></g>
+</svg>

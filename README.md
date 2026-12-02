@@ -1,0 +1,111 @@
+<div align="center">
+  <img src="docs/images/hero.svg" alt="ImLauncher — native Minecraft launcher and modpack manager" width="100%" />
+
+  [![Windows build](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml/badge.svg)](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml)
+  ![Rust](https://img.shields.io/badge/Rust-2024%20edition-dea584?logo=rust&logoColor=white)
+  ![UI](https://img.shields.io/badge/Native%20UI-Slint-63d6b3)
+  ![Status](https://img.shields.io/badge/Status-Beta-f0b45d)
+
+  **A native Minecraft launcher for building, organizing, and playing your modpacks.**
+
+  [Features](#features) · [Settings behavior](#settings-behavior) · [Build](#build-from-source) · [Contributing](CONTRIBUTING.md)
+</div>
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| **Instance library** | Keep separate game directories, use custom covers, browse screenshots, and manage each pack from its own page. |
+| **Mods & content** | Browse Modrinth projects and exact versions; install mods, resource packs, and shaders; search installed mods and recognize them by file hash. |
+| **Loaders & runtime** | Prepare Minecraft and Java, manage Fabric / Forge / NeoForge / Quilt profiles, and update a pack's loader. |
+| **Imports & sharing** | Discover common launcher installations, import existing packs, and share recipes with pinned content versions. |
+| **Friends & servers** | Use experimental LAN/VPN chat and pack sharing, local server management, and saved external servers. |
+| **Personalization** | Choose themes, colors, backgrounds, card styles, and profile decorations; use the skin editor and screenshot gallery. |
+| **Diagnostics** | Inspect launch errors and test the services the launcher needs, including supported fallback routes. |
+| **Optional extras** | Try the built-in arcade and cosmetic progression, or unlock the cosmetic collection in settings. |
+
+Windows is the primary target. The current launcher interface is primarily in Russian; this repository's documentation is in English. Features are under active development, especially networking and loader-specific cosmetics.
+
+## Settings behavior
+
+**Launcher graphics presets are starting defaults, not a reset on every launch.**
+
+- A new instance without `options.txt` receives the launcher's graphics defaults once.
+- Existing `options.txt` files are left untouched, including files imported from another launcher.
+- Changes made in Minecraft — such as render distance, simulation distance, FPS limits, and key bindings — survive subsequent launches.
+- Changing a launcher graphics preset does not silently reset an existing instance.
+- JVM settings, memory limits, Java selection, and other launch-time options continue to follow the selected launcher or per-instance launch profile.
+
+The initial options file is written completely before it is published. Concurrent initialization cannot replace a file another process has just created.
+
+## Build from source
+
+### Requirements
+
+- A recent stable **Rust** toolchain, using the MSVC target on Windows.
+- **Visual Studio Build Tools** with C++ tools and a Windows SDK.
+- A graphics driver supported by Slint's native renderer.
+
+Minecraft's Java runtime is separate from the launcher build. The launcher can prepare a suitable runtime, or you can select an existing Java installation.
+
+```powershell
+git clone https://github.com/BYlbyshik/ImLauncher.git
+cd ImLauncher
+cargo build --release --locked
+.	argetelease\imlauncher.exe
+```
+
+You can also use `scripts/build_windows.ps1`. The [Windows workflow](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml) runs the focused settings tests and produces a Windows build artifact.
+
+### Run the focused regression tests
+
+These compile the actual client-options initializer without bringing up the launcher UI:
+
+```powershell
+cargo test --locked --manifest-path tests/client_options/Cargo.toml
+```
+
+The tests cover first-run defaults, player edits, imported settings, preset changes, concurrent initialization, shader settings, empty files, and invalid paths.
+
+## Local data
+
+By default, Windows data is stored in:
+
+```text
+%LOCALAPPDATA%\ImLauncher
+```
+
+Each instance has its own game directory. `IMLAUNCHER_DATA_DIR` can select a separate data folder for development or testing. Personal profiles, worlds, local logs, settings backups, and generated test data are excluded from this repository.
+
+Offline player profiles are supported. Individual servers can require their own authentication.
+
+## Networking
+
+The launcher uses Modrinth, Minecraft's runtime services, loader metadata, and Java distribution endpoints. Supported NeoForge and Minecraft downloads have fallback routes through BMCLAPI. Downloads support retries and validated resumption; completed files are checked against available metadata.
+
+Network diagnostics have a one-minute overall budget and report hosts that do not answer in time. The optional zapret integration updates domain lists in a folder you select; it does not install a system service.
+
+See [network services](docs/NETWORK.md) for the fixed endpoints and mirror behavior.
+
+## Project layout
+
+```text
+src/                 Launcher, content, runtime, networking, and diagnostics
+ui/                  Slint views and theme components
+assets/              Artwork, icons, sounds, and the local skin adapter
+runtime-adapters/    Source for the bundled local skin adapter
+tests/client_options/ Lightweight regression-test harness
+```
+
+## Contributing
+
+Bug reports should include the launcher version, Minecraft version, loader, reproduction steps, and a redacted log excerpt. Please remove access tokens, private addresses, and personal paths before posting logs. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Original ImLauncher source is licensed under [MIT](LICENSE). Third-party components retain their own licenses. Native builds use Slint; see [licensing notes](docs/LICENSING.md), [COPYING](COPYING), and [third-party notices](THIRD_PARTY_NOTICES.txt).
+
+---
+
+<sub>If you ever feel like buying me a cookie, a small BTC tip is always appreciated.</sub><br>
+<sub>BTC: <code>bc1qm43lfll2fm088jhnnaa37p48zxxc5dvuakzteu</code></sub>

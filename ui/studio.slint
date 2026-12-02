@@ -1,0 +1,455 @@
+import {ScrollView,ComboBox,LineEdit,TextEdit} from "std-widgets.slint";
+import { VisualFX, ClickBurst, SceneArt, LivingBackdrop, MaterialEdge, AstralWheel, PrismReel, MemoryRelic, CelestialTarget, OreCore, WinCelebration, ThemeMiniature, ButtonChrome, PanelChrome } from "visuals.slint";
+component SLineEdit inherits LineEdit {
+    key-pressed(event)=>{if event.modifiers.control&&!event.modifiers.alt&&!event.modifiers.shift{if event.text=="м"||event.text=="М"{root.paste();return accept;}if event.text=="с"||event.text=="С"{root.copy();return accept;}if event.text=="ф"||event.text=="Ф"{root.select-all();return accept;}if event.text=="ч"||event.text=="Ч"{root.cut();return accept;}}return reject;}
+}
+export struct AtelierItem {id:string,title:string,category:string,description:string,price:string,owned:bool,active:bool,slot:int,value:int}
+export struct AtelierBuild {id:string,title:string,meta:string,cover:image}
+export struct MemoryTile {symbol:string,open:bool,matched:bool}
+export global Doctor {in-out property <bool> open:false;in-out property <bool> busy:false;in-out property <string> body:"Мастер временно отключает группы модов и помогает сузить круг. Общие библиотеки остаются включёнными. Другое сообщение об ошибке не считается повторением исходного сбоя.";callback action(string);}
+export global Studio {
+    in-out property <color> bg:#101522; in-out property <color> panel:#192133;
+    in-out property <color> accent:#8be1c8; in-out property <color> ink:#edf4fc; in-out property <color> muted:#94a5be;
+    in-out property <int> library:0; in-out property <int> cards:0; in-out property <int> menu:0;
+    in-out property <int> profile:0; in-out property <int> decor:0; in-out property <int> palette:0;
+    in-out property <bool> motion:true; in-out property <bool> hidden:false; in-out property <bool> all-open:false;
+    in-out property <bool> sounds:false;
+    in-out property <int> effects:2;
+    in-out property <bool> available:true;
+    in-out property <bool> running:false; in-out property <bool> visible:false; in-out property <int> intensity:55;
+    in-out property <string> balance:"150"; in-out property <string> message:"Собери собственный ImLauncher";
+    in-out property <[AtelierItem]> items; in-out property <string> category:"Все"; in-out property <string> query:"";
+    in-out property <int> tab:0; in-out property <int> game:0; in-out property <int> bet:25;
+    in-out property <int> spin-round:0;
+    in-out property <[AtelierBuild]> build-strip;in-out property <int> build-round:0;
+    in-out property <int> mine-progress:0;in-out property <int> mine-required:4;in-out property <int> mine-daily:0;
+    in-out property <bool> mine-ready:true;in-out property <string> mine-cost:"250";
+    in-out property <int> pick-level:1;
+    in-out property <int> spin:0; in-out property <int> spin-tick:0;
+    in-out property <angle> wheel-angle:0deg;
+    in-out property <angle> ball-angle:0deg;
+    in-out property <string> balance-before:"150";
+    in-out property <int> choice:0;
+    in-out property <int> mine-strike:0; in-out property <string> mine-amount:"";
+    in-out property <int> pairs:0; in-out property <int> memory-moves:0;
+    in-out property <int> result-a:0; in-out property <int> result-b:1; in-out property <int> result-c:2;
+    in-out property <string> result:"Выбери игру. Все награды — виртуальные изумруды.";
+    in-out property <string> rules-text; in-out property <bool> rules-open:false;
+    in-out property <[MemoryTile]> memory;
+    in-out property <int> reaction-cell:-1; in-out property <int> reaction-time:0;
+    in-out property <string> score:"0"; in-out property <string> history;
+    in-out property <string> roulette-id; in-out property <string> roulette-title:"Куда отправимся?";
+    in-out property <string> roulette-meta:"Выбираем только настоящие сборки из библиотеки";
+    in-out property <image> roulette-cover; in-out property <string> roulette-loader:"Все";
+    in-out property <bool> roulette-ready:true; in-out property <bool> roulette-repeat:false;
+    in-out property <string> profile-title:"Путешественник";
+    in-out property <string> rank:"Путешественник";
+    in-out property <int> warning:0; in-out property <string> preview-id;
+    in-out property <string> live-id;
+    in-out property <int> preview-slot:0; in-out property <int> preview-value:0;
+    callback command(string,string); callback keep-alive();
+}
+export global SkinStudio {
+    in-out property <image> atlas; in-out property <image> preview;
+    in-out property <string> color:"#75BBDD"; in-out property <int> alpha:255;
+    in-out property <int> tool:0; in-out property <int> brush:1; in-out property <int> layer:1;
+    in-out property <bool> mirror:false; in-out property <bool> slim:false; in-out property <bool> grid:false;
+    in-out property <bool> undo:false; in-out property <bool> redo:false; in-out property <bool> dirty:false;
+    in-out property <string> status:"Отдельный черновик · рисуй по модели · профиль меняется кнопкой «Надеть скин»";
+    in-out property <int> part:0; in-out property <int> yaw:-18;
+    in-out property <bool> editor-3d:true;in-out property <bool> rotate-mode:false;in-out property <bool> interacting:false;
+    in-out property <int> pitch:7;in-out property <int> zoom:105;
+    in-out property <bool> base-visible:true;in-out property <bool> outer-visible:true;
+    in-out property <[bool]> body-parts:[true,true,true,true,true,true];
+    in-out property <string> hover-text:"Наведи на персонажа — выбери пиксель";
+    in-out property <color> ink:#75BBDD;in-out property <float> hue:200;in-out property <float> saturation:0.47;in-out property <float> value:0.86;
+    changed ink=>{SkinStudio.hue=SkinStudio.ink.to-hsv().hue;SkinStudio.saturation=SkinStudio.ink.to-hsv().saturation;SkinStudio.value=SkinStudio.ink.to-hsv().value;}
+    callback pick-color(color);
+    callback surface(float,float,int);
+    callback command(string); callback stroke(int,int,int);
+}
+component SButton inherits Rectangle {
+    in property <string> text; in property <bool> active:false; in property <bool> enabled:true;
+    callback clicked; height:38px; min-width:78px; horizontal-stretch:1; border-radius:10px;
+    background:transparent;
+    ButtonChrome {width:parent.width;height:parent.height;face:root.active ? @linear-gradient(180deg,Studio.accent 0%,Studio.accent.with-alpha(0.8) 100%) : area.pressed ? Studio.accent.with-alpha(0.25) : area.has-hover ? Studio.accent.with-alpha(0.12) : Studio.panel;line:root.active||area.has-hover?Studio.accent:Studio.muted.with-alpha(0.25);primary:root.active;pressed:area.pressed;}
+
+    transform-origin:{x:self.width/2,y:self.height/2};transform-scale:Studio.motion && area.pressed ? 0.965 : 1;animate transform-scale {duration:140ms;easing:ease-out;}
+    border-width:0px;border-color:root.active||area.has-hover?Studio.accent:Studio.muted.with-alpha(0.25);
+    animate background {duration:130ms;}
+    Text {text:root.text;color:!root.enabled?Studio.muted:root.active?Studio.bg:Studio.ink;font-family:VisualFX.theme==4?"Georgia":VisualFX.theme==5?"Consolas":"Segoe UI";font-size:12px;font-weight:600;horizontal-alignment:center;vertical-alignment:center;overflow:elide;}
+    Rectangle {x:10px;y:1px;width:parent.width - 20px;height:1px;background:root.active ? #ffffff44 : #ffffff0c;}
+    area:=TouchArea {enabled:root.enabled;mouse-cursor:pointer;clicked=>{pulse.fire();root.clicked();}}
+    pulse:=ClickBurst {width:parent.width;height:parent.height;cx:area.mouse-x;cy:area.mouse-y;}
+}
+export component Ornament inherits Rectangle {
+    in property <int> kind:Studio.decor;in property <color> accent:Studio.accent;
+    background:transparent;clip:true;
+    if root.kind==1:Rectangle {x:parent.width*0.62;y:-140px;width:640px;height:640px;border-radius:320px;border-width:1px;border-color:root.accent.with-alpha(0.19);background:transparent;
+        Rectangle {x:58px;y:58px;width:524px;height:524px;border-radius:262px;border-width:1px;border-color:root.accent.with-alpha(0.10);background:transparent;}
+        Rectangle {x:140px;y:140px;width:360px;height:360px;border-radius:180px;border-width:1px;border-color:root.accent.with-alpha(0.15);background:transparent;}
+        Rectangle {x:64px;y:168px;width:10px;height:10px;border-radius:5px;background:root.accent;}
+    }
+    if root.kind==2:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 14:Rectangle {x:mod(i*149+47,900)*1px;y:mod(i*83+31,600)*1px;width:mod(i,3)==0?4px:2px;height:self.width;border-radius:2px;background:root.accent.with-alpha(0.35);}
+        for i in 12:Rectangle {x:i*96px;y:0px;width:1px;height:parent.height;background:root.accent.with-alpha(0.035);}
+        for i in 10:Rectangle {y:i*80px;width:parent.width;height:1px;background:root.accent.with-alpha(0.035);}
+    }
+    if root.kind==3:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 7:Rectangle {x:parent.width - 100px-mod(i,2)*32px;y:32px+i*73px;width:100px;height:38px;border-radius:19px;background:root.accent.with-alpha(0.08);transform-rotation:i*18deg;}
+        Rectangle {x:parent.width - 44px;y:0px;width:2px;height:parent.height;background:root.accent.with-alpha(0.14);}
+    }
+}
+component Motif inherits Rectangle {
+    in property <int> slot; in property <int> variant;
+    background:Studio.bg;border-radius:12px;clip:true;
+    if root.slot != 5:SceneArt {width:parent.width;height:parent.height;kind:root.slot == 2 ? 3 : 1;opacity:0.38;}
+    Ornament {width:parent.width;height:parent.height;kind:root.slot==4?root.variant:root.slot==5?mod(root.variant,3)+1:0;}
+    if root.slot==0:Rectangle {x:16px;y:16px;width:parent.width - 32px;height:parent.height - 32px;background:transparent;
+        for i in 4:Rectangle {x:root.variant==3?0px:mod(i,root.variant==2?4:2)*(parent.width/(root.variant==2?4:2));y:root.variant==3?i*19px:root.variant==2?0px:floor(i/2)*42px;width:root.variant==3?parent.width:parent.width/(root.variant==2?4:2) - 7px;height:root.variant==3?13px:root.variant==2?80px:35px;border-radius:5px;background:Studio.accent.with-alpha(i==0?0.6:0.15);border-width:1px;border-color:Studio.accent.with-alpha(0.35);}
+    }
+    if root.slot==1:Rectangle {x:parent.width/2 - 55px;y:12px;width:110px;height:88px;border-radius:root.variant==1?2px:root.variant==2?4px:20px;border-width:root.variant==3?3px:1px;border-color:Studio.accent;background:Studio.accent.with-alpha(0.08);
+        Rectangle {x:10px;y:56px;width:70px;height:4px;background:Studio.accent;}Rectangle {x:10px;y:68px;width:44px;height:2px;background:Studio.muted;}
+    }
+    if root.slot==2:Rectangle {x:16px;y:16px;width:parent.width - 32px;height:80px;border-width:1px;border-color:Studio.accent.with-alpha(0.5);background:transparent;
+        Rectangle {width:root.variant==2?7px:parent.width;height:root.variant==2?parent.height:7px;background:Studio.accent.with-alpha(0.5);}
+        for i in 3:Rectangle {x:20px+i*45px;y:24px;width:35px;height:4px;background:Studio.accent.with-alpha(0.5);}
+    }
+    if root.slot==3:Rectangle {x:parent.width/2 - 36px;y:18px;width:72px;height:72px;border-radius:root.variant==1?36px:root.variant==2?8px:24px;border-width:2px;border-color:root.variant==2?#efca78:Studio.accent;background:Studio.accent.with-alpha(0.1);
+        Rectangle {x:24px;y:18px;width:24px;height:24px;border-radius:3px;background:Studio.accent;}Rectangle {x:16px;y:46px;width:40px;height:16px;border-radius:5px;background:Studio.accent.with-alpha(0.4);}
+    }
+    if root.slot==5:ThemeMiniature {width:parent.width;height:parent.height;kind:root.variant;}
+}
+component WorldDraw inherits Rectangle {
+    property <int> ticket:Studio.build-round;property <float> position:Studio.roulette-id!=""?32:0;property <bool> launch:false;property <bool> moving:false;
+    changed ticket=>{root.moving=false;root.position=0;root.launch=true;}
+    animate position {duration:Studio.motion && root.moving ? 3300ms : 0ms;easing:ease-out;}
+    Timer {interval:16ms;running:root.launch;triggered=>{root.launch=false;root.moving=true;root.position=32;}}
+    background:transparent;clip:true;
+    if Studio.build-strip.length==0:Text {text:"✧\nВыбери сборку — компас найдёт мир из твоей библиотеки";color:Studio.muted;font-size:18px;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;}
+    for item[i] in Studio.build-strip:Rectangle {x:(root.width - 224px)/2 + (i - root.position)*240px;y:14px;width:224px;height:parent.height - 28px;border-radius:20px;background:Studio.bg;border-width:1px;border-color:abs(i - root.position)<0.55?Studio.accent:Studio.muted.with-alpha(0.3);
+        transform-scale:1 - min(0.14,abs(i - root.position)*0.065);
+        Image {x:1px;y:1px;width:parent.width - 2px;height:parent.height - 2px;source:item.cover.width>0?item.cover:@image-url("../assets/library-card.svg");image-fit:cover;}
+        Rectangle {width:parent.width;height:parent.height;background:@linear-gradient(0deg,#061321f5 0%,#06132166 45%,#06132100 100%);}
+        Text {x:14px;y:parent.height - 58px;width:parent.width - 28px;height:30px;text:item.title;color:#f0f7ff;font-size:16px;font-weight:600;overflow:elide;}
+        Text {x:14px;y:parent.height - 24px;width:parent.width - 28px;text:item.meta;color:#b8cddc;font-size:10px;overflow:elide;}
+    }
+    Rectangle {x:root.width/2 - 116px;y:8px;width:232px;height:parent.height - 16px;border-radius:23px;background:transparent;border-width:2px;border-color:Studio.accent;}
+    Rectangle {x:root.width/2 - 6px;y:0px;width:12px;height:12px;background:Studio.accent;transform-rotation:45deg;}
+}
+export component AtelierPage inherits Rectangle {
+    in property <image> head;callback play(string);callback open(string);
+    background:transparent;
+    Text {x:30px;y:24px;text:Studio.tab == 1 ? "Аркада · вне миров" : "Твой ImLauncher";color:Studio.ink;font-size:30px;font-weight:700;font-family:VisualFX.theme == 4 ? "Georgia" : "Segoe UI";}
+    Text {x:32px;y:66px;text:"Миры · коллекция · маленькие приключения";color:Studio.muted;font-size:12px;}
+    Rectangle {x:parent.width - 190px;y:26px;width:158px;height:48px;border-radius:14px;background:Studio.accent.with-alpha(0.1);border-width:1px;border-color:Studio.accent.with-alpha(0.4);
+        Text {text:Studio.hidden?"Свободный режим":"◆  "+(Studio.spin > 0 ? Studio.balance-before : Studio.balance);color:Studio.accent;font-size:18px;font-weight:700;horizontal-alignment:center;vertical-alignment:center;}
+    }
+    HorizontalLayout {x:30px;y:102px;width:parent.width - 60px;height:40px;spacing:8px;
+        SButton {text:"Ателье";active:Studio.tab==0;clicked=>{Studio.tab=0;}}
+        if !Studio.hidden:SButton {text:"Аркада";active:Studio.tab==1;clicked=>{Studio.tab=1;}}
+        SButton {text:"Куда играть?";active:Studio.tab==2;clicked=>{Studio.tab=2;}}
+        if !Studio.hidden:SButton {text:"История";active:Studio.tab==3;clicked=>{Studio.tab=3;}}
+        SButton {text:"Настроить";active:Studio.tab==4;clicked=>{Studio.tab=4;}}
+    }
+    if Studio.tab==0:Rectangle {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;background:transparent;
+        SLineEdit {x:0px;y:0px;width:parent.width - 252px;height:38px;placeholder-text:"Найти украшение";text<=>Studio.query;edited=>{Studio.command("filter","");}}
+        ComboBox {x:parent.width - 240px;y:0px;width:240px;height:38px;model:["Все","Библиотека","Карточки","Меню сборки","Профиль","Декорации","Темы"];current-value<=>Studio.category;selected(v)=>{Studio.command("filter","");}}
+        gallery:=ScrollView {y:54px;width:parent.width;height:parent.height - 54px;content-width:self.width;content-height:ceil(Studio.items.length/cols)*(256px+14px);property <int> cols:max(2,floor(self.width/270px));
+            for item[i] in Studio.items:Rectangle {x:mod(i,gallery.cols)*(gallery.width/gallery.cols);y:floor(i/gallery.cols)*270px;width:gallery.width/gallery.cols - 12px;height:256px;border-radius:16px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:item.active?Studio.accent:Studio.muted.with-alpha(0.2);
+                Motif {x:12px;y:12px;width:parent.width - 24px;height:104px;slot:item.slot;variant:item.value;}
+                Text {x:16px;y:127px;width:parent.width - 32px;text:item.title;color:Studio.ink;font-size:16px;font-weight:600;overflow:elide;}
+                Text {x:16px;y:153px;width:parent.width - 32px;height:42px;text:item.description;color:Studio.muted;font-size:11px;wrap:word-wrap;overflow:elide;}
+                SButton {x:12px;y:208px;width:76px;height:34px;text:"Примерить";clicked=>{Studio.command("preview",item.id);}}
+                SButton {x:96px;y:208px;width:parent.width - 108px;height:34px;active:item.active;enabled:!item.active;text:item.active?"Надето":item.owned?"Надеть":item.price+" ◆";clicked=>{Studio.command(item.owned?"equip":"buy",item.id);}}
+            }
+        }
+    }
+    if Studio.tab == 1: Rectangle {
+        x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;background:transparent;
+        HorizontalLayout {x:0px;y:0px;width:parent.width;height:36px;spacing:7px;
+            for title[i] in ["Обсерватория","Артефакты","Кристальная шахта","Созвездия","Архив реликвий"]:SButton {text:title;active:Studio.game == i;clicked=>{Studio.command("select-game",i + "");}}
+        }
+        game-stage:=Rectangle {property <int> scene:Studio.game;property <bool> entering:false;property <float> reveal:1;
+            changed scene=>{self.entering=true;self.reveal=0;}
+            animate reveal {duration:Studio.motion && !self.entering?220ms:0ms;easing:ease-out;}
+            Timer{interval:16ms;running:game-stage.entering;triggered=>{game-stage.entering=false;game-stage.reveal=1;}}
+            opacity:self.reveal;x:0px;y:52px + (1 - self.reveal)*8px;width:parent.width;height:parent.height - 52px;border-radius:22px;clip:true;
+            background:#071422;border-width:1px;border-color:#c8ae7d66;
+            LivingBackdrop {width:parent.width;height:parent.height;kind:Studio.game == 2 || Studio.game == 1 ? 3 : 1;strength:0.82;}
+            Rectangle {width:parent.width;height:parent.height;background:@linear-gradient(90deg,#06142122 0%,#06142115 35%,#06142177 75%,#061421aa 100%);}
+            MaterialEdge {width:parent.width;height:parent.height;kind:3;}
+            playfield:=Rectangle {x:8px;y:6px;width:parent.width - 288px;height:parent.height - 42px;background:transparent;
+                if Studio.game == 0:AstralWheel {width:min(parent.width - 20px,parent.height - 12px);height:self.width;x:(parent.width - self.width)/2;y:6px;angle:Studio.wheel-angle;ball-angle:Studio.ball-angle;spinning:Studio.spin > 0;result:mod(15 - mod(round(Studio.wheel-angle/24deg),15),15);}
+                if Studio.game == 1:Rectangle {x:parent.width * 0.06;y:parent.height * 0.16;width:parent.width * 0.88;height:parent.height * 0.69;border-radius:18px;
+                    background:@linear-gradient(135deg,#a78961 0%,#3a3937 8%,#152b39 45%,#253a43 75%,#c6a97a 100%);border-width:2px;border-color:#dfc895;
+                    drop-shadow-blur:24px;drop-shadow-offset-y:14px;drop-shadow-color:#000814bb;
+                    Rectangle {x:7px;y:7px;width:parent.width - 14px;height:parent.height - 14px;border-radius:13px;background:#0a1723;border-width:1px;border-color:#f9dca444;}
+                    HorizontalLayout {x:18px;y:21px;width:parent.width - 36px;height:parent.height - 42px;spacing:10px;
+                        for i in 3:PrismReel {value:i==0?Studio.result-a:i==1?Studio.result-b:Studio.result-c;number:i;spinning:Studio.spin > 0;round:Studio.spin-round;}
+                    }
+                    for i in 4:Rectangle {x:mod(i,2) == 0 ? 5px : parent.width - 11px;y:i < 2 ? 5px : parent.height - 11px;width:6px;height:6px;border-radius:3px;background:#35282a;border-width:1px;border-color:#d0b17d;}
+                    Rectangle {x:parent.width/2 - 30px;y:-17px;width:60px;height:23px;border-radius:8px;background:@linear-gradient(150deg,#f6ddad 0%,#a77a4d 100%);Text{text:"III";color:#30252b;font-family:"Georgia";font-size:16px;horizontal-alignment:center;vertical-alignment:center;}}
+                }
+                if Studio.game == 2:OreCore {x:(parent.width - self.width)/2;y:4px;width:min(parent.width - 10px,parent.height - 8px);height:self.width;strike:Studio.mine-strike;amount:Studio.mine-amount;enabled:Studio.mine-ready;mine=>{Studio.command("mine","");}}
+                if Studio.game == 3:Rectangle {x:(parent.width - self.width)/2;y:10px;width:min(parent.width - 30px,parent.height - 24px);height:self.width;background:transparent;
+                    Rectangle {x:1px;y:1px;width:parent.width - 2px;height:parent.height - 2px;border-radius:self.width/2;background:#07162333;border-width:1px;border-color:#a2d5c333;}
+                    Rectangle {x:parent.width * 0.12;y:parent.height * 0.12;width:parent.width * 0.76;height:self.width;border-radius:self.width/2;background:transparent;border-width:1px;border-color:#c4b88844;}
+                    for i in 9:CelestialTarget {property <length> side:(parent.width - 46px)/3;x:mod(i,3) * (self.side + 7px) + 16px;y:floor(i/3) * (self.side + 7px) + 16px;width:self.side;height:self.side;lit:Studio.reaction-cell == i;clicked=>{Studio.command("hit",i + "");}}
+                }
+                if Studio.game == 4:Rectangle {x:18px;y:14px;width:parent.width - 36px;height:parent.height - 26px;background:transparent;
+                    property <length> cw:min((self.width - 30px)/4,(self.height - 20px)/3 * 0.76);
+                    property <length> ch:self.cw / 0.76;
+                    for i in 12:MemoryRelic {x:(parent.width - parent.cw * 4 - 30px)/2 + mod(i,4) * (parent.cw + 10px);y:floor(i/4) * (parent.ch + 10px);width:parent.cw;height:parent.ch;
+                        opened:Studio.memory.length > i && Studio.memory[i].open;matched:Studio.memory.length > i && Studio.memory[i].matched;
+                        kind:Studio.memory[i].symbol == "◆" ? 0 : Studio.memory[i].symbol == "✦" ? 1 : Studio.memory[i].symbol == "⬡" ? 2 : Studio.memory[i].symbol == "✿" ? 3 : Studio.memory[i].symbol == "◈" ? 4 : 5;
+                        clicked=>{if Studio.memory.length == 0 {Studio.command("play","");}Studio.command("memory",i + "");}
+                    }
+                }
+                WinCelebration {width:parent.width;height:parent.height;}
+            }
+            console:=Rectangle {x:parent.width - 266px;y:14px;width:250px;height:parent.height - 28px;border-radius:15px;background:@linear-gradient(165deg,#142a34ee 0%,#071321f5 100%);border-width:1px;border-color:#e4c68d44;
+                Text {x:18px;y:15px;width:parent.width - 36px;text:"КОЛЛЕКЦИЯ · 0" + (Studio.game + 1);color:#d7bc88;font-size:9px;letter-spacing:1.5px;}
+                Text {x:18px;y:39px;width:parent.width - 36px;height:52px;text:["Астральная\nобсерватория","Машина\nартефактов","Кристальная\nшахта","Ловец\nсозвездий","Архив\nреликвий"][Studio.game];color:#f4eddd;font-size:22px;font-weight:700;wrap:word-wrap;}
+                Text {x:18px;y:96px;width:parent.width - 36px;height:30px;text:["Поймай свою орбиту.","Три символа. Один момент.","Разбуди свет внутри камня.","Свет гаснет. Успей коснуться.","У каждого артефакта есть пара."][Studio.game];color:#b6c9c6;font-size:11px;wrap:word-wrap;}
+                if Studio.game < 2:ComboBox {x:18px;y:138px;width:parent.width - 36px;height:32px;enabled:Studio.spin == 0;model:["25","50","100","250"];current-value:Studio.bet + "";selected(v)=>{Studio.command("bet",v);}}
+                if Studio.game == 0:HorizontalLayout {x:18px;y:182px;width:parent.width - 36px;height:31px;spacing:5px;
+                    for label[i] in ["Красн.","Чёрн.","Ноль"] :SButton {min-width:60px;text:label;active:Studio.choice == i;enabled:Studio.spin == 0;clicked=>{Studio.command("choice",i == 0 ? "Красное" : i == 1 ? "Чёрное" : "Ноль");}}
+                }
+                if Studio.game == 1:Text {x:18px;y:184px;width:parent.width - 36px;text:"◆ ×12   ✦ ×8\nЛюбая пара ×2";color:#cdbb91;font-size:12px;wrap:word-wrap;}
+                if Studio.game == 2:SButton {x:18px;y:135px;width:parent.width - 36px;height:32px;enabled:Studio.pick-level < 5;text:Studio.pick-level == 5 ? "Кирка V · максимум" : "Кирка " + Studio.pick-level + " · улучшить за " + Studio.mine-cost + " ◆";clicked=>{Studio.command("upgrade","");}}
+                if Studio.game == 2:Text {x:18px;y:176px;width:parent.width - 36px;text:"Удары: " + Studio.mine-progress + " / " + Studio.mine-required + " · запас " + Studio.mine-daily + "/150 ◆";color:#b5d6c4;font-size:11px;wrap:word-wrap;}
+                if Studio.game == 3:Text {x:18px;y:136px;width:parent.width - 36px;text:Studio.reaction-time + " сек";color:#a8edce;font-size:36px;font-weight:700;}
+                if Studio.game == 3:Text {x:18px;y:186px;width:parent.width - 36px;text:Studio.score + " очков";color:#d6c39b;font-size:16px;}
+                if Studio.game == 4:Text {x:18px;y:140px;width:parent.width - 36px;text:Studio.pairs + " / 6 пар\n" + Studio.memory-moves + " ходов";color:#b7edcf;font-size:18px;wrap:word-wrap;}
+                SButton {x:18px;y:parent.height - 106px;width:parent.width - 36px;height:44px;active:true;text:Studio.game < 2 ? Studio.spin > 0 ? "Вращение…" : "Испытать удачу" : Studio.game == 2 ? Studio.mine-daily >= 150 ? "Запас исчерпан" : Studio.mine-ready ? "Ударить по руде" : "Кирка возвращается…" : Studio.game == 3 ? Studio.reaction-time > 0 ? "Завершить раунд" : "Начать · 30 секунд" : "Новая партия";
+                    enabled:Studio.spin == 0 && !Studio.running && (Studio.game != 2 || Studio.mine-ready);clicked=>{Studio.command(Studio.game == 2 ? "mine" : Studio.game == 3 && Studio.reaction-time > 0 ? "finish-reaction" : "play","");}
+                }
+                SButton {x:18px;y:parent.height - 49px;width:parent.width - 36px;height:28px;text:"Правила и награды";clicked=>{Studio.command("rules","");Studio.rules-open=true;}}
+            }
+            Text {x:22px;y:parent.height - 32px;width:parent.width - 314px;height:24px;text:Studio.spin > 0 ? "МЕХАНИЗМ В ДВИЖЕНИИ · ждём остановки" : Studio.result;color:#dbd8bf;font-size:10px;overflow:elide;vertical-alignment:center;}
+        }
+    }
+    if Studio.tab==2:Rectangle {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;border-radius:24px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}clip:true;
+        SceneArt {width:parent.width;height:parent.height;kind:1;opacity:0.34;}
+        Text {x:26px;y:20px;text:Studio.spin>0?"ВЫБИРАЕМ СЛЕДУЮЩИЙ МИР":"КОМПАС ПРИКЛЮЧЕНИЙ";color:Studio.accent;font-size:11px;letter-spacing:2px;}
+        WorldDraw {x:0px;y:52px;width:parent.width;height:max(156px,parent.height - 224px);}
+        Text {x:26px;y:parent.height - 165px;width:parent.width - 52px;text:Studio.roulette-id!=""?Studio.roulette-title:Studio.spin>0?"Каждая карточка — твоя настоящая сборка":"Куда отправимся сегодня?";color:Studio.ink;font-size:22px;font-weight:600;overflow:elide;}
+        HorizontalLayout {x:26px;y:parent.height - 122px;width:parent.width - 52px;height:30px;spacing:8px;
+            ComboBox {model:["Все","Fabric","Forge","NeoForge","Quilt","Vanilla"];current-value<=>Studio.roulette-loader;}
+            SButton {text:Studio.roulette-ready?"Только готовые":"Любая сборка";clicked=>{Studio.roulette-ready=!Studio.roulette-ready;}}
+            SButton {text:Studio.roulette-repeat?"Повторы разрешены":"Без повтора";clicked=>{Studio.roulette-repeat=!Studio.roulette-repeat;}}
+        }
+        HorizontalLayout {x:26px;y:parent.height - 77px;width:parent.width - 52px;height:40px;spacing:10px;
+            SButton {text:Studio.spin>0?"Компас вращается…":"Выбрать приключение";active:true;enabled:Studio.spin==0;clicked=>{Studio.command("pick-build","");}}
+            SButton {text:"Играть";enabled:Studio.roulette-id!=""&&Studio.spin==0;clicked=>{root.play(Studio.roulette-id);}}
+            SButton {text:"Открыть сборку";enabled:Studio.roulette-id!=""&&Studio.spin==0;clicked=>{root.open(Studio.roulette-id);}}
+        }
+        Text {x:28px;y:parent.height - 23px;text:Studio.roulette-meta;color:Studio.muted;font-size:10px;overflow:elide;}
+    }
+    if Studio.tab==3:Rectangle {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;border-radius:20px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
+        TextEdit {x:22px;y:20px;width:parent.width - 44px;height:parent.height - 40px;text:Studio.history;read-only:true;wrap:word-wrap;}
+    }
+    if Studio.tab==4:settings:=ScrollView {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;content-width:self.width;
+        VerticalLayout {width:settings.width;spacing:16px;
+            Rectangle {height:144px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
+                Text {x:22px;y:20px;text:"Прогрессия и свободное оформление";color:Studio.ink;font-size:20px;font-weight:600;}
+                Text {x:22px;y:54px;width:parent.width - 44px;text:"Запуск Minecraft и моды всегда бесплатны. Если скрыть игры и валюту, всё оформление доступно без покупок; заработанный прогресс сохранится.";color:Studio.muted;font-size:12px;wrap:word-wrap;}
+                SButton {x:22px;y:94px;width:230px;enabled:!Studio.hidden;text:Studio.hidden?"Всё оформление доступно":Studio.all-open?"Вернуть прогрессию":"Открыть всё оформление";clicked=>{if Studio.all-open{Studio.command("free","off");}else{Studio.warning=1;}}}
+                SButton {x:266px;y:94px;width:230px;text:Studio.hidden?"Показывать аркаду":"Скрыть игры и валюту";clicked=>{Studio.command("hidden",Studio.hidden?"off":"on");}}
+            }
+            Rectangle {height:274px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
+                Text {x:22px;y:18px;text:"Собери собственный стиль";color:Studio.ink;font-size:20px;font-weight:600;}
+                Text {x:22px;y:52px;width:parent.width - 44px;text:"Вид библиотеки, карточки, меню сборки и профиль выбираются отдельно в Ателье. Цвета и свой фон — в обычных настройках.";color:Studio.muted;font-size:12px;wrap:word-wrap;}
+                HorizontalLayout {x:22px;y:108px;width:parent.width - 44px;height:38px;spacing:10px;
+                    SButton {text:Studio.motion?"Анимации: вкл":"Анимации: выкл";clicked=>{Studio.command("motion",Studio.motion?"off":"on");}}
+                    SButton {text:"Сбросить формы";clicked=>{Studio.command("reset-style","");}}
+                    SButton {text:"Экспорт стиля";clicked=>{Studio.command("export","");}}
+                    SButton {text:"Импорт стиля";clicked=>{Studio.command("import","");}}
+                }
+                HorizontalLayout {x:22px;y:164px;width:parent.width - 44px;height:36px;spacing:10px;
+                    SButton {text:Studio.sounds?"Звуки аркады: вкл":"Звуки аркады: выкл";clicked=>{Studio.command("sounds",Studio.sounds?"off":"on");}}
+                    SButton {text:"− Декор";clicked=>{Studio.command("intensity",max(0,Studio.intensity - 10)+"");}}
+                    Text {text:Studio.intensity+"%";color:Studio.ink;vertical-alignment:center;horizontal-alignment:center;}
+                    SButton {text:"Декор +";clicked=>{Studio.command("intensity",min(100,Studio.intensity+10)+"");}}
+                }
+                SButton {x:22px;y:218px;width:parent.width - 44px;height:36px;text:Studio.effects == 0 ? "Эффекты нажатий: выключены" : Studio.effects == 1 ? "Эффекты нажатий: мягкие кольца" : "Эффекты нажатий: кольца и искры";clicked=>{Studio.command("effects",mod(Studio.effects + 1,3) + "");}}
+            }
+            Rectangle {height:144px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
+                Text {x:22px;y:18px;text:"Профиль и подарок";color:Studio.ink;font-size:20px;font-weight:600;}
+                SLineEdit {x:22px;y:62px;width:240px;height:38px;text<=>Studio.profile-title;placeholder-text:"Титул профиля";}
+                SButton {x:274px;y:62px;width:150px;text:"Сохранить титул";clicked=>{Studio.command("title",Studio.profile-title);}}
+                if !Studio.hidden:SButton {x:436px;y:62px;width:190px;text:"Подарок · 75 ◆";clicked=>{Studio.command("daily","");}}
+            }
+        }
+    }
+    Text {x:32px;y:parent.height - 40px;width:parent.width - 64px;height:32px;text:Studio.message;color:Studio.accent;font-size:12px;wrap:word-wrap;overflow:elide;}
+    if !Studio.available:Rectangle {x:28px;y:150px;width:parent.width - 56px;height:parent.height - 170px;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}TouchArea{}
+        Text {x:24px;y:24px;width:parent.width - 48px;text:"Прогресс недоступен";color:Studio.ink;font-size:24px;font-weight:600;}
+        Text {x:24px;y:80px;width:parent.width - 48px;text:Studio.message+"\n\nИсходный файл сохранён без изменений. Библиотека сборок и Skin Studio остаются доступны.";color:Studio.muted;font-size:13px;wrap:word-wrap;}
+    }
+    if Studio.rules-open:Rectangle {width:parent.width;height:parent.height;background:#020916d9;TouchArea{}
+        Rectangle {x:parent.width/2 - 280px;y:parent.height/2 - 144px;width:560px;height:288px;border-radius:20px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
+            Text {x:24px;y:22px;text:"Правила и награды";color:Studio.ink;font-size:24px;font-weight:600;}
+            Text {x:24px;y:78px;width:parent.width - 48px;height:134px;text:Studio.rules-text;color:Studio.ink;font-size:14px;wrap:word-wrap;}
+            SButton {x:24px;y:232px;width:parent.width - 48px;text:"Понятно";clicked=>{Studio.rules-open=false;}}
+        }
+    }
+    if Studio.warning>0:Rectangle {width:parent.width;height:parent.height;background:#050914dc;TouchArea{}
+        Rectangle {x:parent.width/2 - 280px;y:parent.height/2 - 118px;width:560px;height:236px;border-radius:22px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
+            Text {x:24px;y:22px;text:"Открыть всё?";color:Studio.ink;font-size:25px;font-weight:700;}
+            Text {x:24px;y:70px;width:parent.width - 48px;text:"Все украшения станут доступны сразу. Охота за ними закончится — дальше развлекаешь себя сам. Мы предупреждали :)\nЗаработанные предметы и баланс сохранятся.";color:Studio.muted;font-size:13px;wrap:word-wrap;}
+            SButton {x:24px;y:174px;width:190px;text:"Оставить прогрессию";clicked=>{Studio.warning=0;}}
+            SButton {x:230px;y:174px;width:306px;text:"Открыть. Я придумаю, чем заняться";active:true;clicked=>{Studio.command("free","on");Studio.warning=0;}}
+        }
+    }
+    if Studio.preview-id!="":Rectangle {width:parent.width;height:parent.height;background:#050914ec;TouchArea{}
+        Rectangle {x:parent.width/2 - 300px;y:parent.height/2 - 210px;width:600px;height:420px;border-radius:24px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
+            Text {x:24px;y:22px;text:"Примерка · без покупки";color:Studio.ink;font-size:24px;font-weight:600;}
+            Motif {x:24px;y:74px;width:552px;height:250px;slot:Studio.preview-slot;variant:Studio.preview-value;}
+            SButton {x:24px;y:352px;width:118px;text:"Закрыть";clicked=>{Studio.preview-id="";}}
+            SButton {x:154px;y:352px;width:238px;text:"Посмотреть в интерфейсе";clicked=>{Studio.command("preview-live",Studio.preview-id);}}
+            SButton {x:404px;y:352px;width:172px;text:"Открыть и надеть";active:true;clicked=>{Studio.command("buy-equip",Studio.preview-id);}}
+        }
+    }
+}
+component SkinUvCanvas inherits Rectangle {
+    editor-board:=Rectangle {x:0px;y:0px;width:parent.width;height:parent.height;border-radius:18px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}
+        property <length> side:min(self.width - 32px,self.height - 68px);
+        property <int> uv-w:SkinStudio.part==0?64:SkinStudio.part<3?32:SkinStudio.part==3||SkinStudio.part==4||SkinStudio.part==9||SkinStudio.part==10?8:(SkinStudio.part==5||SkinStudio.part==7)&&SkinStudio.slim?3:4;
+        property <int> uv-h:SkinStudio.part==0?64:SkinStudio.part<3?16:SkinStudio.part==3||SkinStudio.part==10?8:12;
+        property <int> ox:SkinStudio.part==2?32:SkinStudio.part==3?8:SkinStudio.part==4||SkinStudio.part==6||SkinStudio.part==9?20:SkinStudio.part==5?44:SkinStudio.part==7?36:SkinStudio.part==8?4:SkinStudio.part==10?40:0;
+        property <int> oy:SkinStudio.part<3?0:SkinStudio.part==3||SkinStudio.part==10?8:SkinStudio.part==6||SkinStudio.part==7?52:SkinStudio.part==9?36:20;
+        Rectangle {x:(editor-board.width - self.width)/2;y:16px+(editor-board.side - self.height)/2;width:editor-board.side*min(1,editor-board.uv-w/editor-board.uv-h);height:editor-board.side*min(1,editor-board.uv-h/editor-board.uv-w);background:#253145;clip:true;
+            for i in 256:Rectangle {x:mod(i,16)*parent.width/16;y:floor(i/16)*parent.height/16;width:parent.width/16;height:parent.height/16;background:mod(i+floor(i/16),2)==0?#33425a:#253145;}
+            Image {width:parent.width;height:parent.height;source:SkinStudio.atlas;source-clip-x:editor-board.ox;source-clip-y:editor-board.oy;source-clip-width:editor-board.uv-w;source-clip-height:editor-board.uv-h;image-rendering:pixelated;}
+            if SkinStudio.grid:Rectangle {width:parent.width;height:parent.height;background:transparent;
+                for i in editor-board.uv-w:Rectangle {x:i*parent.width/editor-board.uv-w;width:1px;height:parent.height;background:#00000022;}
+                for i in editor-board.uv-h:Rectangle {y:i*parent.height/editor-board.uv-h;height:1px;width:parent.width;background:#00000022;}
+            }
+            canvas:=TouchArea {mouse-cursor:crosshair;
+                pointer-event(e)=>{if e.button==PointerEventButton.left{if e.kind==PointerEventKind.down{keys.focus();SkinStudio.stroke(editor-board.ox+floor(self.mouse-x/self.width*editor-board.uv-w),editor-board.oy+floor(self.mouse-y/self.height*editor-board.uv-h),0);}if e.kind==PointerEventKind.up{SkinStudio.stroke(0,0,2);}}}
+                moved=>{if self.pressed{SkinStudio.stroke(editor-board.ox+floor(self.mouse-x/self.width*editor-board.uv-w),editor-board.oy+floor(self.mouse-y/self.height*editor-board.uv-h),1);}}
+            }
+        }
+        ComboBox {x:16px;y:parent.height - 42px;width:parent.width - 32px;height:30px;model:["Вся развёртка","Голова · все грани","Шапка · все грани","Лицо","Грудь","Правая рука","Левая нога","Левая рука","Правая нога","Куртка · грудь","Шапка · лицо"];selected(v)=>{SkinStudio.part=self.current-index;}}
+        keys:=FocusScope {width:0px;height:0px;key-pressed(e)=>{if e.modifiers.control{if e.text=="z"||e.text=="Z"||e.text=="я"||e.text=="Я"{SkinStudio.command(e.modifiers.shift?"redo":"undo");return accept;}if e.text=="y"||e.text=="Y"||e.text=="н"||e.text=="Н"{SkinStudio.command("redo");return accept;}if e.text=="c"||e.text=="с"{SkinStudio.command("copy");return accept;}if e.text=="v"||e.text=="м"{SkinStudio.command("paste");return accept;}if e.text=="s"||e.text=="ы"{SkinStudio.command("draft");return accept;}}return reject;}}
+    }
+}
+component SkinModelCanvas inherits Rectangle {
+    background:transparent;
+    Rectangle {x:parent.width/2 - 90px;y:parent.height - 24px;width:180px;height:14px;border-radius:90px;background:#00000028;}
+    Image {width:parent.width;height:parent.height;source:SkinStudio.preview;image-fit:fill;image-rendering:pixelated;}
+    pointer:=TouchArea {
+        property <length> drag-x;property <length> drag-y;property <bool> orbit:false;property <int> initial-yaw;property <int> initial-pitch;
+        mouse-cursor:SkinStudio.rotate-mode || self.orbit ? grab : crosshair;
+        pointer-event(e)=>{
+            if e.kind==PointerEventKind.down { keys.focus();
+                if e.button==PointerEventButton.right || (e.button==PointerEventButton.left && SkinStudio.rotate-mode) {self.orbit=true;self.drag-x=self.mouse-x;self.drag-y=self.mouse-y;self.initial-yaw=SkinStudio.yaw;self.initial-pitch=SkinStudio.pitch;SkinStudio.interacting=true;}
+                else if e.button==PointerEventButton.left {self.orbit=false;SkinStudio.surface(self.mouse-x/self.width,self.mouse-y/self.height,0);}
+            }
+            if e.kind==PointerEventKind.cancel {self.orbit=false;SkinStudio.interacting=false;SkinStudio.surface(0,0,2);}
+            if e.kind==PointerEventKind.move && !self.pressed && !self.orbit {SkinStudio.surface(self.mouse-x/self.width,self.mouse-y/self.height,3);}
+            if e.kind==PointerEventKind.up {
+                if self.orbit {self.orbit=false;SkinStudio.interacting=false;SkinStudio.command("view");}
+                else if e.button==PointerEventButton.left {SkinStudio.surface(0,0,2);}
+            }
+        }
+        moved=>{if self.pressed || self.orbit {
+            if self.orbit {SkinStudio.yaw=self.initial-yaw + round((self.mouse-x - self.drag-x)/1px*0.65);SkinStudio.pitch=clamp(self.initial-pitch+round((self.mouse-y - self.drag-y)/1px*0.5),-85,85);SkinStudio.command("view");}
+            else {SkinStudio.surface(self.mouse-x/self.width,self.mouse-y/self.height,1);}
+        }else{SkinStudio.surface(self.mouse-x/self.width,self.mouse-y/self.height,3);}}
+        scroll-event(e)=>{SkinStudio.zoom=clamp(SkinStudio.zoom+round(e.delta-y/1px*0.15),65,180);SkinStudio.command("view");return accept;}
+    }
+    keys:=FocusScope {width:0px;height:0px;key-pressed(e)=>{if e.modifiers.control{if e.text=="z"||e.text=="я"{SkinStudio.command(e.modifiers.shift?"redo":"undo");return accept;}if e.text=="y"||e.text=="н"{SkinStudio.command("redo");return accept;}if e.text=="s"||e.text=="ы"{SkinStudio.command("draft");return accept;}}return reject;}}
+}
+export component SkinPage inherits Rectangle {
+    callback back;background:transparent;
+    Text {x:28px;y:22px;text:"Skin Studio · 3D";color:Studio.ink;font-size:29px;font-weight:700;}
+    Text {x:30px;y:65px;text:"Рисуй по персонажу · ПКМ — вращение · колесо — масштаб";color:Studio.muted;font-size:12px;}
+    SButton {x:parent.width - 177px;y:25px;width:149px;text:SkinStudio.editor-3d?"Развёртка 2D":"Персонаж 3D";clicked=>{SkinStudio.editor-3d=!SkinStudio.editor-3d;SkinStudio.command("view");}}
+    HorizontalLayout {x:28px;y:100px;width:parent.width - 56px;height:36px;spacing:7px;
+        SButton {text:"Отмена";enabled:SkinStudio.undo;clicked=>{SkinStudio.command("undo");}}
+        SButton {text:"Повтор";enabled:SkinStudio.redo;clicked=>{SkinStudio.command("redo");}}
+        SButton {text:"Импорт PNG";clicked=>{SkinStudio.command("import");}}
+        SButton {text:"Экспорт PNG";clicked=>{SkinStudio.command("export");}}
+        SButton {text:"Черновик";clicked=>{SkinStudio.command("draft");}}
+        SButton {text:"Надеть скин";active:true;clicked=>{SkinStudio.command("apply");}}
+    }
+    tools:=ScrollView {x:28px;y:152px;width:156px;height:parent.height - 202px;content-width:self.width - 8px;
+        VerticalLayout {width:tools.width - 8px;spacing:9px;
+            Text {text:"ИНСТРУМЕНТЫ";color:Studio.accent;font-size:10px;letter-spacing:1px;}
+            HorizontalLayout {height:34px;spacing:5px;for title[i] in ["Кисть","Ластик"]:SButton {min-width:60px;text:title;active:SkinStudio.tool==i && !SkinStudio.rotate-mode;clicked=>{SkinStudio.tool=i;SkinStudio.rotate-mode=false;}}}
+            HorizontalLayout {height:34px;spacing:5px;for title[i] in ["Заливка","Пипетка"]:SButton {min-width:60px;text:title;active:SkinStudio.tool==i+2 && !SkinStudio.rotate-mode;clicked=>{SkinStudio.tool=i+2;SkinStudio.rotate-mode=false;}}}
+            SButton {text:"Вращать модель";active:SkinStudio.rotate-mode;clicked=>{SkinStudio.rotate-mode=!SkinStudio.rotate-mode;}}
+            Rectangle {height:105px;background:@linear-gradient(90deg,#ffffff 0%,Colors.hsv(SkinStudio.hue,1,1) 100%);border-radius:6px;clip:true;
+                Rectangle{width:parent.width;height:parent.height;background:@linear-gradient(180deg,#00000000 0%,#000000 100%);}
+                Rectangle{x:SkinStudio.saturation*parent.width - 4px;y:(1 - SkinStudio.value)*parent.height - 4px;width:8px;height:8px;border-radius:4px;background:transparent;border-width:2px;border-color:#ffffff;}
+                TouchArea{mouse-cursor:crosshair;pointer-event(e)=>{if e.kind==PointerEventKind.down{SkinStudio.saturation=clamp(self.mouse-x/self.width,0,1);SkinStudio.value=clamp(1 - self.mouse-y/self.height,0,1);SkinStudio.pick-color(Colors.hsv(SkinStudio.hue,SkinStudio.saturation,SkinStudio.value));}}moved=>{if self.pressed{SkinStudio.saturation=clamp(self.mouse-x/self.width,0,1);SkinStudio.value=clamp(1 - self.mouse-y/self.height,0,1);SkinStudio.pick-color(Colors.hsv(SkinStudio.hue,SkinStudio.saturation,SkinStudio.value));}}}
+            }
+            Rectangle {height:15px;border-radius:4px;background:@linear-gradient(90deg,#ff0000 0%,#ffff00 16.6%,#00ff00 33.3%,#00ffff 50%,#0000ff 66.6%,#ff00ff 83.3%,#ff0000 100%);
+                Rectangle{x:SkinStudio.hue/360*parent.width - 2px;y:0px;width:4px;height:parent.height;background:transparent;border-width:1px;border-color:#ffffff;}
+                TouchArea{clicked=>{SkinStudio.hue=clamp(self.mouse-x/self.width*360,0,359.9);SkinStudio.pick-color(Colors.hsv(SkinStudio.hue,SkinStudio.saturation,SkinStudio.value));}moved=>{if self.pressed{SkinStudio.hue=clamp(self.mouse-x/self.width*360,0,359.9);SkinStudio.pick-color(Colors.hsv(SkinStudio.hue,SkinStudio.saturation,SkinStudio.value));}}}
+            }
+            Rectangle{height:20px;border-radius:4px;background:SkinStudio.ink;}
+            SLineEdit {height:32px;text<=>SkinStudio.color;placeholder-text:"#RRGGBB";accepted=>{SkinStudio.command("color");}}
+            HorizontalLayout {height:30px;spacing:5px;SButton{text:"−";min-width:32px;clicked=>{SkinStudio.brush=max(1,SkinStudio.brush - 1);}}Text{text:SkinStudio.brush+" px";color:Studio.ink;vertical-alignment:center;horizontal-alignment:center;}SButton{text:"+";min-width:32px;clicked=>{SkinStudio.brush=min(8,SkinStudio.brush+1);}}}
+            HorizontalLayout {height:28px;spacing:4px;for shade[i] in [#1d2538,#edf4fc,#d29572,#e2be66]:Rectangle{background:shade;border-radius:4px;TouchArea{clicked=>{SkinStudio.command("swatch-"+i);}}}}
+            HorizontalLayout {height:28px;spacing:4px;for shade[i] in [#77baa3,#6e9ed1,#ad86c4,#da8294]:Rectangle{background:shade;border-radius:4px;TouchArea{clicked=>{SkinStudio.command("swatch-"+(i+4));}}}}
+            SButton {text:SkinStudio.mirror?"Зеркало: вкл":"Зеркало: выкл";active:SkinStudio.mirror;clicked=>{SkinStudio.mirror=!SkinStudio.mirror;}}
+            SButton {text:SkinStudio.grid?"Сетка: вкл":"Сетка: выкл";clicked=>{SkinStudio.grid=!SkinStudio.grid;SkinStudio.command("view");}}
+            HorizontalLayout {height:30px;spacing:4px;SButton{text:"− α";min-width:38px;clicked=>{SkinStudio.alpha=max(0,SkinStudio.alpha - 51);}}Text{text:round(SkinStudio.alpha/255*100)+"%";color:Studio.ink;vertical-alignment:center;horizontal-alignment:center;}SButton{text:"α +";min-width:38px;clicked=>{SkinStudio.alpha=min(255,SkinStudio.alpha+51);}}}
+        }
+    }
+    board:=Rectangle {x:198px;y:152px;width:parent.width - 450px;height:parent.height - 202px;border-radius:22px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.muted.with-alpha(0.25);clip:true;
+        for i in 20:Rectangle{x:i*40px;width:1px;height:parent.height;background:Studio.muted.with-alpha(0.05);}
+        for i in 20:Rectangle{y:i*40px;height:1px;width:parent.width;background:Studio.muted.with-alpha(0.05);}
+        if SkinStudio.editor-3d:SkinModelCanvas {x:(parent.width - self.width)/2;y:14px;width:min(parent.width - 18px,(parent.height - 56px)*0.75);height:self.width/0.75;}
+        if !SkinStudio.editor-3d:SkinUvCanvas {width:parent.width;height:parent.height;}
+        if SkinStudio.editor-3d:Text {x:12px;y:parent.height - 31px;width:parent.width - 24px;height:22px;text:SkinStudio.hover-text;color:Studio.muted;font-size:10px;horizontal-alignment:center;overflow:elide;}
+        keys:=FocusScope {width:0px;height:0px;key-pressed(e)=>{if e.modifiers.control{if e.text=="z"||e.text=="я"{SkinStudio.command(e.modifiers.shift?"redo":"undo");return accept;}if e.text=="y"||e.text=="н"{SkinStudio.command("redo");return accept;}if e.text=="s"||e.text=="ы"{SkinStudio.command("draft");return accept;}}return reject;}}
+    }
+    layers:=ScrollView {x:parent.width - 238px;y:152px;width:210px;height:parent.height - 202px;content-width:self.width - 8px;
+        VerticalLayout {width:layers.width - 8px;spacing:9px;
+            Text {text:"СЛОИ И ЧАСТИ";color:Studio.accent;font-size:10px;letter-spacing:1px;}
+            HorizontalLayout {height:34px;spacing:5px;SButton{text:"База";active:SkinStudio.layer==1;clicked=>{SkinStudio.layer=1;SkinStudio.base-visible=true;SkinStudio.command("view");}}SButton{text:"Одежда";active:SkinStudio.layer==2;clicked=>{SkinStudio.layer=2;SkinStudio.outer-visible=true;SkinStudio.command("view");}}}
+            SButton {height:30px;text:SkinStudio.base-visible?"База видна · скрыть":"База скрыта · показать";clicked=>{SkinStudio.base-visible=!SkinStudio.base-visible;SkinStudio.command("view");}}
+            SButton {height:30px;text:SkinStudio.outer-visible?"Верхний слой виден · скрыть":"Верхний слой скрыт · показать";clicked=>{SkinStudio.outer-visible=!SkinStudio.outer-visible;SkinStudio.command("view");}}
+            for title[i] in ["Голова","Торс","Правая рука","Левая рука","Правая нога","Левая нога"]:HorizontalLayout {height:31px;spacing:5px;
+                SButton {text:title;active:SkinStudio.body-parts[i];clicked=>{SkinStudio.command("part-"+i);}}
+                SButton {text:"◎";min-width:32px;max-width:32px;clicked=>{SkinStudio.command("solo-"+i);}}
+            }
+            SButton {height:31px;text:"Показать всё тело";clicked=>{SkinStudio.command("show-all");}}
+            SButton {height:31px;text:SkinStudio.slim?"Модель: Alex":"Модель: Steve";clicked=>{SkinStudio.slim=!SkinStudio.slim;SkinStudio.command("model");}}
+            HorizontalLayout {height:31px;spacing:5px;SButton{text:"Спереди";clicked=>{SkinStudio.yaw=0;SkinStudio.pitch=0;SkinStudio.command("view");}}SButton{text:"Сзади";clicked=>{SkinStudio.yaw=180;SkinStudio.pitch=0;SkinStudio.command("view");}}}
+            HorizontalLayout {height:31px;spacing:5px;SButton{text:"Слева";clicked=>{SkinStudio.yaw=-90;SkinStudio.pitch=0;SkinStudio.command("view");}}SButton{text:"Справа";clicked=>{SkinStudio.yaw=90;SkinStudio.pitch=0;SkinStudio.command("view");}}}
+            SButton {height:31px;text:"Сбросить камеру";clicked=>{SkinStudio.command("reset-view");}}
+            HorizontalLayout {height:31px;spacing:5px;SButton{text:"− Масштаб";clicked=>{SkinStudio.zoom=max(65,SkinStudio.zoom - 10);SkinStudio.command("view");}}SButton{text:"Масштаб +";clicked=>{SkinStudio.zoom=min(180,SkinStudio.zoom + 10);SkinStudio.command("view");}}}
+            if !SkinStudio.editor-3d:HorizontalLayout{height:31px;spacing:5px;SButton{text:"Копировать";clicked=>{SkinStudio.command("copy");}}SButton{text:"Вставить";clicked=>{SkinStudio.command("paste");}}}
+            if !SkinStudio.editor-3d:HorizontalLayout{height:31px;spacing:5px;SButton{text:"↔";clicked=>{SkinStudio.command("flip-h");}}SButton{text:"↕";clicked=>{SkinStudio.command("flip-v");}}SButton{text:"90°";clicked=>{SkinStudio.command("rotate");}}}
+
+        }
+    }
+    Text {x:30px;y:parent.height - 42px;width:parent.width - 60px;height:34px;text:SkinStudio.status;color:Studio.accent;font-size:11px;wrap:word-wrap;overflow:elide;}
+}
+
+export component DoctorDialog inherits Rectangle {
+    visible:Doctor.open;background:#070b15ec;
+    TouchArea{}
+    Rectangle {x:parent.width/2 - 370px;y:36px;width:740px;height:parent.height - 72px;border-radius:20px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:Studio.accent;
+        Text {x:24px;y:22px;text:"Поиск конфликта · обратимые проверки";color:Studio.ink;font-size:24px;font-weight:600;}
+        Text {x:24px;y:62px;width:parent.width - 48px;text:"Перед ответом закрой Minecraft. Мастер не удаляет JAR и не меняет уже отключённые моды.";color:Studio.muted;font-size:12px;wrap:word-wrap;}
+        TextEdit {x:24px;y:108px;width:parent.width - 48px;height:parent.height - 268px;text:Doctor.busy?"Читаем зависимости и проверяем файлы…":Doctor.body;read-only:true;wrap:word-wrap;}
+        HorizontalLayout {x:24px;y:parent.height - 142px;width:parent.width - 48px;height:36px;spacing:8px;
+            SButton {text:"Начать / открыть";enabled:!Doctor.busy;clicked=>{Doctor.action("start");}}
+            SButton {text:"Подготовить проверку";active:true;enabled:!Doctor.busy;clicked=>{Doctor.action("prepare");}}
+            SButton {text:"Восстановить всё";enabled:!Doctor.busy;clicked=>{Doctor.action("restore");}}
+        }
+        HorizontalLayout {x:24px;y:parent.height - 96px;width:parent.width - 48px;height:36px;spacing:8px;
+            SButton {text:"Исходный сбой повторился";enabled:!Doctor.busy;clicked=>{Doctor.action("same");}}
+            SButton {text:"Исходный сбой исчез";enabled:!Doctor.busy;clicked=>{Doctor.action("fixed");}}
+            SButton {text:"Другая ошибка";enabled:!Doctor.busy;clicked=>{Doctor.action("different");}}
+        }
+        SButton {x:24px;y:parent.height - 48px;width:parent.width - 48px;height:30px;text:"Свернуть мастер и проверить запуск";enabled:!Doctor.busy;clicked=>{Doctor.open=false;}}
+    }
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
+<title id="title">ImLauncher</title><desc id="desc">A native Minecraft launcher and modpack manager, illustrated with floating grass blocks and a library card.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07151d"/><stop offset="1" stop-color="#12312e"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#54d7a8" stop-opacity=".2"/><stop offset="1" stop-color="#54d7a8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="card" x2="0" y2="1"><stop stop-color="#214039"/><stop offset="1" stop-color="#112622"/></linearGradient>
+ <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="#b2ffe5" stroke-opacity=".035"/></pattern>
+</defs>
+<rect width="1200" height="380" rx="24" fill="url(#bg)"/>
+<rect width="1200" height="380" rx="24" fill="url(#grid)"/>
+<ellipse cx="950" cy="180" rx="340" ry="260" fill="url(#glow)"/>
+<path d="M660 380v-46l65-27 56 19 70-35 77 30 55-42 71 30 61-19 85 36v54" fill="#153f32"/>
+<path d="M707 380v-23l78-27 51 24 95-35 73 38 63-24 75 30 58-16v33" fill="#1d5140"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+ <text x="64" y="72" fill="#80e3bb" font-size="13" font-weight="600" letter-spacing="3">NATIVE MINECRAFT LAUNCHER</text>
+ <text x="60" y="160" fill="#f2faf6" font-size="72" font-weight="700" letter-spacing="-3">ImLauncher</text>
+ <text x="64" y="206" fill="#b4cbc1" font-size="23">Your modpacks, organized.</text>
+ <text x="64" y="242" fill="#91afa2" font-size="17">Instances · Mods · Skins · Friends · Themes</text>
+ <rect x="64" y="282" width="112" height="33" rx="16" fill="#70d8aa"/><text x="120" y="304" fill="#0a241a" font-size="13" font-weight="700" text-anchor="middle">Rust + Slint</text>
+ <rect x="188" y="282" width="106" height="33" rx="16" fill="#244436" stroke="#527c67"/><text x="241" y="304" fill="#ddf3e7" font-size="13" text-anchor="middle">Windows</text>
+ <rect x="306" y="282" width="79" height="33" rx="16" fill="#3b3528" stroke="#786749"/><text x="345" y="304" fill="#f4d398" font-size="13" text-anchor="middle">Beta</text>
+ <g transform="translate(752 66)">
+  <rect x="0" y="0" width="367" height="226" rx="22" fill="#071710" opacity=".55"/>
+  <rect x="0" y="-6" width="367" height="226" rx="22" fill="url(#card)" stroke="#69bc9480"/>
+  <circle cx="23" cy="17" r="3" fill="#7bc59b"/><circle cx="35" cy="17" r="3" fill="#7bc59b" opacity=".5"/><circle cx="47" cy="17" r="3" fill="#7bc59b" opacity=".25"/>
+  <text x="24" y="64" fill="#dff5e7" font-size="18" font-weight="600">A home for your worlds</text>
+  <rect x="24" y="84" width="94" height="70" rx="11" fill="#31654a"/><rect x="130" y="84" width="94" height="70" rx="11" fill="#63503a"/><rect x="236" y="84" width="105" height="70" rx="11" fill="#354d61"/>
+  <path d="m36 139 20-30 20 17 20-20 12 33" fill="#70b879"/><path d="M145 139v-25l15-11 12 11 15-11 23 19v17" fill="#ac8659"/><circle cx="289" cy="116" r="19" fill="#72a5b7"/>
+  <rect x="24" y="173" width="213" height="25" rx="12" fill="#6cd1a0"/><text x="130" y="190" fill="#0e2d20" font-size="12" font-weight="700" text-anchor="middle">READY FOR THE NEXT ADVENTURE</text>
+ </g>
+</g>
+<g transform="translate(685 224)"><path d="m0 18 42-23 42 23-42 24Z" fill="#8ac979"/><path d="m0 18 42 24v48L0 66Z" fill="#645038"/><path d="m42 42 42-24v48L42 90Z" fill="#423d2b"/><path d="m0 18 42 24v12L0 30Zm42 24 42-24v12L42 54Z" fill="#4d8c50"/></g>
+<path d="m1095 39 5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1Z" fill="#c9e6b2" opacity=".7"/>
+<circle cx="695" cy="106" r="3" fill="#8bd8b2"/><circle cx="1152" cy="278" r="2" fill="#e6cc8b"/><circle cx="1066" cy="327" r="3" fill="#8bd8b2" opacity=".6"/>
+</svg>

@@ -1,0 +1,250 @@
+// Original artwork is paired with native, interruptible effects and controls.
+export global VisualFX {
+    in-out property <color> accent:#8be1c8; in-out property <color> panel:#172535;
+    in-out property <color> ink:#edf4fc; in-out property <color> muted:#94a5be;
+    in-out property <int> theme:0; in-out property <int> effects:2;
+    in-out property <bool> motion:true; in-out property <bool> active:true;
+    in-out property <int> event:0; in-out property <int> kind:0;
+    in-out property <string> value:""; in-out property <int> pulse-count:0;
+}
+
+export component ClickBurst inherits Rectangle {
+    in property <length> cx:root.width / 2; in property <length> cy:root.height / 2;
+    property <bool> launch:false; property <bool> live:false;
+    property <float> travel:0;
+    callback fire;
+    fire => { if VisualFX.motion && VisualFX.active && VisualFX.effects > 0 { root.live = false; root.travel = 0; root.launch = true; VisualFX.pulse-count += 1; } }
+    background:transparent; z:50;
+    animate travel { duration:root.live ? 620ms : 0ms; easing:ease-out; }
+    Timer { interval:1ms; running:root.launch; triggered=>{root.launch=false;root.live=true;root.travel=1;} }
+    Timer { interval:650ms; running:root.live; triggered=>{root.live=false;} }
+    Rectangle {x:root.cx - (12px + root.travel * 90px);y:root.cy - (12px + root.travel * 90px);width:24px + root.travel * 180px;height:self.width;border-radius:self.width / 2;background:transparent;border-width:1px;border-color:VisualFX.accent;visible:root.live;opacity:(1 - root.travel) * 0.75;}
+    Rectangle {x:root.cx - (5px + root.travel * 54px);y:root.cy - (5px + root.travel * 54px);width:10px + root.travel * 108px;height:self.width;border-radius:self.width / 2;background:VisualFX.accent.with-alpha((1 - root.travel) * 0.13);visible:root.live;}
+    if root.live && VisualFX.effects > 1:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 10:Rectangle {x:root.cx + cos(i * 36deg + 12deg) * (16px + root.travel * 85px) - 2px;y:root.cy + sin(i * 36deg + 12deg) * (16px + root.travel * 85px) - 2px;width:mod(i,3) == 0 ? 7px : 3px;height:2px;border-radius:1px;background:mod(i,3) == 0 ? #fff1d0 : VisualFX.accent;opacity:1 - root.travel;transform-rotation:i * 36deg;}
+    }
+}
+
+export component SceneArt inherits Image {
+    in property <int> kind:1;
+    source:root.kind == 4 ? @image-url("../assets/scenes/atlas-v1.png") : root.kind == 3 || root.kind == 0 ? @image-url("../assets/scenes/workshop-v1.png") : @image-url("../assets/scenes/astral-v1.png");image-fit:cover;
+}
+
+export component LivingBackdrop inherits Rectangle {
+    in property <int> kind:VisualFX.theme; in property <bool> artwork:true;
+    in property <float> strength:0.65;
+    property <bool> beat:false; property <float> breathe:root.beat ? 1 : 0;
+    background:transparent;clip:true;
+    animate breathe {duration:VisualFX.motion && VisualFX.active ? 6000ms : 0ms;easing:ease-in-out;}
+    Timer {interval:6100ms;running:VisualFX.motion && VisualFX.active && root.kind > 0 && root.kind != 8;triggered=>{root.beat=!root.beat;}}
+    if root.artwork && root.kind > 0 && root.kind < 6:SceneArt {x:-12px - root.breathe * 10px;y:-8px;width:parent.width + 44px;height:parent.height + 30px;kind:root.kind;opacity:root.strength;}
+    if root.kind >= 6:Rectangle { width:parent.width;height:parent.height;background:root.kind == 6 ? @linear-gradient(180deg,#dceef9 0%,#f8fcff 55%,#a7d8ea 100%) : root.kind == 7 ? @linear-gradient(90deg,#fff5f6 0%,#edcfdd 60%,#fbefdc 100%) : root.kind == 8 ? #07100d : @linear-gradient(180deg,#2e1c3b 0%,#a35f69 65%,#e4a27a 100%);opacity:root.strength;
+        if root.kind == 6 || root.kind == 9:Rectangle {x:parent.width * 0.56;y:parent.height * 0.1 - root.breathe * 12px;width:parent.height * 0.52;height:self.width;border-radius:self.width/2;background:root.kind==6 ? #faffff77 : #ffc59655;border-width:1px;border-color:#ffffff44;}
+        if root.kind == 7:Rectangle {width:parent.width;height:parent.height;background:transparent;for i in 7:Rectangle {x:mod(i*193+71,1050)*1px;y:mod(i*113+44,680)*1px - root.breathe*12px;width:20px;height:34px;border-radius:17px;transform-rotation:i*31deg;background:#c7618a22;}}
+        if root.kind == 8:Rectangle {x:26px;y:parent.height - 34px;width:parent.width - 52px;height:1px;background:#78e6a233;}
+    }
+    if root.kind == 2:Rectangle {width:parent.width;height:parent.height;background:@linear-gradient(110deg,#30104e44 0%,#66358912 60%,#9b5ce433 100%);}
+    if root.kind == 5:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 16:Rectangle {x:i * 92px;width:1px;height:parent.height;background:#79cbd411;}
+        for i in 10:Rectangle {y:i * 88px;height:1px;width:parent.width;background:#79cbd411;}
+    }
+    if VisualFX.effects > 0 && root.kind > 0 && root.kind != 4 && root.kind != 8:Rectangle {width:parent.width;height:parent.height;background:transparent;opacity:root.strength;
+        for i in 14:Rectangle {x:mod(i * 173 + 71,1100) * 1px + sin(i * 61deg) * root.breathe * 35px;y:mod(i * 107 + 89,750) * 1px - root.breathe * (18px + mod(i,4) * 9px);width:mod(i,4) == 0 ? 4px : 2px;height:self.width;border-radius:3px;background:root.kind == 3 ? #f4c77e : #a8f6dc;opacity:0.2 + mod(i,3) * 0.2;}
+    }
+}
+
+export component MaterialEdge inherits Rectangle {
+    in property <int> kind:VisualFX.theme;
+    background:transparent;border-radius:root.kind == 8 ? 0px : root.kind == 7 ? 28px : root.kind == 6 ? 4px : root.kind == 4 ? 3px : root.kind == 3 || root.kind == 5 ? 7px : 18px;
+    border-width:root.kind > 0 ? 1px : 0px;border-color:root.kind == 4 ? #826e4e66 : root.kind == 3 ? #dab68066 : VisualFX.accent.with-alpha(0.25);
+    if root.kind > 0:Rectangle {x:8px;y:1px;width:parent.width - 16px;height:1px;background:root.kind == 4 ? #fff9e8aa : #ffffff22;}
+    if root.kind == 1 || root.kind == 2 || root.kind == 5:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 4:Rectangle {x:mod(i,2) == 0 ? 8px : parent.width - 30px;y:i < 2 ? 8px : parent.height - 9px;width:22px;height:1px;background:VisualFX.accent.with-alpha(0.6);}
+    }
+    if root.kind == 3:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 4:Rectangle {x:mod(i,2) == 0 ? 7px : parent.width - 12px;y:i < 2 ? 7px : parent.height - 12px;width:5px;height:5px;border-radius:3px;background:#78573d;border-width:1px;border-color:#dbbf8b;Rectangle{x:1px;y:2px;width:3px;height:1px;background:#231c19;}}
+    }
+    if root.kind == 4:Rectangle {x:7px;y:7px;width:parent.width - 14px;height:parent.height - 14px;border-width:1px;border-color:#8f785b33;background:transparent;}
+}
+
+export component RelicIcon inherits Image {
+    in property <int> kind:0;
+    source:root.kind==0?@image-url("../assets/arcade/emerald.svg"):root.kind==1?@image-url("../assets/arcade/star.svg"):root.kind==2?@image-url("../assets/arcade/crown.svg"):root.kind==3?@image-url("../assets/arcade/flower.svg"):root.kind==4?@image-url("../assets/arcade/crystal.svg"):@image-url("../assets/arcade/tower.svg");image-fit:contain;
+}
+
+export component AstralWheel inherits Rectangle {
+    in property <angle> angle; in property <angle> ball-angle;
+    in property <bool> spinning; in property <int> result:0;
+    background:transparent;
+    Rectangle {x:parent.width * 0.11;y:parent.height * 0.79;width:parent.width * 0.78;height:parent.height * 0.13;border-radius:100px;background:#01061066;}
+    Image {width:parent.width;height:parent.height;source:@image-url("../assets/arcade/astral-wheel.svg");image-fit:contain;transform-origin:{x:self.width/2,y:self.height/2};transform-rotation:root.angle;
+        animate transform-rotation {duration:VisualFX.motion && root.spinning ? 2200ms : 0ms;easing:ease-out;}
+    }
+    Rectangle {width:parent.width;height:parent.height;background:transparent;transform-origin:{x:self.width/2,y:self.height/2};transform-rotation:root.ball-angle;animate transform-rotation {duration:VisualFX.motion && root.spinning ? 2180ms : 0ms;easing:ease-out;}
+        Rectangle {x:parent.width/2 - 5px;y:parent.height * 0.085;width:10px;height:10px;border-radius:5px;background:@linear-gradient(130deg,#ffffff 0%,#e9e2bc 50%,#8f8e83 100%);border-width:1px;border-color:#fff5d4;drop-shadow-blur:7px;drop-shadow-color:#b9fbe488;}
+    }
+    Text {x:parent.width * 0.31;y:parent.height * 0.31;width:parent.width * 0.38;height:parent.height * 0.12;text:root.spinning ? "ОРБИТА" : "СЕКТОР";font-size:9px;letter-spacing:2px;color:#d9c49b;horizontal-alignment:center;vertical-alignment:center;}
+    Text {x:parent.width * 0.28;y:parent.height * 0.41;width:parent.width * 0.44;height:parent.height * 0.25;text:root.spinning ? "✦" : root.result + "";font-size:root.width * 0.13;font-weight:700;color:#dcfbe8;horizontal-alignment:center;vertical-alignment:center;}
+}
+
+export component PrismReel inherits Rectangle {
+    in property <int> value; in property <int> number; in property <bool> spinning;in property <int> round;
+    property <float> position:root.value;property <bool> launch:false;property <bool> moving:false;
+    changed round=>{root.moving=false;root.position=mod(floor(root.position),6);root.launch=true;}
+    animate position {duration:VisualFX.motion && root.moving ? 2200ms + root.number*180ms : 0ms;easing:ease-out;}
+    Timer {interval:16ms;running:root.launch;triggered=>{root.launch=false;root.moving=true;root.position=36 + root.value;}}
+    min-width:100px;clip:true;border-radius:12px;
+    background:@linear-gradient(180deg,#0b141f 0%,#1b2d38 48%,#07121d 100%);border-width:1px;border-color:#d8bd8a88;
+    Rectangle {x:0px;y:(parent.height - 92px)/2 - root.position*118px;width:parent.width;height:5100px;background:transparent;
+        for n in 43:RelicIcon {x:(parent.width - self.width)/2;y:n * 118px;width:min(100px,parent.width - 20px);height:92px;kind:mod(n,6);}
+    }
+    Rectangle {width:parent.width;height:parent.height * 0.23;y:0px;background:@linear-gradient(180deg,#030b14f5 0%,#06121d00 100%);}
+    Rectangle {width:parent.width;height:parent.height * 0.23;y:parent.height * 0.77;background:@linear-gradient(0deg,#030b14f5 0%,#06121d00 100%);}
+    Rectangle {x:5px;y:parent.height/2 - 50px;width:parent.width - 10px;height:100px;background:transparent;border-width:1px;border-color:#c8e7d022;border-radius:6px;}
+    Rectangle {x:6px;y:parent.height/2;width:3px;height:3px;border-radius:2px;background:#f2d49a;}
+    Rectangle {x:parent.width - 9px;y:parent.height/2;width:3px;height:3px;border-radius:2px;background:#f2d49a;}
+}
+
+export component MemoryRelic inherits Rectangle {
+    in property <int> kind; in property <bool> opened; in property <bool> matched;
+    callback clicked; property <float> flip:root.opened || root.matched ? 1 : 0;
+    animate flip {duration:VisualFX.motion ? 260ms : 0ms;easing:ease-in-out;}
+    background:transparent;
+    Rectangle {
+        width:parent.width;height:parent.height;
+        transform-origin:{x:self.width/2,y:self.height/2};
+        transform-scale-x:max(0.035,abs(cos(root.flip * 180deg)));
+        border-radius:10px;border-width:root.matched ? 2px : 1px;border-color:root.matched ? #9be5c7 : #d6be8e66;
+        background:root.matched ? #2c655754 : #102531;
+        if root.flip < 0.5:Image {width:parent.width;height:parent.height;source:@image-url("../assets/arcade/relic-back.svg");image-fit:fill;}
+        if root.flip >= 0.5:RelicIcon {x:10px;y:8px;width:parent.width - 20px;height:parent.height - 16px;kind:root.kind;}
+    }
+    TouchArea {mouse-cursor:pointer;clicked=>{root.clicked();}}
+}
+
+export component CelestialTarget inherits Rectangle {
+    in property <bool> lit:false; callback clicked;
+    background:root.lit ? #4ec99b22 : #081624aa;border-radius:root.width/2;
+    border-width:1px;border-color:root.lit ? #b2f7d4 : #9cb9b12a;
+    property <float> hover:area.has-hover ? 1 : 0;
+    animate hover {duration:120ms;}
+    Rectangle {x:6px;y:6px;width:parent.width - 12px;height:parent.height - 12px;border-radius:root.width/2;background:transparent;border-width:1px;border-color:root.lit ? #8df0c588 : #b7d6cf22;}
+    if root.lit:RelicIcon {x:root.width * 0.2;y:root.height * 0.2;width:root.width * 0.6;height:root.height * 0.6;kind:1;}
+    Rectangle {x:parent.width/2 - 1px;y:-4px;width:2px;height:8px;background:root.lit ? #d8ffe2 : #a9c5b84a;}
+    Rectangle {x:parent.width/2 - 1px;y:parent.height - 4px;width:2px;height:8px;background:root.lit ? #d8ffe2 : #a9c5b84a;}
+    area:=TouchArea {mouse-cursor:pointer;clicked=>{pulse.fire();root.clicked();}}
+    pulse:=ClickBurst {width:parent.width;height:parent.height;}
+}
+
+export component OreCore inherits Rectangle {
+    in property <int> strike; in property <string> amount;in property <bool> enabled:true; callback mine;
+    property <bool> launch:false; property <bool> hit:false; property <float> impact:0;
+    background:transparent;
+    changed strike=>{root.hit=false;root.impact=0;root.launch=true;}
+    animate impact {duration:root.hit && VisualFX.motion ? 440ms : 0ms;easing:ease-out;}
+    Timer {interval:1ms;running:root.launch;triggered=>{root.launch=false;root.hit=true;root.impact=1;}}
+    Timer {interval:460ms;running:root.hit;triggered=>{root.hit=false;}}
+    Image {x:sin(root.impact * 1080deg) * (1 - root.impact) * 7px;y:root.hit ? sin(root.impact * 180deg) * -8px : 0px;width:parent.width;height:parent.height;source:@image-url("../assets/arcade/ore-relic.svg");image-fit:contain;transform-scale:VisualFX.motion && area.pressed ? 0.96 : 1;animate transform-scale {duration:VisualFX.motion ? 90ms : 0ms;}}
+    if root.hit && VisualFX.effects > 0:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 10:Rectangle {x:root.width/2 + cos(i * 36deg) * (45px + root.impact * 95px);y:root.height/2 + sin(i * 36deg) * (45px + root.impact * 95px) - root.impact * 15px;width:5px;height:9px;background:mod(i,2) == 0 ? #a0f4d1 : #587e84;transform-rotation:i * 39deg;opacity:1 - root.impact;}
+        Text {x:0px;y:root.height * 0.22 - root.impact * 40px;width:root.width;text:root.amount;color:#b2f4d1;font-size:28px;font-weight:700;horizontal-alignment:center;opacity:1 - root.impact;}
+    }
+    area:=TouchArea {enabled:root.enabled;mouse-cursor:pointer;clicked=>{root.mine();}}
+}
+
+export component WinCelebration inherits Rectangle {
+    in property <int> ticket:VisualFX.event;
+    property <bool> launch:false; property <bool> live:false;
+    property <float> reveal:0;
+    background:transparent;z:40;
+    changed ticket=>{root.live=false;root.reveal=0;root.launch=true;}
+    animate reveal {duration:root.live && VisualFX.motion ? 1500ms : 0ms;easing:ease-out;}
+    Timer {interval:1ms;running:root.launch;triggered=>{root.launch=false;root.live=true;root.reveal=1;}}
+    Timer {interval:1750ms;running:root.live;triggered=>{root.live=false;}}
+    if root.live && VisualFX.kind == 2 && VisualFX.effects > 0:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 28:Rectangle {x:root.width/2 + cos(i * 137deg) * (35px + root.reveal * (80px + mod(i,6) * 25px));y:root.height/2 + sin(i * 137deg) * (35px + root.reveal * (60px + mod(i,7) * 20px)) + root.reveal * root.reveal * 65px;width:mod(i,3) == 0 ? 9px : 4px;height:mod(i,4) == 0 ? 4px : 9px;border-radius:1px;background:mod(i,3) == 0 ? #f2d7a6 : mod(i,3) == 1 ? #a3f2cf : #b799ef;opacity:1 - root.reveal;transform-rotation:i * 21deg + root.reveal * 160deg;}
+    }
+    Rectangle {visible:root.live && VisualFX.kind == 2;x:parent.width/2 - 154px;y:parent.height/2 - 58px - root.reveal * 16px;width:308px;height:116px;border-radius:18px;background:@linear-gradient(150deg,#193b41f0 0%,#0b1829f5 100%);border-width:1px;border-color:#d8c18b;opacity:!VisualFX.motion || root.reveal < 0.82 ? 1 : (1 - root.reveal)/0.18;transform-scale:0.84 + min(1,root.reveal * 5) * 0.16;
+        Text {y:18px;width:parent.width;text:"УДАЧНЫЙ МОМЕНТ";color:#d7c393;font-size:10px;letter-spacing:2px;horizontal-alignment:center;}
+        Text {y:45px;width:parent.width;text:VisualFX.value;color:#d8ffe6;font-size:32px;font-weight:700;horizontal-alignment:center;}
+    }
+}
+
+export component ThemeMiniature inherits Rectangle {
+    in property <int> kind; background:#0b1928;clip:true;
+    if root.kind < 6:SceneArt {width:parent.width;height:parent.height;kind:root.kind;}
+    if root.kind >= 6:LivingBackdrop {width:parent.width;height:parent.height;kind:root.kind;strength:1;}
+    Rectangle {width:parent.width;height:parent.height;background:root.kind == 4 ? #efe5cf22 : @linear-gradient(90deg,#07132199 0%,#07132100 100%);}
+    Rectangle {x:14px;y:14px;width:parent.width * 0.43;height:parent.height - 28px;border-radius:root.kind == 4 ? 2px : root.kind == 3 ? 5px : 10px;background:root.kind == 4 ? #f5edddcc : #102333bb;border-width:1px;border-color:root.kind == 4 ? #8f795b88 : #c9b28488;
+        Rectangle {x:10px;y:12px;width:parent.width - 20px;height:2px;background:root.kind == 4 ? #53766a : #bfe3cf;}
+        for i in 3:Rectangle {x:10px;y:26px + i * 14px;width:parent.width - 22px - i * 8px;height:6px;border-radius:2px;background:root.kind == 4 ? #8c9b8c44 : #d4e5d233;}
+    }
+    MaterialEdge {width:parent.width;height:parent.height;kind:root.kind;}
+}
+
+
+// Each family supplies its own silhouette, construction and small details.
+export component ButtonChrome inherits Rectangle {
+    in-out property <brush> face:VisualFX.panel;in property <color> line:VisualFX.accent.with-alpha(0.35);
+    in property <bool> primary:false;in property <bool> pressed:false;
+    background:transparent;
+    animate face {duration:VisualFX.motion?140ms:0ms;easing:ease-out;}
+    if VisualFX.theme!=2 && VisualFX.theme!=5 && VisualFX.theme<6:Rectangle {width:parent.width;height:parent.height;border-radius:VisualFX.theme==1?self.height/2:VisualFX.theme==3?4px:VisualFX.theme==4?1px:10px;background:root.face;border-width:VisualFX.theme==3?2px:1px;border-color:root.line;}
+    if VisualFX.theme==2 || VisualFX.theme==5:Path {width:parent.width;height:parent.height;fill:root.face;stroke:root.line;stroke-width:1px;
+        MoveTo {x:11;y:0;} LineTo{x:root.width/1px - 2;y:0;}LineTo{x:root.width/1px;y:root.height/1px - 11;}LineTo{x:root.width/1px - 11;y:root.height/1px;}LineTo{x:0;y:root.height/1px;}LineTo{x:0;y:11;}Close{}
+    }
+    if VisualFX.theme>=6:Rectangle {width:parent.width;height:parent.height;border-radius:VisualFX.theme==8?0px:VisualFX.theme==6?3px:parent.height/2;background:root.face;border-width:VisualFX.theme==8?2px:1px;border-color:root.line;
+        if VisualFX.theme==6:Rectangle {x:8px;y:3px;width:parent.width - 16px;height:1px;background:#ffffffaa;}
+        if VisualFX.theme==7:Rectangle {x:7px;y:parent.height/2-3px;width:5px;height:7px;border-radius:3px;background:root.line.with-alpha(0.65);transform-rotation:35deg;}
+        if VisualFX.theme==8:Rectangle {x:5px;y:5px;width:3px;height:parent.height - 10px;background:root.line;}
+        if VisualFX.theme==9:Rectangle {x:8px;y:parent.height - 5px;width:parent.width - 16px;height:1px;background:root.line.with-alpha(0.5);}
+    }
+    if VisualFX.theme==1:Rectangle {x:10px;y:3px;width:parent.width - 20px;height:parent.height - 6px;border-radius:self.height/2;background:transparent;border-width:1px;border-color:#c9fff326;
+        Rectangle{visible:root.width>120px;x:3px;y:parent.height/2 - 2px;width:4px;height:4px;border-radius:2px;background:root.line;}
+        Rectangle{visible:root.width>120px;x:parent.width - 7px;y:parent.height/2 - 2px;width:4px;height:4px;border-radius:2px;background:root.line;}
+    }
+    if VisualFX.theme==2:Rectangle{x:parent.width - 13px;y:parent.height/2 - 3px;width:6px;height:6px;background:root.line;transform-rotation:45deg;}
+    if VisualFX.theme==3:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        Rectangle{x:5px;y:4px;width:parent.width - 10px;height:1px;background:#ffe1ab88;}
+        Rectangle{x:5px;y:parent.height - 5px;width:parent.width - 10px;height:2px;background:#00000066;}
+        for i in 4:Rectangle{x:mod(i,2)==0?4px:parent.width - 7px;y:i<2?4px:parent.height - 7px;width:3px;height:3px;border-radius:2px;background:#372a25;border-width:1px;border-color:#e4bc7a;}
+    }
+    if VisualFX.theme==4:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        Rectangle{x:3px;y:3px;width:parent.width - 6px;height:parent.height - 6px;background:transparent;border-width:1px;border-color:root.line.with-alpha(0.28);}
+        Rectangle{x:parent.width - 10px;y:0px;width:10px;height:10px;background:#fff6db;border-width:1px;border-color:#947d5c66;}
+    }
+    if VisualFX.theme==5:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        Rectangle{x:3px;y:parent.height - 4px;width:parent.width*0.28;height:2px;background:root.line;}
+        for i in 3:Rectangle{x:parent.width - 19px+i*4px;y:6px;width:2px;height:5px;background:root.line;}
+    }
+}
+export component PanelChrome inherits Rectangle {
+    background:transparent;
+    if VisualFX.theme==1:Rectangle{x:3px;y:3px;width:parent.width - 6px;height:parent.height - 6px;border-radius:23px;background:@linear-gradient(140deg,#b5fff314 0%,#b5fff300 60%);border-width:1px;border-color:#a5e7d82b;
+        Rectangle{x:18px;y:6px;width:parent.width - 36px;height:1px;background:#bdfff626;}
+    }
+    if VisualFX.theme==2:Rectangle{width:parent.width;height:parent.height;background:transparent;
+        Path {width:parent.width;height:parent.height;fill:transparent;stroke:#d09bef77;stroke-width:1px;MoveTo{x:18;y:1;}LineTo{x:root.width/1px - 2;y:1;}LineTo{x:root.width/1px - 2;y:root.height/1px - 18;}LineTo{x:root.width/1px - 18;y:root.height/1px - 2;}LineTo{x:1;y:root.height/1px - 2;}LineTo{x:1;y:18;}Close{}}
+    }
+    if VisualFX.theme==3:Rectangle{x:4px;y:4px;width:parent.width - 8px;height:parent.height - 8px;background:@linear-gradient(180deg,#d9a7620b 0%,#100b091a 100%);border-radius:5px;border-width:2px;border-color:#c29d6966;
+        Rectangle{x:6px;y:6px;width:parent.width - 12px;height:parent.height - 12px;background:transparent;border-radius:2px;border-width:1px;border-color:#f7d4a324;}
+        for i in 4:Rectangle{x:mod(i,2)==0?4px:parent.width - 10px;y:i<2?4px:parent.height - 10px;width:6px;height:6px;border-radius:3px;background:#705039;border-width:1px;border-color:#e0c28e;Rectangle{x:1px;y:2px;width:4px;height:1px;background:#201815;}}
+        Rectangle{x:parent.width/2 - 25px;y:parent.height - 10px;width:50px;height:5px;border-radius:2px;background:#c59f67;}
+    }
+    if VisualFX.theme==4:Rectangle{x:3px;y:3px;width:parent.width - 6px;height:parent.height - 6px;background:@linear-gradient(125deg,#fff9de14 0%,#c0a27a14 100%);border-width:1px;border-color:#8f785866;
+        Rectangle{x:7px;y:7px;width:parent.width - 14px;height:parent.height - 14px;background:transparent;border-width:1px;border-color:#8f785829;}
+        Rectangle{x:parent.width - 17px;y:0px;width:17px;height:17px;background:#fff4d7;border-width:1px;border-color:#8f785855;}
+        Rectangle{x:14px;y:14px;width:3px;height:parent.height - 28px;background:#a5804a20;}
+    }
+    if VisualFX.theme==5:Rectangle {width:parent.width;height:parent.height;background:transparent;
+        for i in 4:Rectangle{x:mod(i,2)==0?3px:parent.width - 30px;y:i<2?3px:parent.height - 5px;width:27px;height:2px;background:VisualFX.accent.with-alpha(0.8);}
+        for i in 10:Rectangle{x:10px+i*6px;y:parent.height - 9px;width:2px;height:3px;background:VisualFX.accent.with-alpha(0.35);}
+    }
+    if VisualFX.theme>=6:Rectangle {x:3px;y:3px;width:parent.width - 6px;height:parent.height - 6px;border-radius:VisualFX.theme==8?0px:VisualFX.theme==7?26px:VisualFX.theme==6?3px:18px;background:transparent;border-width:VisualFX.theme==8?2px:1px;border-color:VisualFX.accent.with-alpha(VisualFX.theme==8?0.42:0.18);
+        if VisualFX.theme==6:Rectangle {x:12px;y:0px;width:parent.width - 24px;height:2px;background:VisualFX.accent.with-alpha(0.3);}
+        if VisualFX.theme==7:Rectangle {x:parent.width - 17px;y:9px;width:6px;height:9px;border-radius:4px;background:VisualFX.accent.with-alpha(0.4);transform-rotation:40deg;}
+        if VisualFX.theme==8:Rectangle {x:10px;y:parent.height - 8px;width:30px;height:2px;background:VisualFX.accent;}
+        if VisualFX.theme==9:Rectangle {x:8px;y:8px;width:parent.width - 16px;height:parent.height - 16px;border-radius:13px;background:transparent;border-width:1px;border-color:VisualFX.accent.with-alpha(0.1);}
+    }
+
+}

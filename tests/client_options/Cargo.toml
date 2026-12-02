@@ -1,0 +1,13 @@
+[package]
+name = "imlauncher-client-options-tests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "runner.rs"
+
+[dependencies]
+tempfile = "3"
+
+[workspace]

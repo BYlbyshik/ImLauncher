@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible launcher problem.
+body:
+  - type: input
+    id: launcher
+    attributes:
+      label: Launcher version
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Minecraft and loader versions
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Explain what you did, what happened, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs
+      description: Remove tokens, private addresses, and personal paths before posting.
+      render: text

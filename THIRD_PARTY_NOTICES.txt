@@ -1,0 +1,44 @@
+Slint native UI
+Version: 1.18.1
+Source: https://github.com/slint-ui/slint/tree/v1.18.1
+License expression: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+The combined build artifacts in this repository use the GPL-3.0-only option.
+See COPYING and docs/LICENSING.md. Original ImLauncher code remains MIT.
+
+Other Rust dependencies retain the licenses declared by their upstream crates.
+Exact releases and source checksums are recorded in Cargo.lock.
+
+CustomSkinLoader 14.28 compatibility artifacts
+Authors: xfl03, JLChnToZ, ZekerZhayard and CustomSkinLoader contributors.
+Project and source: https://github.com/xfl03/MCCustomSkinLoader/tree/v14.28
+License: GNU General Public License v3.0 only (GPL-3.0-only).
+License text: https://github.com/xfl03/MCCustomSkinLoader/blob/v14.28/LICENSE
+
+ImLauncher downloads these unmodified standalone client mods separately.
+They are not statically linked with or embedded into the ImLauncher executable.
+The local CustomSkinAPI provider and launcher integration are ImLauncher code.
+User-managed mod installations and third-party provider settings are preserved.
+Universal bootstrap 15.1 from older betas is no longer automatically installed.
+The registry records exact upstream game-version lists, not a claim that every
+combination has been tested inside Minecraft.
+
+CustomSkinLoader_ForgeV2-14.28.jar
+Metadata: https://api.modrinth.com/v2/version/Rcbx2QhV
+Unmodified download: https://cdn.modrinth.com/data/idMHQ4n2/versions/Rcbx2QhV/CustomSkinLoader_ForgeV2-14.28.jar
+SHA-512: 88c70a0b6fd1e8b7d6eb50776d1533bdf5f0c2459c0c473cca71669130fe046ca39985a3f7010c81fb39a3f7fc2f1a34a593a4aed96a1fa80948f7e63f3eec5b
+
+CustomSkinLoader_Universal-14.28.jar
+Metadata: https://api.modrinth.com/v2/version/9sCm2d9K
+Unmodified download: https://cdn.modrinth.com/data/idMHQ4n2/versions/9sCm2d9K/CustomSkinLoader_Universal-14.28.jar
+SHA-512: 7f195661e26f1b48c55d205dfebf6d0856ad57692e5efa70f2938e3db2983b7316ed9f5d4969782a7c8fb12ea06b13dfb979dc07554d49ab265c117a7eaa49dc
+
+CustomSkinLoader_Fabric-14.28.jar
+Metadata: https://api.modrinth.com/v2/version/2C8mIbK2
+Unmodified download: https://cdn.modrinth.com/data/idMHQ4n2/versions/2C8mIbK2/CustomSkinLoader_Fabric-14.28.jar
+SHA-512: 5827ae560b37e6c2ab8ee9f6cf1b736da85a6cad90c26ef91dc3b3e9b0298c66d285877df4d92405f98ebe5b1cfcf71738b1aec5eaff2606412c352fe255deec
+
+CustomSkinLoader_ForgeV1-14.28.jar
+Metadata: https://api.modrinth.com/v2/version/5rz5EZ6x
+Unmodified download: https://cdn.modrinth.com/data/idMHQ4n2/versions/5rz5EZ6x/CustomSkinLoader_ForgeV1-14.28.jar
+SHA-512: 8f346d161c13c0035dd883f50867cc678548c9d1e985bbea2777a758ccce3fa91dfefd1df935a2beb364d24b85da58816548227ffc24acd8cfbaa335e8f3aa89
+

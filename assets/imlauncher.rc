@@ -1,0 +1,31 @@
+#define IDI_IMLAUNCHER 101
+
+IDI_IMLAUNCHER ICON "assets/imlauncher.ico"
+
+1 VERSIONINFO
+ FILEVERSION 0,2,0,17
+ PRODUCTVERSION 0,2,0,17
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x2L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "ImLauncher\0"
+            VALUE "FileDescription", "ImLauncher\0"
+            VALUE "FileVersion", "0.2.0-beta.17\0"
+            VALUE "InternalName", "ImLauncher\0"
+            VALUE "OriginalFilename", "imlauncher.exe\0"
+            VALUE "ProductName", "ImLauncher\0"
+            VALUE "ProductVersion", "0.2.0-beta.17\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

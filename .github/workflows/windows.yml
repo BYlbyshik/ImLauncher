@@ -1,0 +1,52 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Select stable Rust
+        shell: pwsh
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+      - name: Run client-settings regression tests
+        run: cargo test --locked --manifest-path tests/client_options/Cargo.toml
+      - name: Build native Windows launcher
+        run: cargo build --release --locked
+      - name: Prepare build package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path package -Force | Out-Null
+          Copy-Item target/release/imlauncher.exe package/ImLauncher.exe
+          Copy-Item README.md, CHANGELOG.md, LICENSE, COPYING, THIRD_PARTY_NOTICES.txt package/
+          Copy-Item docs/LICENSING.md package/LICENSING.md
+          "Source revision: $env:GITHUB_SHA`nSource: https://github.com/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA`nBuild: cargo build --release --locked" | Set-Content package/SOURCE.txt
+          $hash = (Get-FileHash package/ImLauncher.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  ImLauncher.exe" | Set-Content package/SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ImLauncher-Windows-x64
+          path: package/
+          if-no-files-found: error
+          retention-days: 30

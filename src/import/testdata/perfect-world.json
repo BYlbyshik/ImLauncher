@@ -1,0 +1,149 @@
+{
+  "id": "PerfectWorld",
+  "type": "modified",
+  "mainClass": "cpw.mods.bootstraplauncher.BootstrapLauncher",
+  "javaVersion": {
+    "component": "java-runtime-delta",
+    "majorVersion": 21.0
+  },
+  "arguments": {
+    "game": [
+      {
+        "values": [
+          "--quickPlayPath",
+          "${quickPlayPath}"
+        ],
+        "rules": [
+          {
+            "action": "allow",
+            "features": {
+              "has_quick_plays_support": true
+            }
+          }
+        ]
+      },
+      {
+        "values": [
+          "--quickPlaySingleplayer",
+          "${quickPlaySingleplayer}"
+        ],
+        "rules": [
+          {
+            "action": "allow",
+            "features": {
+              "is_quick_play_singleplayer": true
+            }
+          }
+        ]
+      },
+      {
+        "values": [
+          "--quickPlayMultiplayer",
+          "${quickPlayMultiplayer}"
+        ],
+        "rules": [
+          {
+            "action": "allow",
+            "features": {
+              "is_quick_play_multiplayer": true
+            }
+          }
+        ]
+      },
+      {
+        "values": [
+          "--quickPlayRealms",
+          "${quickPlayRealms}"
+        ],
+        "rules": [
+          {
+            "action": "allow",
+            "features": {
+              "is_quick_play_realms": true
+            }
+          }
+        ]
+      },
+      {
+        "values": [
+          "--fml.neoForgeVersion"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "21.1.248"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "--fml.fmlVersion"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "4.0.43"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "--fml.mcVersion"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "1.21.1"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "--fml.neoFormVersion"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "20240808.144430"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "--launchTarget"
+        ],
+        "rules": []
+      },
+      {
+        "values": [
+          "forgeclient"
+        ],
+        "rules": []
+      }
+    ]
+  },
+  "libraries": [
+    {
+      "name": "net.neoforged.fancymodloader:earlydisplay:4.0.43",
+      "artifact": {
+        "sha1": "3a941fcf258b5a7dde0445377a7206a55d11630d",
+        "size": 261719,
+        "path": "libraries/net/neoforged/fancymodloader/earlydisplay/4.0.43/earlydisplay-4.0.43.jar",
+        "url": "http://res.tlauncher.org/unb/libraries/net/neoforged/fancymodloader/earlydisplay/4.0.43/earlydisplay-4.0.43.jar"
+      }
+    },
+    {
+      "name": "net.neoforged.fancymodloader:loader:4.0.43",
+      "artifact": {
+        "sha1": "fb10b7bf2f568a9676ad8b426b19c23badbbd98a",
+        "size": 505633,
+        "path": "libraries/net/neoforged/fancymodloader/loader/4.0.43/loader-4.0.43.jar",
+        "url": "http://res.tlauncher.org/unb/libraries/net/neoforged/fancymodloader/loader/4.0.43/loader-4.0.43.jar"
+      }
+    }
+  ]
+}
