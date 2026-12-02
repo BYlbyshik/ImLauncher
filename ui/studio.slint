@@ -69,18 +69,51 @@ export global SkinStudio {
     callback command(string); callback stroke(int,int,int);
 }
 component SButton inherits Rectangle {
-    in property <string> text; in property <bool> active:false; in property <bool> enabled:true;
-    callback clicked; height:38px; min-width:78px; horizontal-stretch:1; border-radius:10px;
-    background:transparent;
-    ButtonChrome {width:parent.width;height:parent.height;face:root.active ? @linear-gradient(180deg,Studio.accent 0%,Studio.accent.with-alpha(0.8) 100%) : area.pressed ? Studio.accent.with-alpha(0.25) : area.has-hover ? Studio.accent.with-alpha(0.12) : Studio.panel;line:root.active||area.has-hover?Studio.accent:Studio.muted.with-alpha(0.25);primary:root.active;pressed:area.pressed;}
+    in property <string> text;
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 38px; min-width: 78px; horizontal-stretch: 1;
+    background: transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    forward-focus: keys;
+    property <bool> pressed: root.enabled && area.pressed;
 
-    transform-origin:{x:self.width/2,y:self.height/2};transform-scale:Studio.motion && area.pressed ? 0.965 : 1;animate transform-scale {duration:140ms;easing:ease-out;}
-    border-width:0px;border-color:root.active||area.has-hover?Studio.accent:Studio.muted.with-alpha(0.25);
-    animate background {duration:130ms;}
-    Text {text:root.text;color:!root.enabled?Studio.muted:root.active?Studio.bg:Studio.ink;font-family:VisualFX.theme==4?"Georgia":VisualFX.theme==5?"Consolas":"Segoe UI";font-size:12px;font-weight:600;horizontal-alignment:center;vertical-alignment:center;overflow:elide;}
-    Rectangle {x:10px;y:1px;width:parent.width - 20px;height:1px;background:root.active ? #ffffff44 : #ffffff0c;}
-    area:=TouchArea {enabled:root.enabled;mouse-cursor:pointer;clicked=>{pulse.fire();root.clicked();}}
-    pulse:=ClickBurst {width:parent.width;height:parent.height;cx:area.mouse-x;cy:area.mouse-y;}
+    Rectangle {
+        background: transparent;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: root.pressed && Studio.motion ? 0.982 : 1;
+        animate transform-scale { duration: Studio.motion ? 120ms : 0ms; easing: ease-out; }
+        ButtonChrome {
+            width: parent.width; height: parent.height;
+            face: !root.enabled ? Studio.panel : root.active ?
+                (root.pressed ? Studio.accent.darker(0.14) : area.has-hover ? Studio.accent.brighter(0.08) : Studio.accent) :
+                root.pressed ? Studio.accent.with-alpha(0.24) : area.has-hover ? Studio.accent.with-alpha(0.14) : Studio.panel;
+            line: root.enabled && (root.active || area.has-hover || keys.has-focus) ? Studio.accent : Studio.muted.with-alpha(0.25);
+            primary: root.active; pressed: root.pressed;
+        }
+        Text {
+            x: 8px; width: parent.width - 16px; height: parent.height;
+            text: root.text;
+            color: !root.enabled ? Studio.muted : root.active ? Studio.bg : Studio.ink;
+            font-family: VisualFX.theme == 4 ? "Georgia" : VisualFX.theme == 5 ? "Consolas" : "Segoe UI";
+            font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        }
+    }
+    area := TouchArea {
+        enabled: root.enabled; mouse-cursor: pointer;
+        clicked => { keys.focus(); root.clicked(); }
+    }
+    keys := FocusScope {
+        width: 0px; enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); return accept; }
+            return reject;
+        }
+    }
 }
 export component Ornament inherits Rectangle {
     in property <int> kind:Studio.decor;in property <color> accent:Studio.accent;
@@ -127,7 +160,7 @@ component WorldDraw inherits Rectangle {
     Timer {interval:16ms;running:root.launch;triggered=>{root.launch=false;root.moving=true;root.position=32;}}
     background:transparent;clip:true;
     if Studio.build-strip.length==0:Text {text:@tr("✧\nPick an instance from your library with the compass");color:Studio.muted;font-size:18px;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;}
-    for item[i] in Studio.build-strip:Rectangle {x:(root.width - 224px)/2 + (i - root.position)*240px;y:14px;width:224px;height:parent.height - 28px;border-radius:20px;background:Studio.bg;border-width:1px;border-color:abs(i - root.position)<0.55?Studio.accent:Studio.muted.with-alpha(0.3);
+    for item[i] in Studio.build-strip:Rectangle {x:(root.width - 224px)/2 + (i - root.position)*240px;y:14px;width:224px;height:parent.height - 28px;border-radius:20px;clip:true;background:Studio.bg;border-width:1px;border-color:abs(i - root.position)<0.55?Studio.accent:Studio.muted.with-alpha(0.3);
         transform-scale:1 - min(0.14,abs(i - root.position)*0.065);
         Image {x:1px;y:1px;width:parent.width - 2px;height:parent.height - 2px;source:item.cover.width>0?item.cover:@image-url("../assets/library-card.svg");image-fit:cover;}
         Rectangle {width:parent.width;height:parent.height;background:@linear-gradient(0deg,#061321f5 0%,#06132166 45%,#06132100 100%);}

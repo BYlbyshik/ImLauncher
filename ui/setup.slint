@@ -1,4 +1,4 @@
-import { Button, LineEdit } from "std-widgets.slint";
+import { VisualFX } from "visuals.slint";
 
 export struct SetupPalette {
     background: color,
@@ -9,6 +9,50 @@ export struct SetupPalette {
     secondary: color,
     accent: color,
     danger: color,
+}
+
+component SetupAction inherits Rectangle {
+    in property <SetupPalette> colors;
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    callback clicked();
+    forward-focus: keys;
+    accessible-role: button;
+    accessible-enabled: enabled;
+    accessible-label: text;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+
+    // Tint the theme's surface so its chosen text stays readable on every accent.
+    background: colors.surface;
+    border-radius: 12px;
+    face := Rectangle {
+        border-radius: parent.border-radius;
+        background: root.colors.accent.with-alpha(!root.enabled ? 0.02 :
+            area.pressed ? 0.38 : area.has-hover ? (root.primary ? 0.32 : 0.14) : (root.primary ? 0.23 : 0.0));
+        border-color: !root.enabled ? root.colors.border : root.primary || keys.has-focus || area.has-hover ? root.colors.accent : root.colors.border;
+        border-width: keys.has-focus && root.enabled ? 2px : 1px;
+        animate background, border-color { duration: VisualFX.motion ? 120ms : 0ms; easing: ease-out; }
+        Text {
+            x: 8px; width: parent.width - 16px; height: parent.height;
+            y: area.pressed ? 1px : 0px;
+            text: root.text; color: root.enabled ? root.colors.text : root.colors.secondary;
+            font-weight: root.primary ? 600 : 500; font-size: 14px;
+            horizontal-alignment: center; vertical-alignment: center; accessible-role: none;
+            animate y { duration: VisualFX.motion ? 75ms : 0ms; easing: ease-out; }
+        }
+    }
+    area := TouchArea {
+        enabled: root.enabled; mouse-cursor: pointer;
+        clicked => { keys.focus(); root.clicked(); }
+    }
+    keys := FocusScope {
+        width: 0px; enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); return accept; }
+            return reject;
+        }
+    }
 }
 
 component Choice inherits Rectangle {
@@ -27,16 +71,18 @@ component Choice inherits Rectangle {
     border-radius: 10px;
     border-width: keys.has-focus ? 2px : 1px;
     border-color: keys.has-focus || selected ? colors.accent : colors.border;
-    animate background, border-color { duration: 110ms; }
+    animate background, border-color { duration: VisualFX.motion ? 110ms : 0ms; }
 
     Rectangle {
         x: 16px; y: (parent.height - self.height) / 2;
         width: 16px; height: 16px; border-radius: 8px;
         border-width: 1px; border-color: root.selected ? root.colors.accent : root.colors.secondary;
         background: transparent;
-        if root.selected: Rectangle {
-            x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px;
-            background: root.colors.accent;
+        Rectangle {
+            width: root.selected ? 8px : 0px; height: self.width;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            border-radius: 4px; background: root.colors.accent;
+            animate width { duration: VisualFX.motion ? 105ms : 0ms; easing: ease-out; }
         }
     }
     Text {
@@ -49,7 +95,7 @@ component Choice inherits Rectangle {
         x: 46px; y: 28px; width: parent.width - 58px; height: 18px;
         text: root.detail; color: root.colors.secondary; font-size: 12px; accessible-role: none;
     }
-    area := TouchArea { clicked => { keys.focus(); root.choose(); } }
+    area := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); root.choose(); } }
     keys := FocusScope {
         width: 0px;
         key-pressed(event) => {
@@ -87,7 +133,7 @@ export component SetupWizard inherits Rectangle {
             x: 32px; y: 77px; width: parent.width - 64px; height: 4px; spacing: 5px;
             for index in 3: Rectangle {
                 border-radius: 2px; background: root.step >= index ? root.colors.accent : root.colors.border;
-                animate background { duration: 150ms; }
+                animate background { duration: VisualFX.motion ? 150ms : 0ms; }
             }
         }
         Text {
@@ -112,11 +158,49 @@ export component SetupWizard inherits Rectangle {
         if root.step == 1: Rectangle {
             x: 32px; y: 201px; width: parent.width - 64px; height: 148px;
             Text { text: root.english ? "Minecraft nickname" : "Ник в Minecraft"; color: root.colors.text; font-size: 15px; }
-            name-field := LineEdit {
-                y: 31px; width: parent.width; height: 44px; text <=> root.nickname;
-                placeholder-text: "Player"; accessible-label: root.english ? "Minecraft nickname" : "Ник в Minecraft";
-                init => { self.focus(); }
-                accepted => { if root.valid-name { root.step = 2; root.error-message = ""; } }
+            Rectangle {
+                y: 31px; width: parent.width; height: 44px;
+                background: root.colors.surface; border-radius: 12px;
+                border-width: name-field.has-focus ? 2px : 1px;
+                border-color: root.nickname != "" && !root.valid-name ? root.colors.danger :
+                    name-field.has-focus ? root.colors.accent : root.colors.border;
+                animate border-color { duration: VisualFX.motion ? 130ms : 0ms; easing: ease-out; }
+                Rectangle {
+                    x: 14px; width: parent.width - 28px; height: parent.height; clip: true;
+                    if root.nickname == "" && name-field.preedit-text == "": Text {
+                        text: "Player"; font-size: 15px; color: root.colors.secondary;
+                        vertical-alignment: center; accessible-role: none;
+                    }
+                    ContextMenuArea {
+                        Menu {
+                            MenuItem { title: root.english ? "Undo" : "Отменить"; activated => { name-field.undo(); } }
+                            MenuItem { title: root.english ? "Redo" : "Повторить"; activated => { name-field.redo(); } }
+                            MenuSeparator {}
+                            MenuItem { title: root.english ? "Cut" : "Вырезать"; activated => { name-field.cut(); } }
+                            MenuItem { title: root.english ? "Copy" : "Копировать"; activated => { name-field.copy(); } }
+                            MenuItem { title: root.english ? "Paste" : "Вставить"; activated => { name-field.paste(); } }
+                            MenuItem { title: root.english ? "Select all" : "Выделить всё"; activated => { name-field.select-all(); } }
+                        }
+                        name-field := TextInput {
+                            property <length> scroll-x;
+                            x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.scroll-x));
+                            width: max(parent.width - self.text-cursor-width, self.preferred-width); height: parent.height;
+                            text <=> root.nickname;
+                            single-line: true; vertical-alignment: center; font-size: 15px;
+                            color: root.colors.text;
+                            accessible-label: root.english ? "Minecraft nickname" : "Ник в Minecraft";
+                            accessible-placeholder-text: "Player";
+                            init => { self.focus(); }
+                            cursor-position-changed(cursor) => {
+                                if cursor.x + self.scroll-x < 0px { self.scroll-x = -cursor.x; }
+                                else if cursor.x + self.scroll-x > parent.width - self.text-cursor-width {
+                                    self.scroll-x = parent.width - self.text-cursor-width - cursor.x;
+                                }
+                            }
+                            accepted => { if root.valid-name { root.step = 2; root.error-message = ""; } }
+                        }
+                    }
+                }
             }
             Text {
                 y: 85px; width: parent.width; wrap: word-wrap;
@@ -140,13 +224,14 @@ export component SetupWizard inherits Rectangle {
             x: 32px; y: parent.height - 118px; width: parent.width - 64px; height: 47px;
             text: root.error-message; font-size: 13px; color: root.colors.danger; wrap: word-wrap;
         }
-        if root.step > 0: Button {
+        if root.step > 0: SetupAction {
+            colors: root.colors;
             x: 32px; y: parent.height - 66px; width: 104px; height: 40px;
             text: root.english ? "Back" : "Назад";
             clicked => { root.step -= 1; root.error-message = ""; }
         }
-        Button {
-            x: parent.width - 190px; y: parent.height - 66px; width: 158px; height: 40px;
+        SetupAction {
+            colors: root.colors;            x: parent.width - 190px; y: parent.height - 66px; width: 158px; height: 40px;
             text: root.step == 2 ? (root.english ? "Finish setup" : "Завершить") : (root.english ? "Continue" : "Далее");
             primary: true; enabled: root.step != 1 || root.valid-name;
             clicked => { if root.step == 2 { root.finish(); } else { root.step += 1; root.error-message = ""; } }

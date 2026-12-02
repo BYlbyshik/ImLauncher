@@ -185,15 +185,40 @@ export component ThemeMiniature inherits Rectangle {
 
 // Each family supplies its own silhouette, construction and small details.
 export component ButtonChrome inherits Rectangle {
-    in-out property <brush> face:VisualFX.panel;in property <color> line:VisualFX.accent.with-alpha(0.35);
+    in-out property <brush> face:VisualFX.panel;in-out property <color> line:VisualFX.accent.with-alpha(0.35);
     in property <bool> primary:false;in property <bool> pressed:false;
-    background:transparent;
-    animate face {duration:VisualFX.motion?140ms:0ms;easing:ease-out;}
-    if VisualFX.theme!=2 && VisualFX.theme!=5 && VisualFX.theme<6:Rectangle {width:parent.width;height:parent.height;border-radius:VisualFX.theme==1?self.height/2:VisualFX.theme==3?4px:VisualFX.theme==4?1px:10px;background:root.face;border-width:VisualFX.theme==3?2px:1px;border-color:root.line;}
-    if VisualFX.theme==2 || VisualFX.theme==5:Path {width:parent.width;height:parent.height;fill:root.face;stroke:root.line;stroke-width:1px;
-        MoveTo {x:11;y:0;} LineTo{x:root.width/1px - 2;y:0;}LineTo{x:root.width/1px;y:root.height/1px - 11;}LineTo{x:root.width/1px - 11;y:root.height/1px;}LineTo{x:0;y:root.height/1px;}LineTo{x:0;y:11;}Close{}
+    background: transparent;
+    border-radius: VisualFX.theme == 1 || VisualFX.theme == 7 || VisualFX.theme == 9 ? self.height / 2
+        : VisualFX.theme == 2 || VisualFX.theme == 5 || VisualFX.theme == 8 ? 0px
+        : VisualFX.theme == 3 ? 4px : VisualFX.theme == 4 ? 1px : VisualFX.theme == 6 ? 3px : 10px;
+    animate face { duration: VisualFX.motion ? 140ms : 0ms; easing: ease-out; }
+    animate line { duration: VisualFX.motion ? 140ms : 0ms; easing: ease-out; }
+
+    // A solid fill and stroke on the same shape keep the corners clear on every renderer.
+    property <float> outline-width: self.width / 1px;
+    property <float> outline-height: self.height / 1px;
+    property <float> corner-cut: min(11, min(self.outline-width, self.outline-height) / 3);
+    if VisualFX.theme == 2 || VisualFX.theme == 5: Path {
+        width: parent.width;
+        height: parent.height;
+        fill: root.face;
+        stroke: root.line;
+        stroke-width: 1px;
+        MoveTo { x: 0.5 + root.corner-cut; y: 0.5; }
+        LineTo { x: root.outline-width - 0.5; y: 0.5; }
+        LineTo { x: root.outline-width - 0.5; y: root.outline-height - root.corner-cut - 0.5; }
+        LineTo { x: root.outline-width - root.corner-cut - 0.5; y: root.outline-height - 0.5; }
+        LineTo { x: 0.5; y: root.outline-height - 0.5; }
+        LineTo { x: 0.5; y: 0.5 + root.corner-cut; }
+        Close {}
     }
-    if VisualFX.theme>=6:Rectangle {width:parent.width;height:parent.height;border-radius:VisualFX.theme==8?0px:VisualFX.theme==6?3px:parent.height/2;background:root.face;border-width:VisualFX.theme==8?2px:1px;border-color:root.line;
+    if VisualFX.theme != 2 && VisualFX.theme != 5: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: root.border-radius;
+        background: root.face;
+        border-width: VisualFX.theme == 3 || VisualFX.theme == 8 ? 2px : 1px;
+        border-color: root.line;
         if VisualFX.theme==6:Rectangle {x:8px;y:3px;width:parent.width - 16px;height:1px;background:#ffffffaa;}
         if VisualFX.theme==7:Rectangle {x:7px;y:parent.height/2-3px;width:5px;height:7px;border-radius:3px;background:root.line.with-alpha(0.65);transform-rotation:35deg;}
         if VisualFX.theme==8:Rectangle {x:5px;y:5px;width:3px;height:parent.height - 10px;background:root.line;}

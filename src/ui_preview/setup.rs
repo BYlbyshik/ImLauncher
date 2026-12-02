@@ -119,6 +119,14 @@ pub fn run(output: &Path) -> Result<()> {
         "Nickname did not reach profiles.json",
     )?;
     capture(&ui, "04-library-en")?;
+    let effects = ui.global::<crate::VisualFX>();
+    let original_theme = effects.get_theme();
+    for (theme, name) in [(1, "pill"), (2, "cut"), (8, "square")] {
+        effects.set_theme(theme);
+        capture(&ui, &format!("library-{name}"))?;
+    }
+    effects.set_theme(original_theme);
+
     ui.hide()?;
     drop(ui);
 
