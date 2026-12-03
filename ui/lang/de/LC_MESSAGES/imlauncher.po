@@ -1547,7 +1547,7 @@ msgid "Magic"
 msgstr "Zauberei"
 
 msgid "Make ImLauncher yours"
-msgstr "Machen Sie ImLauncher Ihre"
+msgstr "Gestalten Sie ImLauncher nach Ihren Wünschen"
 
 msgid "Manage"
 msgstr "Verwaltung"
@@ -2185,7 +2185,7 @@ msgid "Right"
 msgstr "Richtig"
 
 msgid "Right arm"
-msgstr "Rechtsarm"
+msgstr "Rechter Arm"
 
 msgid "Right leg"
 msgstr "rechtes Bein"

@@ -334,7 +334,7 @@ msgid "Arctic"
 msgstr "Arctique"
 
 msgid "ARM MODEL"
-msgstr "MODÈLE D'ARM"
+msgstr "MODÈLE DES BRAS"
 
 msgid "Arm model: Alex"
 msgstr "Modèle de bras: Alex"

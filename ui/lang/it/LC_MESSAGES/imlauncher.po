@@ -334,13 +334,13 @@ msgid "Arctic"
 msgstr "Artico"
 
 msgid "ARM MODEL"
-msgstr "MODELLO DI ARM"
+msgstr "MODELLO DELLE BRACCIA"
 
 msgid "Arm model: Alex"
-msgstr "Modello braccio: Alex"
+msgstr "Modello delle braccia: Alex"
 
 msgid "Arm model: Steve"
-msgstr "Modello braccio: Steve"
+msgstr "Modello delle braccia: Steve"
 
 msgid "Artifact\nmachine"
 msgstr "Artifatto\nmacchina"
@@ -480,7 +480,7 @@ msgid "Changes · "
 msgstr "Modifiche · "
 
 msgid "CHARACTER"
-msgstr "CARACERE"
+msgstr "PERSONAGGIO"
 
 msgid "Chat and share worlds on the same network"
 msgstr "Chat e condividere mondi sulla stessa rete"
@@ -621,7 +621,7 @@ msgid "Command: list, say, whitelist…"
 msgstr "Comando: lista, diciamo, whitelist…"
 
 msgid "COMMUNITY"
-msgstr "COMMUNITY"
+msgstr "COMUNITÀ"
 
 msgid "Compass spinning…"
 msgstr "Compasso spinning…"
