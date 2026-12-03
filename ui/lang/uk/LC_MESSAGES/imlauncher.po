@@ -678,7 +678,7 @@ msgid "CONTINUE PLAYING"
 msgstr "ПРОДОВЖИТИ ГРУ"
 
 msgid "Copy"
-msgstr "Копія"
+msgstr "Копіювати"
 
 msgctxt "variant-2"
 msgid "Copy"
@@ -3062,3 +3062,9 @@ msgstr "До 4 ГБ · 12 чанків · 120 FPS"
 msgctxt "setup"
 msgid "Up to 6 GB · 20 chunks · 144 FPS"
 msgstr "До 6 ГБ · 20 чанків · 144 FPS"
+
+msgid "Cut"
+msgstr "Вирізати"
+
+msgid "Select All"
+msgstr "Виділити все"

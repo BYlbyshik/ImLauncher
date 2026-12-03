@@ -3062,3 +3062,9 @@ msgstr "Fino a 4 GB · 12 chunk · 120 FPS"
 msgctxt "setup"
 msgid "Up to 6 GB · 20 chunks · 144 FPS"
 msgstr "Fino a 6 GB · 20 chunk · 144 FPS"
+
+msgid "Cut"
+msgstr "Taglia"
+
+msgid "Select All"
+msgstr "Seleziona tutto"

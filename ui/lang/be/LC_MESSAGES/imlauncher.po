@@ -678,7 +678,7 @@ msgid "CONTINUE PLAYING"
 msgstr "ПРАЦЯГНУЦЬ ГУЛЬНЮ"
 
 msgid "Copy"
-msgstr "Копія"
+msgstr "Капіяваць"
 
 msgctxt "variant-2"
 msgid "Copy"
@@ -3062,3 +3062,9 @@ msgstr "Да 4 ГБ · 12 чанкаў · 120 FPS"
 msgctxt "setup"
 msgid "Up to 6 GB · 20 chunks · 144 FPS"
 msgstr "Да 6 ГБ · 20 чанкаў · 144 FPS"
+
+msgid "Cut"
+msgstr "Выразаць"
+
+msgid "Select All"
+msgstr "Вылучыць усё"
