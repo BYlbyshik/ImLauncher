@@ -70,7 +70,7 @@ pub fn read_performance_ui(ui: &MainWindow) -> Result<LaunchSettings, String> {
         Some(PathBuf::from(ui.get_launch_java_path().as_str()))
     };
     if s.java_mode == "custom" && !s.java_path.as_ref().is_some_and(|p| p.is_file()) {
-        return Err("Выбери существующий java.exe или javaw.exe".into());
+        return Err(crate::locale::tr("Выбери существующий java.exe или javaw.exe").into());
     }
     s.gc_preset = ui.get_launch_gc_preset().to_string();
     s.garbage_collector=crate::core::models::GarbageCollectorSettings{
@@ -144,7 +144,7 @@ pub fn register(
     ui.on_repair_imported_instance(move |id| {
         let Some(ui) = weak.upgrade() else { return };
         let Some(guard) = crate::core::operation::MutationGuard::acquire(&r) else {
-            ui.set_status_text("Сначала закрой игру и дождись завершения операций.".into());
+            ui.set_status_text(crate::locale::tr("Сначала закрой игру и дождись завершения операций.").into());
             return;
         };
         let Some(mut instance) = load_instances(&p)
@@ -243,16 +243,16 @@ pub fn register(
             let mut next=guard.clone(); next.game=settings;
             match next.save(&p) {Ok(())=>{*guard=next;Ok(())},Err(error)=>Err(error.to_string())}
         } else {
-            if ui.get_launch_use_defaults(){ui.set_status_text("Для собственных параметров сначала выбери «Настроить для сборки».".into());return;}
+            if ui.get_launch_use_defaults(){ui.set_status_text(crate::locale::tr("Для собственных параметров сначала выбери «Настроить для сборки».").into());return;}
             if let Some(mut instance)=load_instances(&p).unwrap_or_default().into_iter().find(|i|i.id.to_string()==ui.get_active_instance_id().as_str()){
                 settings.profile_name=instance.launch.profile_name.clone();
                 instance.memory_mb=settings.max_memory_mb;instance.java_path=settings.java_path.clone();instance.launch=settings;
                 save_instance(&p,&instance).map(|_|()).map_err(|error|error.to_string())
-            } else {Err("Сборка не найдена".into())}
+            } else {Err(crate::locale::tr("Сборка не найдена").into())}
         };
         if result.is_ok(){set_performance_ui(&ui,&display,global);}
         ui.set_status_text(match result {
-            Ok(())=>if global {"Общие настройки игры сохранены. Сборки с наследованием используют их при следующем запуске."}else{"Собственные настройки сборки сохранены."}.into(),
+            Ok(())=>if global {crate::locale::tr("Общие настройки игры сохранены. Сборки с наследованием используют их при следующем запуске.")}else{crate::locale::tr("Собственные настройки сборки сохранены.")}.into(),
             Err(error)=>error.into()
         });
     });
@@ -292,7 +292,7 @@ pub fn register(
     });
     let weak = ui.as_weak();
     let p = paths.clone();
-    ui.on_repair_launch_runtime(move||{let Some(ui)=weak.upgrade()else{return};if let Some(mut i)=load_instances(&p).unwrap_or_default().into_iter().find(|i|i.id.to_string()==ui.get_diagnostic_instance_id().as_str()){let mut s=crate::performance::effective(&p,&i);s.java_mode="auto".into();s.java_path=None;s.gc_preset="balanced".into();s.garbage_collector=Default::default();s.advanced=false;s.extra_jvm_args.clear();s.use_launcher_settings=false;i.java_path=None;i.launch=s;if save_instance(&p,&i).is_ok(){ui.set_status_text("Для этой сборки включены автоматическая Java и стандартные параметры JVM. Можно повторить запуск.".into());load(&ui,&p,false);}}});
+    ui.on_repair_launch_runtime(move||{let Some(ui)=weak.upgrade()else{return};if let Some(mut i)=load_instances(&p).unwrap_or_default().into_iter().find(|i|i.id.to_string()==ui.get_diagnostic_instance_id().as_str()){let mut s=crate::performance::effective(&p,&i);s.java_mode="auto".into();s.java_path=None;s.gc_preset="balanced".into();s.garbage_collector=Default::default();s.advanced=false;s.extra_jvm_args.clear();s.use_launcher_settings=false;i.java_path=None;i.launch=s;if save_instance(&p,&i).is_ok(){ui.set_status_text(crate::locale::tr("Для этой сборки включены автоматическая Java и стандартные параметры JVM. Можно повторить запуск.").into());load(&ui,&p,false);}}});
     let weak = ui.as_weak();
     ui.on_toggle_diagnostic_mod(move |index| {
         if let Some(ui) = weak.upgrade() {
@@ -324,7 +324,7 @@ pub fn register(
         let guard = match crate::core::operation::MutationGuard::acquire(&r) {
             Some(g) => g,
             None => {
-                ui.set_status_text("Сначала закрой игру и дождись завершения загрузок.".into());
+                ui.set_status_text(crate::locale::tr("Сначала закрой игру и дождись завершения загрузок.").into());
                 return;
             }
         };
@@ -340,12 +340,12 @@ pub fn register(
                     crate::populate_instance_detail(&ui, &p, &id);
                     ui.set_status_text(match result {
                         Ok(()) => if enabled {
-                            "Мод включён."
+                            crate::locale::tr("Мод включён.")
                         } else {
-                            "Мод отключён. Файл сохранён; его можно включить обратно."
+                            crate::locale::tr("Мод отключён. Файл сохранён; его можно включить обратно.")
                         }
                         .into(),
-                        Err(e) => format!("Мод: {e}").into(),
+                        Err(e) => crate::locale::formatted("Мод: {e}", &[], &[("e", format!("{}", e))]).into(),
                     });
                 }
             });
@@ -357,10 +357,10 @@ pub fn register(
         let Some(ui)=weak.upgrade()else{return};let id=ui.get_diagnostic_instance_id().to_string();let model=ui.get_diagnostic_mods();
         let names=(0..model.row_count()).filter_map(|n|model.row_data(n)).filter(|r|r.selected).map(|r|r.file_name.to_string()).collect::<Vec<_>>();if names.is_empty(){return}
         let Some(i)=load_instances(&p).ok().and_then(|a|a.into_iter().find(|i|i.id.to_string()==id))else{return};
-        let Some(guard)=crate::core::operation::MutationGuard::acquire(&running)else{ui.set_status_text("Сначала закрой игру и дождись завершения загрузок.".into());return};
-        ui.set_status_text("Сохраняем журнал отката и проверяем выбранные файлы…".into());let weak=ui.as_weak();let p=p.clone();
+        let Some(guard)=crate::core::operation::MutationGuard::acquire(&running)else{ui.set_status_text(crate::locale::tr("Сначала закрой игру и дождись завершения загрузок.").into());return};
+        ui.set_status_text(crate::locale::tr("Сохраняем журнал отката и проверяем выбранные файлы…").into());let weak=ui.as_weak();let p=p.clone();
         thread::spawn(move||{let result=crate::diagnostics::repairs::disable(&p,&i,&names);drop(guard);let _=slint::invoke_from_event_loop(move||{let Some(ui)=weak.upgrade()else{return};match result{
-            Ok(())=>{crate::populate_instance_detail(&ui,&p,&id);ui.set_crash_open(false);ui.set_diagnostic_selected_count(0);ui.set_diagnostic_mods(ModelRc::from(Rc::new(VecModel::from(Vec::<DiagnosticModCard>::new()))));ui.set_status_text(format!("Отключено модов: {}. Файлы сохранены; доступен откат из диагностики.",names.len()).into());},
+            Ok(())=>{crate::populate_instance_detail(&ui,&p,&id);ui.set_crash_open(false);ui.set_diagnostic_selected_count(0);ui.set_diagnostic_mods(ModelRc::from(Rc::new(VecModel::from(Vec::<DiagnosticModCard>::new()))));ui.set_status_text(crate::locale::formatted("Отключено модов: {}. Файлы сохранены; доступен откат из диагностики.", &[format!("{}", names.len())], &[]).into());},
             Err(e)=>ui.set_status_text(e.to_string().into())
         }});});
     });

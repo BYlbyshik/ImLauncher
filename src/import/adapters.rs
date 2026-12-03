@@ -274,7 +274,7 @@ pub fn minecraft(root: &Path) -> io::Result<Vec<Instance>> {
                     .map(|p| if p.is_absolute() { p } else { root.join(p) })
                     .unwrap_or_else(|| root.into());
                 if game.is_dir() {
-                    out.push(instance(root, "Minecraft / совместимый", p, d, game));
+                    out.push(instance(root, crate::locale::tr("Minecraft / совместимый"), p, d, game));
                 }
             }
         }
@@ -310,7 +310,7 @@ pub fn minecraft(root: &Path) -> io::Result<Vec<Instance>> {
         let d = metadata::from_document(&id, &doc);
         let mut item = instance(
             &dir,
-            "Minecraft / совместимый",
+            crate::locale::tr("Minecraft / совместимый"),
             &doc,
             d,
             if isolated || direct.is_some() {

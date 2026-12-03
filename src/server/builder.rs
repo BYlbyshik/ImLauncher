@@ -107,7 +107,7 @@ pub fn build_server_scaffold_at(_paths: &AppPaths, instance: &Instance, settings
 
     let plan = prepare_mods(&instance.game_dir.join("mods"), &server_dir.join("mods"))?;
     let list_names=|files:&[PathBuf]|files.iter().map(|p|p.file_name().unwrap_or_default().to_string_lossy().to_string()).collect::<Vec<_>>().join("\n");
-    let mod_report=format!("Перенос модов на сервер\n\nСкопировано: {}\nПропущено клиентских: {}\nСреда не определена: {}\n\nПропущенные клиентские моды:\n{}\n\nТребуют проверки совместимости с сервером:\n{}\n\nНеопределённая среда не означает, что мод обязательно несовместим. Подробности ошибок запуска доступны в консоли сервера.\n",plan.copied_mods.len(),plan.skipped_client_mods.len(),plan.unknown_mods.len(),list_names(&plan.skipped_client_mods),list_names(&plan.unknown_mods));
+    let mod_report=crate::locale::formatted("Перенос модов на сервер\n\nСкопировано: {}\nПропущено клиентских: {}\nСреда не определена: {}\n\nПропущенные клиентские моды:\n{}\n\nТребуют проверки совместимости с сервером:\n{}\n\nНеопределённая среда не означает, что мод обязательно несовместим. Подробности ошибок запуска доступны в консоли сервера.\n", &[format!("{}", plan.copied_mods.len()), format!("{}", plan.skipped_client_mods.len()), format!("{}", plan.unknown_mods.len()), format!("{}", list_names(&plan.skipped_client_mods)), format!("{}", list_names(&plan.unknown_mods))], &[]);
     crate::core::files::atomic_write(&server_dir.join("server-mods-report.txt"),mod_report.as_bytes())?;
     let mut copied_config_files = 0usize;
     for folder in ["config", "defaultconfigs"] {

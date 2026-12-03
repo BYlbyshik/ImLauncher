@@ -345,13 +345,13 @@ impl State {
         let item = ITEMS
             .iter()
             .find(|i| i.id == id)
-            .ok_or("Предмет не найден")?;
+            .ok_or(crate::locale::tr("Предмет не найден"))?;
         if self.owns(item) {
             return Ok(());
         }
         if self.balance < item.price {
             return Err(
-                "Недостаточно изумрудов. Можно заработать в аркаде или открыть всё в настройках."
+                crate::locale::tr("Недостаточно изумрудов. Можно заработать в аркаде или открыть всё в настройках.")
                     .into(),
             );
         }
@@ -359,7 +359,7 @@ impl State {
         self.unlocked.insert(id.into());
         self.record(
             uuid::Uuid::new_v4().to_string(),
-            format!("Покупка: {}", item.name),
+            crate::locale::formatted("Покупка: {}", &[crate::locale::display(item.name)], &[]),
             -(item.price as i64),
         );
         Ok(())
@@ -368,9 +368,9 @@ impl State {
         let item = ITEMS
             .iter()
             .find(|i| i.id == id)
-            .ok_or("Предмет не найден")?;
+            .ok_or(crate::locale::tr("Предмет не найден"))?;
         if !self.owns(item) {
-            return Err("Сначала открой предмет или включи свободное оформление".into());
+            return Err(crate::locale::tr("Сначала открой предмет или включи свободное оформление").into());
         }
         self.style.set(item.slot, item.value);
         if item.slot==5 {self.style.theme_overrides=0;let forms=theme_forms(item.value);for slot in 0..5{self.style.set(slot,forms[slot as usize]);}} else {self.style.theme_overrides |= 1 << item.slot;}
@@ -387,25 +387,25 @@ impl State {
             return Ok(false);
         }
         if stake > 500 || payout > 10000 {
-            return Err("Недопустимый раунд".into());
+            return Err(crate::locale::tr("Недопустимый раунд").into());
         }
         if self.balance < stake {
-            return Err("Не хватает изумрудов для ставки".into());
+            return Err(crate::locale::tr("Не хватает изумрудов для ставки").into());
         }
         self.balance = self
             .balance
             .checked_sub(stake)
             .and_then(|v| v.checked_add(payout))
-            .ok_or("Переполнение баланса")?;
+            .ok_or(crate::locale::tr("Переполнение баланса"))?;
         self.earned = self.earned.saturating_add(payout);
         self.record(id.into(), label.into(), payout as i64 - stake as i64);
         Ok(true)
     }
     pub fn daily(&mut self, day: u64) -> Result<(), String> {
         if day <= self.daily_day {
-            return Err("Подарок на сегодня уже получен".into());
+            return Err(crate::locale::tr("Подарок на сегодня уже получен").into());
         }
-        self.settle(&format!("daily-{day}"), "Ежедневный подарок", 0, 75)?;
+        self.settle(&format!("daily-{day}"), crate::locale::tr("Ежедневный подарок"), 0, 75)?;
         self.daily_day = day;
         Ok(())
     }
@@ -426,16 +426,16 @@ impl State {
         s
     }
     pub fn mine(&mut self, id:&str, day:u64, now_ms:u64, roll:u8)->Result<MineOutcome,String>{
-        if day < self.mine_day {return Err("Дневной запас восстановится после смены даты".into())}
+        if day < self.mine_day {return Err(crate::locale::tr("Дневной запас восстановится после смены даты").into())}
         if day > self.mine_day {self.mine_day=day;self.mine_daily=0;self.mine_progress=0;}
-        if self.mine_daily>=MINE_DAILY_LIMIT {return Err("Дневной запас шахты исчерпан. Возвращайся завтра.".into())}
-        if self.mine_last_ms>0 && now_ms.saturating_sub(self.mine_last_ms)<MINE_COOLDOWN_MS {return Err("Дай кирке завершить удар".into())}
+        if self.mine_daily>=MINE_DAILY_LIMIT {return Err(crate::locale::tr("Дневной запас шахты исчерпан. Возвращайся завтра.").into())}
+        if self.mine_last_ms>0 && now_ms.saturating_sub(self.mine_last_ms)<MINE_COOLDOWN_MS {return Err(crate::locale::tr("Дай кирке завершить удар").into())}
         self.mine_last_ms=now_ms;
         self.mine_progress=self.mine_progress.saturating_add(1);
         let required=mine_hits(self.pick_level);
         let reward=if self.mine_progress>=required {
             let amount=(2+u32::from(roll.min(2))+u32::from(self.pick_level.saturating_sub(1).min(4)/2)).min(MINE_DAILY_LIMIT-self.mine_daily);
-            self.settle(id,"Шахта · расколотая руда",0,u64::from(amount))?;
+            self.settle(id,crate::locale::tr("Шахта · расколотая руда"),0,u64::from(amount))?;
             self.mine_daily+=amount;self.mine_progress=0;self.mined+=1;amount
         } else {0};
         Ok(MineOutcome{reward,progress:self.mine_progress,required})
@@ -481,13 +481,11 @@ impl Store {
                 Ok(s) if s.version == 1 => s,
                 Ok(_) => {
                     return Err(io::Error::other(
-                        "Версия оформления новее этой версии лаунчера",
+                        crate::locale::tr("Версия оформления новее этой версии лаунчера"),
                     ));
                 }
                 Err(e) => {
-                    return Err(io::Error::other(format!(
-                        "Не удалось прочитать прогресс; файл сохранён без изменений: {e}"
-                    )));
+                    return Err(io::Error::other(crate::locale::formatted("Не удалось прочитать прогресс; файл сохранён без изменений: {e}", &[], &[("e", format!("{}", e))])));
                 }
             }
         } else {
@@ -505,7 +503,7 @@ impl Store {
             &self.path,
             &serde_json::to_vec_pretty(&next).map_err(|e| e.to_string())?,
         )
-        .map_err(|e| format!("Не удалось сохранить: {e}"))?;
+        .map_err(|e| crate::locale::formatted("Не удалось сохранить: {e}", &[], &[("e", format!("{}", e))]))?;
         self.state = next;
         Ok(value)
     }

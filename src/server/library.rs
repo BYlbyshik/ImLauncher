@@ -49,7 +49,7 @@ impl Default for Record {
     fn default() -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
-            name: "Новый сервер".into(),
+            name: crate::locale::tr("Новый сервер").into(),
             external: false,
             address: String::new(),
             instance_id: String::new(),
@@ -72,7 +72,7 @@ pub fn load(paths: &AppPaths) -> Result<Vec<Record>, String> {
     let file = catalog_path(paths);
     match fs::read(&file) {
         Ok(bytes) => serde_json::from_slice(&bytes)
-            .map_err(|e| format!("Каталог серверов повреждён; файл не изменён: {e}")),
+            .map_err(|e| crate::locale::formatted("Каталог серверов повреждён; файл не изменён: {e}", &[], &[("e", format!("{}", e))])),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
         Err(e) => Err(e.to_string()),
     }
@@ -97,10 +97,10 @@ fn find(paths: &AppPaths, id: &str) -> Result<Record, String> {
     load(paths)?
         .into_iter()
         .find(|r| r.id == id)
-        .ok_or("Сервер не найден".into())
+        .ok_or(crate::locale::tr("Сервер не найден").into())
 }
 fn root(paths: &AppPaths, record: &Record) -> Result<PathBuf, String> {
-    uuid::Uuid::parse_str(&record.id).map_err(|_| "Некорректный ID сервера")?;
+    uuid::Uuid::parse_str(&record.id).map_err(|_| crate::locale::tr("Некорректный ID сервера"))?;
     Ok(paths.servers.join(&record.id))
 }
 fn source_instance(paths: &AppPaths, record: &Record) -> Result<Instance, String> {
@@ -148,7 +148,7 @@ fn validate_record(record: &Record) -> Result<(), String> {
     ]
     .contains(&record.kernel.as_str())
     {
-        return Err("Неизвестное ядро сервера".into());
+        return Err(crate::locale::tr("Неизвестное ядро сервера").into());
     }
     if !record.external
         && (record.level_name.is_empty()
@@ -156,10 +156,10 @@ fn validate_record(record: &Record) -> Result<(), String> {
             || record.level_name.starts_with('.')
             || record.seed.contains(['\n', '\r']))
     {
-        return Err("Некорректное имя мира или seed".into());
+        return Err(crate::locale::tr("Некорректное имя мира или seed").into());
     }
     if !record.external && record.kernel == "Свой JAR" && record.custom_jar.is_empty() {
-        return Err("Для своего ядра выбери готовый серверный JAR".into());
+        return Err(crate::locale::tr("Для своего ядра выбери готовый серверный JAR").into());
     }
     Ok(())
 }
@@ -172,7 +172,7 @@ fn write_properties(paths: &AppPaths, record: &Record) -> Result<(), String> {
         || record.level_name.starts_with('.')
         || record.seed.contains(['\n', '\r'])
     {
-        return Err("Некорректное имя мира или seed".into());
+        return Err(crate::locale::tr("Некорректное имя мира или seed").into());
     }
     builder::merge_properties(
         &dir.join("server.properties"),
@@ -228,7 +228,7 @@ fn ensure_runtime(
                 if matches!(record.kernel.as_str(), "Forge" | "NeoForge") {
                     super::installer::write_user_jvm_args(&dir, record.settings.memory_mb)?;
                 }
-                progress("Установленное ядро уже готово".into());
+                progress(crate::locale::tr("Установленное ядро уже готово").into());
                 return Ok(ready.spec);
             }
         }
@@ -238,20 +238,20 @@ fn ensure_runtime(
         record.kernel.as_str(),
         "Paper" | "Purpur" | "Folia" | "Свой JAR"
     ) {
-        progress(format!("Проверяем {} {}", record.kernel, record.minecraft));
+        progress(crate::locale::formatted("Проверяем {} {}", &[format!("{}", record.kernel), format!("{}", record.minecraft)], &[]));
         let jar = dir.join("server.jar");
         if !record.custom_jar.is_empty() {
             let source = Path::new(&record.custom_jar);
             if !jar.is_file() {
                 zip::ZipArchive::new(fs::File::open(source).map_err(|e| e.to_string())?)
-                    .map_err(|_| "Выбранный файл не является JAR")?;
+                    .map_err(|_| crate::locale::tr("Выбранный файл не является JAR"))?;
                 fs::copy(source, &jar).map_err(|e| e.to_string())?;
             }
         } else if !jar.is_file() {
             download_kernel(record, &jar, progress)?;
         }
         if !jar.is_file() {
-            return Err("Выбери серверный JAR".into());
+            return Err(crate::locale::tr("Выбери серверный JAR").into());
         }
         let java = crate::runtime::java::resolve_or_install_java(
             paths,
@@ -319,7 +319,7 @@ fn download_kernel(
             .map_err(|e| e.to_string())?;
         let build = metadata["build"]
             .as_str()
-            .ok_or("Ядро не найдено для этой версии")?;
+            .ok_or(crate::locale::tr("Ядро не найдено для этой версии"))?;
         (
             format!(
                 "https://api.purpurmc.org/v2/purpur/{}/{build}/download",
@@ -341,28 +341,28 @@ fn download_kernel(
             .map_err(|e| e.to_string())?;
         let download = &builds
             .as_array()
-            .ok_or("Ответ PaperMC не содержит список выпусков")?
+            .ok_or(crate::locale::tr("Ответ PaperMC не содержит список выпусков"))?
             .iter()
             .find(|b| b["channel"].as_str() == Some("STABLE"))
             .ok_or(
-                "Для этой версии нет стабильной сборки. Выбери другую версию или собственный JAR.",
+                crate::locale::tr("Для этой версии нет стабильной сборки. Выбери другую версию или собственный JAR."),
             )?["downloads"]["server:default"];
         (
             download["url"]
                 .as_str()
-                .ok_or("Нет URL загрузки")?
+                .ok_or(crate::locale::tr("Нет URL загрузки"))?
                 .to_string(),
             download["checksums"]["sha256"]
                 .as_str()
                 .map(|h| ("sha256", h.to_string())),
         )
     } else {
-        return Err("Выбери свой серверный JAR".into());
+        return Err(crate::locale::tr("Выбери свой серверный JAR").into());
     };
     let mut last = String::new();
     for attempt in 1..=3 {
         let temp = dest.with_extension(format!("{}.part", uuid::Uuid::new_v4()));
-        progress(format!("Скачиваем {} · попытка {attempt}/3", record.kernel));
+        progress(crate::locale::formatted("Скачиваем {} · попытка {attempt}/3", &[format!("{}", record.kernel)], &[("attempt", format!("{}", attempt))]));
         let result = (|| -> Result<(), String> {
             let mut response = http
                 .get(&url)
@@ -371,7 +371,7 @@ fn download_kernel(
                 .map_err(|e| e.to_string())?;
             let len = response.content_length();
             if len.is_some_and(|n| n > 512 * 1024 * 1024) {
-                return Err("Серверный JAR слишком большой".into());
+                return Err(crate::locale::tr("Серверный JAR слишком большой").into());
             }
             let mut out = fs::File::create(&temp).map_err(|e| e.to_string())?;
             let got = crate::network::copy_download(
@@ -380,7 +380,7 @@ fn download_kernel(
             )
             .map_err(|e| e.to_string())?;
             if got > 512 * 1024 * 1024 || len.is_some_and(|n| n != got) {
-                return Err("Серверный JAR загружен не полностью".into());
+                return Err(crate::locale::tr("Серверный JAR загружен не полностью").into());
             }
             out.sync_all().map_err(|e| e.to_string())?;
             drop(out);
@@ -392,11 +392,11 @@ fn download_kernel(
                     hex::encode(Sha256::digest(&bytes))
                 };
                 if !actual.eq_ignore_ascii_case(expected) {
-                    return Err("Контрольная сумма серверного JAR не совпала".into());
+                    return Err(crate::locale::tr("Контрольная сумма серверного JAR не совпала").into());
                 }
             }
             zip::ZipArchive::new(fs::File::open(&temp).map_err(|e| e.to_string())?)
-                .map_err(|_| "Скачанный файл не JAR")?;
+                .map_err(|_| crate::locale::tr("Скачанный файл не JAR"))?;
             fs::rename(&temp, dest).map_err(|e| e.to_string())?;
             Ok(())
         })();
@@ -477,12 +477,12 @@ fn populate(ui: &MainWindow, paths: &AppPaths) {
                 .iter()
                 .find(|i| i.id.to_string() == r.instance_id)
                 .map(|i| i.name.clone())
-                .unwrap_or_else(|| "Без привязанной сборки".into())
+                .unwrap_or_else(|| crate::locale::tr("Без привязанной сборки").into())
                 .into(),
         })
         .collect::<Vec<_>>();
     ui.set_normal_servers(ModelRc::from(Rc::new(VecModel::from(cards))));
-    let mut choices = vec![slint::SharedString::from("Без привязки")];
+    let mut choices = vec![slint::SharedString::from(crate::locale::tr(crate::locale::tr("Без привязки")))];
     choices.extend(
         load_instances(paths)
             .unwrap_or_default()
@@ -500,10 +500,7 @@ fn select(ui: &MainWindow, paths: &AppPaths, id: &str) {
         if r.external {
             r.address.clone()
         } else {
-            format!(
-                "{} · Minecraft {} · порт {}",
-                r.kernel, r.minecraft, r.settings.port
-            )
+            crate::locale::formatted("{} · Minecraft {} · порт {}", &[format!("{}", r.kernel), format!("{}", r.minecraft), format!("{}", r.settings.port)], &[])
         }
         .into(),
     );
@@ -521,7 +518,7 @@ fn select(ui: &MainWindow, paths: &AppPaths, id: &str) {
             .into_iter()
             .find(|i| i.id.to_string() == r.instance_id)
             .map(|i| i.name)
-            .unwrap_or_else(|| "Без привязки".into())
+            .unwrap_or_else(|| crate::locale::tr("Без привязки").into())
             .into(),
     );
     ui.set_normal_selected_eula(root(paths, &r).is_ok_and(|d| builder::eula_is_accepted(&d)));
@@ -541,7 +538,7 @@ fn wizard(ui: &MainWindow, paths: &AppPaths, r: &Record) {
             .into_iter()
             .find(|i| i.id.to_string() == r.instance_id)
             .map(|i| i.name)
-            .unwrap_or_else(|| "Без привязки".into())
+            .unwrap_or_else(|| crate::locale::tr("Без привязки").into())
             .into(),
     );
     ui.set_normal_wizard_memory(r.settings.memory_mb as i32);
@@ -565,7 +562,7 @@ fn wizard(ui: &MainWindow, paths: &AppPaths, r: &Record) {
 }
 fn record_from_ui(ui: &MainWindow, paths: &AppPaths) -> Result<Record, String> {
     let id = ui.get_normal_wizard_id().to_string();
-    uuid::Uuid::parse_str(&id).map_err(|_| "Неверный ID")?;
+    uuid::Uuid::parse_str(&id).map_err(|_| crate::locale::tr("Неверный ID"))?;
     let name = ui
         .get_normal_wizard_name()
         .trim()
@@ -573,13 +570,13 @@ fn record_from_ui(ui: &MainWindow, paths: &AppPaths) -> Result<Record, String> {
         .take(80)
         .collect::<String>();
     if name.is_empty() {
-        return Err("Укажи название сервера".into());
+        return Err(crate::locale::tr("Укажи название сервера").into());
     }
     let external = ui.get_normal_wizard_external();
     let minecraft = ui.get_normal_wizard_minecraft().to_string();
     if !external {
         if !crate::import::metadata::is_game_version(&minecraft) {
-            return Err("Укажи точную версию Minecraft, например 1.21.1".into());
+            return Err(crate::locale::tr("Укажи точную версию Minecraft, например 1.21.1").into());
         }
     }
     let instance_id = load_instances(paths)
@@ -635,14 +632,14 @@ fn join(
         .map_err(|e| e.to_string())?
         .into_iter()
         .find(|i| i.id.to_string() == r.instance_id)
-        .ok_or("В настройках сервера выбери сборку для игры")?;
+        .ok_or(crate::locale::tr("В настройках сервера выбери сборку для игры"))?;
     let address = if r.external {
         r.address.clone()
     } else {
         format!("127.0.0.1:{}", r.settings.port)
     };
     super::bookmarks::upsert(&instance.game_dir, &r.name, &address)?;
-    *pending.lock().map_err(|_| "Блокировка подключения")? = Some(address);
+    *pending.lock().map_err(|_| crate::locale::tr("Блокировка подключения"))? = Some(address);
     crate::populate_instance_detail(ui, paths, &instance.id.to_string());
     ui.invoke_launch_instance(instance.id.to_string().into());
     Ok(())
@@ -700,7 +697,7 @@ pub fn register(
                 .find(|i| i.id.to_string() == id.as_str())
             {
                 let r = Record {
-                    name: format!("{} · сервер", i.name),
+                    name: crate::locale::formatted("{} · сервер", &[format!("{}", i.name)], &[]),
                     instance_id: i.id.to_string(),
                     minecraft: i.minecraft_version,
                     kernel: i.loader.label().into(),
@@ -719,7 +716,7 @@ pub fn register(
     let weak = ui.as_weak();
     ui.on_choose_normal_jar(move || {
         if let Some(path) = rfd::FileDialog::new()
-            .set_title("Серверный JAR")
+            .set_title(crate::locale::tr("Серверный JAR"))
             .add_filter("Java archive", &["jar"])
             .pick_file()
         {
@@ -743,14 +740,14 @@ pub fn register(
         };
         if a.lock().unwrap().as_ref() == Some(&record.id) || busy.load(Ordering::SeqCst) {
             ui.set_status_text(
-                "Останови сервер и дождись завершения операции перед изменением настроек.".into(),
+                crate::locale::tr("Останови сервер и дождись завершения операции перед изменением настроек.").into(),
             );
             return;
         }
         if let Err(e)=validate_record(&record){ui.set_status_text(e.into());return;}
-        if let Ok(old)=find(&p,&record.id){if root(&p,&old).is_ok_and(|dir|dir.join("runtime-ready.json").is_file()) && fingerprint(&old)!=fingerprint(&record){ui.set_status_text("Ядро установленного сервера закреплено. Для другого ядра или версии создай отдельный сервер.".into());return;}}
+        if let Ok(old)=find(&p,&record.id){if root(&p,&old).is_ok_and(|dir|dir.join("runtime-ready.json").is_file()) && fingerprint(&old)!=fingerprint(&record){ui.set_status_text(crate::locale::tr("Ядро установленного сервера закреплено. Для другого ядра или версии создай отдельный сервер.").into());return;}}
         let copy = ui.get_normal_wizard_copy_mods();
-        if copy && matches!(record.kernel.as_str(),"Paper"|"Purpur"|"Folia"){ui.set_status_text("Это ядро использует плагины. Отключи копирование модов или выбери модовый загрузчик.".into());return;}
+        if copy && matches!(record.kernel.as_str(),"Paper"|"Purpur"|"Folia"){ui.set_status_text(crate::locale::tr("Это ядро использует плагины. Отключи копирование модов или выбери модовый загрузчик.").into());return;}
         let eula = ui.get_normal_wizard_eula();
         if let Err(e) = upsert(&p, record.clone()) {
             ui.set_status_text(e.into());
@@ -759,7 +756,7 @@ pub fn register(
         if busy.swap(true,Ordering::SeqCst){return;}
         ui.set_normal_wizard_open(false);
         ui.set_normal_busy(true);
-        ui.set_normal_stage("Сохраняем параметры и подготавливаем папку…".into());
+        ui.set_normal_stage(crate::locale::tr("Сохраняем параметры и подготавливаем папку…").into());
         ui.set_page(13);
         select(&ui, &p, &record.id);
         let weak = weak.clone();
@@ -767,7 +764,7 @@ pub fn register(
         let busy=busy.clone();
         thread::spawn(move || {
             let result = (|| -> Result<String, String> {
-                let mut note="Сервер сохранён. Ядро будет установлено при первом запуске.".to_string();
+                let mut note=crate::locale::tr("Сервер сохранён. Ядро будет установлено при первом запуске.").to_string();
                 if !record.external {
                     let dir = root(&p, &record)?;
                     if !dir.join("imlauncher-server.json").is_file() {
@@ -782,7 +779,7 @@ pub fn register(
                             }
                         }
                         let report=builder::build_server_scaffold_at(&p, &source, &record.settings, &dir).map_err(|e|e.to_string())?;
-                        note=format!("Сервер сохранён. Модов: {}, пропущено клиентских: {}, требуют проверки: {}. Подробности в отчёте переноса.",report.copied_mods,report.skipped_client_mods,report.unknown_mods);
+                        note=crate::locale::formatted("Сервер сохранён. Модов: {}, пропущено клиентских: {}, требуют проверки: {}. Подробности в отчёте переноса.", &[format!("{}", report.copied_mods), format!("{}", report.skipped_client_mods), format!("{}", report.unknown_mods)], &[]);
                     }
                     write_properties(&p, &record)?;
                     if eula {
@@ -799,7 +796,7 @@ pub fn register(
                     select(&ui, &p, &record.id);
                     ui.set_normal_stage(match result {
                         Ok(note) => note.into(),
-                        Err(e) => format!("Подготовка: {e}").into(),
+                        Err(e) => crate::locale::formatted("Подготовка: {e}", &[], &[("e", format!("{}", e))]).into(),
                     });
                 }
             });
@@ -814,15 +811,15 @@ pub fn register(
     let pending_start = pending.clone();
     ui.on_start_normal_server(move|id,play|{
   let Some(ui)=weak.upgrade()else{return};let record=match find(&p,id.as_str()){Ok(r)=>r,Err(e)=>{ui.set_status_text(e.into());return;}};
-  if play && record.instance_id.is_empty(){ui.set_status_text("Выбери сборку в поле «Клиент для подключения». Сам сервер можно запустить отдельно.".into());return;}
+  if play && record.instance_id.is_empty(){ui.set_status_text(crate::locale::tr("Выбери сборку в поле «Клиент для подключения». Сам сервер можно запустить отдельно.").into());return;}
   if record.external{if let Err(e)=join(&ui,&p,&record,&pending_start){ui.set_status_text(e.into());}return;}
   if s.lock().unwrap().as_ref().is_some_and(|server|server.is_running()){
-   if a.lock().unwrap().as_ref()==Some(&record.id)&&play{if !s.lock().unwrap().as_ref().is_some_and(|server|server.is_ready()){ui.set_status_text("Мир ещё загружается. Дождись готовности сервера.".into());return;}if let Err(e)=join(&ui,&p,&record,&pending_start){ui.set_status_text(e.into());}}else{ui.set_status_text("Другой сервер уже работает. Сначала останови его.".into());}return;
+   if a.lock().unwrap().as_ref()==Some(&record.id)&&play{if !s.lock().unwrap().as_ref().is_some_and(|server|server.is_ready()){ui.set_status_text(crate::locale::tr("Мир ещё загружается. Дождись готовности сервера.").into());return;}if let Err(e)=join(&ui,&p,&record,&pending_start){ui.set_status_text(e.into());}}else{ui.set_status_text(crate::locale::tr("Другой сервер уже работает. Сначала останови его.").into());}return;
   }
-  if multi.lock().unwrap().is_some()||busy.swap(true,Ordering::SeqCst){ui.set_status_text("Дождись завершения другой серверной операции.".into());return;}
-  if !root(&p,&record).is_ok_and(|d|builder::eula_is_accepted(&d)){busy.store(false,Ordering::SeqCst);ui.set_status_text("В параметрах сервера прочитай и прими Minecraft EULA.".into());return;}
-  ui.set_normal_busy(true);ui.set_normal_stage("Проверяем ядро и Java…".into());let weak=weak.clone();let p=p.clone();let s=s.clone();let a=a.clone();let busy=busy.clone();let pending=pending_start.clone();
-  thread::spawn(move||{let result=(||->Result<(),String>{let mut progress=|text:String|{let w=weak.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_normal_stage(text.into());});};let spec=ensure_runtime(&p,&record,&mut progress)?;write_properties(&p,&record)?;let server=ManagedServer::start_spec(&spec).map_err(|e|e.to_string())?;*s.lock().unwrap()=Some(server.clone());*a.lock().unwrap()=Some(record.id.clone());progress("Ждём готовность мира…".into());let start=Instant::now();while start.elapsed()<Duration::from_secs(180){if !server.is_running(){return Err("Процесс сервера завершился. Причина находится в консоли.".into());}if server.is_ready(){return Ok(());}thread::sleep(Duration::from_millis(250));}Err("Мир загружается дольше трёх минут. Процесс оставлен работающим; проверь консоль.".into())})();busy.store(false,Ordering::SeqCst);let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_normal_busy(false);match result{Ok(())=>{ui.set_normal_stage("Сервер готов принимать игроков.".into());if play{if let Err(e)=join(&ui,&p,&record,&pending){ui.set_status_text(e.into());}}},Err(e)=>ui.set_normal_stage(e.into())}});});
+  if multi.lock().unwrap().is_some()||busy.swap(true,Ordering::SeqCst){ui.set_status_text(crate::locale::tr("Дождись завершения другой серверной операции.").into());return;}
+  if !root(&p,&record).is_ok_and(|d|builder::eula_is_accepted(&d)){busy.store(false,Ordering::SeqCst);ui.set_status_text(crate::locale::tr("В параметрах сервера прочитай и прими Minecraft EULA.").into());return;}
+  ui.set_normal_busy(true);ui.set_normal_stage(crate::locale::tr("Проверяем ядро и Java…").into());let weak=weak.clone();let p=p.clone();let s=s.clone();let a=a.clone();let busy=busy.clone();let pending=pending_start.clone();
+  thread::spawn(move||{let result=(||->Result<(),String>{let mut progress=|text:String|{let w=weak.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_normal_stage(text.into());});};let spec=ensure_runtime(&p,&record,&mut progress)?;write_properties(&p,&record)?;let server=ManagedServer::start_spec(&spec).map_err(|e|e.to_string())?;*s.lock().unwrap()=Some(server.clone());*a.lock().unwrap()=Some(record.id.clone());progress(crate::locale::tr("Ждём готовность мира…").into());let start=Instant::now();while start.elapsed()<Duration::from_secs(180){if !server.is_running(){return Err(crate::locale::tr("Процесс сервера завершился. Причина находится в консоли.").into());}if server.is_ready(){return Ok(());}thread::sleep(Duration::from_millis(250));}Err(crate::locale::tr("Мир загружается дольше трёх минут. Процесс оставлен работающим; проверь консоль.").into())})();busy.store(false,Ordering::SeqCst);let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_normal_busy(false);match result{Ok(())=>{ui.set_normal_stage(crate::locale::tr("Сервер готов принимать игроков.").into());if play{if let Err(e)=join(&ui,&p,&record,&pending){ui.set_status_text(e.into());}}},Err(e)=>ui.set_normal_stage(e.into())}});});
  });
     let weak = ui.as_weak();
     let s = state.clone();
@@ -831,7 +828,7 @@ pub fn register(
     ui.on_stop_normal_server(move || {
         let Some(ui) = weak.upgrade() else { return };
         if a.lock().unwrap().as_deref() != Some(ui.get_normal_selected_id().as_str()) {
-            ui.set_status_text("Этот сервер не запущен.".into());
+            ui.set_status_text(crate::locale::tr("Этот сервер не запущен.").into());
             return;
         }
         if busy.swap(true, Ordering::SeqCst) {
@@ -854,8 +851,8 @@ pub fn register(
                 if let Some(ui) = weak.upgrade() {
                     ui.set_normal_busy(false);
                     ui.set_normal_stage(match result {
-                        Ok(_) => "Сервер остановлен, мир сохранён.".into(),
-                        Err(e) => format!("Остановка: {e}").into(),
+                        Ok(_) => crate::locale::tr("Сервер остановлен, мир сохранён.").into(),
+                        Err(e) => crate::locale::formatted("Остановка: {e}", &[], &[("e", format!("{}", e))]).into(),
                     });
                 }
             });
@@ -884,7 +881,7 @@ pub fn register(
     ui.on_backup_normal_server(move |id| {
         if a.lock().unwrap().as_deref() == Some(id.as_str()) {
             if let Some(ui) = weak.upgrade() {
-                ui.set_status_text("Останови сервер перед резервным копированием мира.".into());
+                ui.set_status_text(crate::locale::tr("Останови сервер перед резервным копированием мира.").into());
             }
             return;
         }
@@ -898,8 +895,8 @@ pub fn register(
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(ui) = weak.upgrade() {
                     ui.set_normal_stage(match result {
-                        Ok(path) => format!("Копия сохранена: {}", path.path.display()).into(),
-                        Err(e) => format!("Резервная копия: {e}").into(),
+                        Ok(path) => crate::locale::formatted("Копия сохранена: {}", &[format!("{}", path.path.display())], &[]).into(),
+                        Err(e) => crate::locale::formatted("Резервная копия: {e}", &[], &[("e", format!("{}", e))]).into(),
                     });
                 }
             });
@@ -953,7 +950,7 @@ pub fn register(
                         let log = dir.join("logs/server-live.log");
                         ui.set_normal_console(
                             crate::read_log_preview(&log)
-                                .unwrap_or_else(|_| "Лог появится после запуска сервера.".into())
+                                .unwrap_or_else(|_| crate::locale::tr("Лог появится после запуска сервера.").into())
                                 .into(),
                         );
                     }

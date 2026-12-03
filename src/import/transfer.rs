@@ -25,10 +25,7 @@ pub fn import_instance(
     if !source.game_dir.is_dir() {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
-            format!(
-                "папка исходной сборки не найдена: {}",
-                source.game_dir.display()
-            ),
+            crate::locale::formatted("папка исходной сборки не найдена: {}", &[format!("{}", source.game_dir.display())], &[]),
         ));
     }
 
@@ -54,7 +51,7 @@ pub fn import_instance(
             fs::create_dir_all(&paths.instances)?;
             if fs::canonicalize(&paths.instances)?.starts_with(&canonical_source) {
                 return Err(io::Error::other(
-                    "Папка назначения находится внутри исходной папки. Выбери конкретную сборку.",
+                    crate::locale::tr("Папка назначения находится внутри исходной папки. Выбери конкретную сборку."),
                 ));
             }
             fs::create_dir(&destination_root)?;
@@ -79,7 +76,7 @@ pub fn import_instance(
     if !persisted {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "instance.json сохранён, но ImLauncher не смог прочитать импортированную сборку",
+            crate::locale::tr("instance.json сохранён, но ImLauncher не смог прочитать импортированную сборку"),
         ));
     }
 
@@ -94,7 +91,7 @@ fn unique_import_name(paths: &AppPaths, requested: &str) -> String {
         .collect();
     let base = requested.trim();
     let base = if base.is_empty() {
-        "Импортированная сборка"
+        crate::locale::tr("Импортированная сборка")
     } else {
         base
     };
@@ -102,12 +99,12 @@ fn unique_import_name(paths: &AppPaths, requested: &str) -> String {
         return base.to_string();
     }
     for index in 2..10_000 {
-        let candidate = format!("{base} (импорт {index})");
+        let candidate = crate::locale::formatted("{base} (импорт {index})", &[], &[("base", format!("{}", base)), ("index", format!("{}", index))]);
         if !used.contains(&candidate.to_lowercase()) {
             return candidate;
         }
     }
-    format!("{base} (импорт)")
+    crate::locale::formatted("{base} (импорт)", &[], &[("base", format!("{}", base))])
 }
 
 fn copy_instance_icon(

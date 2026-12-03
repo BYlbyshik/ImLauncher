@@ -19,14 +19,14 @@ fn kind(line: &str) -> Option<&'static str> {
         return None;
     }
     if lower.contains("caused by:") || lower.contains("exception in thread") {
-        Some("Исключение")
+        Some(crate::locale::tr("Исключение"))
     } else if lower.contains("exception_access_violation") || lower.contains("problematic frame:") {
-        Some("Нативный сбой")
+        Some(crate::locale::tr("Нативный сбой"))
     } else if lower.contains("failure message:")
         || lower.contains("missing mandatory dependencies")
         || lower.contains("incompatible mods found")
     {
-        Some("Загрузчик")
+        Some(crate::locale::tr("Загрузчик"))
     } else if lower.contains("outofmemoryerror") || lower.contains("unrecognized vm option") {
         Some("Java")
     } else {
@@ -54,9 +54,9 @@ pub fn collect(files: &[PathBuf]) -> Vec<Evidence> {
                     line: if is_tail { 0 } else { index + 1 },
                     excerpt: super::compact(line, 700),
                     confidence: if super::is_crash_file(path) {
-                        "Подтверждено журналом"
+                        crate::locale::tr("Подтверждено журналом")
                     } else {
-                        "Нужна проверка причины"
+                        crate::locale::tr("Нужна проверка причины")
                     }
                     .into(),
                     kind: kind.into(),
@@ -161,17 +161,17 @@ pub fn preflight(instance: &crate::core::models::Instance) -> Vec<Preflight> {
         let name = entry.file_name().to_string_lossy().to_string();
         let Ok(file) = fs::File::open(&path) else {
             out.push(Preflight {
-                severity: "Ошибка".into(),
+                severity: crate::locale::tr("Ошибка").into(),
                 file: name,
-                detail: "Файл недоступен для чтения".into(),
+                detail: crate::locale::tr("Файл недоступен для чтения").into(),
             });
             continue;
         };
         let Ok(mut zip) = zip::ZipArchive::new(file) else {
             out.push(Preflight {
-                severity: "Ошибка".into(),
+                severity: crate::locale::tr("Ошибка").into(),
                 file: name,
-                detail: "Повреждённый или неподдерживаемый JAR".into(),
+                detail: crate::locale::tr("Повреждённый или неподдерживаемый JAR").into(),
             });
             continue;
         };
@@ -187,9 +187,9 @@ pub fn preflight(instance: &crate::core::models::Instance) -> Vec<Preflight> {
             if let Some(id) = meta["id"].as_str() {
                 if let Some(other) = ids.insert(id.to_owned(), name.clone()) {
                     out.push(Preflight {
-                        severity: "Ошибка".into(),
+                        severity: crate::locale::tr("Ошибка").into(),
                         file: name.clone(),
-                        detail: format!("Дублируется mod ID {id}: {other}"),
+                        detail: crate::locale::formatted("Дублируется mod ID {id}: {other}", &[], &[("id", format!("{}", id)), ("other", format!("{}", other))]),
                     });
                 }
             }
@@ -204,7 +204,7 @@ pub fn preflight(instance: &crate::core::models::Instance) -> Vec<Preflight> {
                 instance.loader,
                 crate::core::models::LoaderKind::Fabric | crate::core::models::LoaderKind::Quilt
             ) {
-                out.push(Preflight{severity:"Проверить".into(),file:name.clone(),detail:"Есть Fabric metadata. Проверь, поддерживает ли мод этот загрузчик; возможен мост совместимости.".into()});
+                out.push(Preflight{severity:crate::locale::tr("Проверить").into(),file:name.clone(),detail:crate::locale::tr("Есть Fabric metadata. Проверь, поддерживает ли мод этот загрузчик; возможен мост совместимости.").into()});
             }
         } else {
             for metadata in ["META-INF/neoforge.mods.toml", "META-INF/mods.toml"] {
@@ -221,9 +221,9 @@ pub fn preflight(instance: &crate::core::models::Instance) -> Vec<Preflight> {
                                     if let Some(other) = ids.insert(id.to_owned(), name.clone()) {
                                         if other != name {
                                             out.push(Preflight {
-                                                severity: "Ошибка".into(),
+                                                severity: crate::locale::tr("Ошибка").into(),
                                                 file: name.clone(),
-                                                detail: format!("Дублируется mod ID {id}: {other}"),
+                                                detail: crate::locale::formatted("Дублируется mod ID {id}: {other}", &[], &[("id", format!("{}", id)), ("other", format!("{}", other))]),
                                             });
                                         }
                                     }
@@ -240,7 +240,7 @@ pub fn preflight(instance: &crate::core::models::Instance) -> Vec<Preflight> {
     // never sufficient reason to disable a file or block launch.
     for (file, id) in dependencies {
         if !ids.contains_key(&id) {
-            out.push(Preflight{severity:"Проверить".into(),file,detail:format!("Зависимость {id} не найдена среди основных JAR. Она может быть встроена внутрь другого мода.")});
+            out.push(Preflight{severity:crate::locale::tr("Проверить").into(),file,detail:crate::locale::formatted("Зависимость {id} не найдена среди основных JAR. Она может быть встроена внутрь другого мода.", &[], &[("id", format!("{}", id))])});
         }
     }
     out.truncate(100);

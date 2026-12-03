@@ -21,7 +21,7 @@ impl Html {
             "h1"|"h2"|"h3"|"h4"|"h5"|"h6"=>{out.push_str("\n\n");if !close{out.push_str(&"#".repeat(t[1..].parse().unwrap_or(2)));out.push(' ');}},
             "strong"|"b"|"summary"=>out.push_str("**"),"em"|"i"=>out.push('*'),"del"|"s"=>out.push_str("~~"),
             "a"=>if close{if let Some(Some(url))=self.links.pop(){out.push_str("](<");out.push_str(&url);out.push_str(">)");}}else{let link=self.attrs.get("href").and_then(|s|safe_url(s)).map(|u|u.to_string());if link.is_some(){out.push('[');}self.links.push(link);},
-            "img" if !close=>{let alt=self.attrs.get("alt").cloned().unwrap_or_else(||"Иллюстрация".into());if let Some(url)=self.attrs.get("src").and_then(|s|safe_url(s)){out.push_str(&format!("\n\n![{}](<{}>)\n\n",escape(&entities(&alt)),url));}else{out.push_str(&escape(&entities(&alt)));}},
+            "img" if !close=>{let alt=self.attrs.get("alt").cloned().unwrap_or_else(||crate::locale::tr("Иллюстрация").into());if let Some(url)=self.attrs.get("src").and_then(|s|safe_url(s)){out.push_str(&format!("\n\n![{}](<{}>)\n\n",escape(&entities(&alt)),url));}else{out.push_str(&escape(&entities(&alt)));}},
             "ul"|"ol"=>{out.push('\n');if close{self.lists.pop();}else{self.lists.push((t=="ol").then(||self.attrs.get("start").and_then(|s|s.parse().ok()).unwrap_or(1)));}},
             "li"=>{out.push('\n');if !close{out.push_str(&"  ".repeat(self.lists.len().saturating_sub(1).min(8)));if let Some(Some(n))=self.lists.last_mut(){out.push_str(&format!("{}. ",n));*n+=1;}else{out.push_str("- ");}}},
             "pre"=>{self.pre=!close;out.push_str(if close{"\n```\n\n"}else{"\n\n```\n"});},
@@ -87,7 +87,7 @@ pub fn parse(raw:&str)->Vec<Block>{
             Event::End(TagEnd::Item)=>flush(&mut current,&mut blocks),
             Event::Start(Tag::BlockQuote(_))=>{quote+=1;current.kind=5;},Event::End(TagEnd::BlockQuote(_))=>{flush(&mut current,&mut blocks);quote-=1;},
             Event::Start(Tag::Image{dest_url,..})=>{flush(&mut current,&mut blocks);image=Some(Block{kind:3,url:safe_url(&dest_url).map(|u|u.to_string()).unwrap_or_default(),..Default::default()});},
-            Event::End(TagEnd::Image)=>{if let Some(mut b)=image.take(){if b.alt.is_empty(){b.alt="Иллюстрация".into();}blocks.push(b);}},
+            Event::End(TagEnd::Image)=>{if let Some(mut b)=image.take(){if b.alt.is_empty(){b.alt=crate::locale::tr("Иллюстрация").into();}blocks.push(b);}},
             Event::Text(text)=>{if let Some(b)=image.as_mut(){b.alt.push_str(&text);}else{current.plain.push_str(&text);current.markdown.push_str(&if current.kind==2{text.to_string()}else{escape(&text)});}},
             Event::Code(text)=>{current.plain.push_str(&text);current.markdown.push_str(&format!("`{}`",text.replace('`',"'")));},
             Event::Start(Tag::Strong)=>current.markdown.push_str("**"),Event::End(TagEnd::Strong)=>current.markdown.push_str("**"),
@@ -101,5 +101,5 @@ pub fn parse(raw:&str)->Vec<Block>{
             _=>{}
         }
     }
-    flush(&mut current,&mut blocks);if blocks.is_empty(){blocks.push(Block{plain:"Автор пока не добавил описание.".into(),markdown:"Автор пока не добавил описание.".into(),..Default::default()});}blocks
+    flush(&mut current,&mut blocks);if blocks.is_empty(){blocks.push(Block{plain:crate::locale::tr("Автор пока не добавил описание.").into(),markdown:crate::locale::tr("Автор пока не добавил описание.").into(),..Default::default()});}blocks
 }

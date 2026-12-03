@@ -135,7 +135,7 @@ pub fn build_shared_world(
 
     // First enumerate the world so every percentage shown during hashing is based
     // on a real, known file count rather than a guessed scan length.
-    progress("Проверяем структуру мира".into(), 2);
+    progress(crate::locale::tr("Проверяем структуру мира").into(), 2);
     for entry in WalkDir::new(world_root).follow_links(false) {
         let entry = entry.map_err(io::Error::other)?;
         if !entry.file_type().is_file() || entry.file_type().is_symlink() {
@@ -160,12 +160,12 @@ pub fn build_shared_world(
     let file_count = candidates.len();
     let mut files = Vec::with_capacity(file_count);
     if file_count == 0 {
-        progress("Пустой мир проверен".into(), 90);
+        progress(crate::locale::tr("Пустой мир проверен").into(), 90);
     } else {
         for (index, (path, relative_path, size)) in candidates.into_iter().enumerate() {
             let completed = index + 1;
             let percent = 5 + ((completed * 85) / file_count) as i32;
-            progress(format!("Хешируем мир · {completed}/{file_count} файлов"), percent.min(90));
+            progress(crate::locale::formatted("Хешируем мир · {completed}/{file_count} файлов", &[], &[("completed", format!("{}", completed)), ("file_count", format!("{}", file_count))]), percent.min(90));
             files.push(WorldFile {
                 relative_path,
                 size,
@@ -174,7 +174,7 @@ pub fn build_shared_world(
         }
     }
     files.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
-    progress(format!("Мир готов к предложению · {} файлов", files.len()), 90);
+    progress(crate::locale::formatted("Мир готов к предложению · {} файлов", &[format!("{}", files.len())], &[]), 90);
     Ok(SharedWorld {
         root: world_root.to_path_buf(),
         manifest: WorldManifest {
@@ -213,7 +213,7 @@ pub fn accept_offer(
     offer: &IncomingWorldOffer,
     mut progress: impl FnMut(String, i32),
 ) -> io::Result<PathBuf> {
-    progress("Получаем список файлов мира".into(), 4);
+    progress(crate::locale::tr("Получаем список файлов мира").into(), 4);
     let manifest = fetch_manifest(offer.sender_ip, offer.sender_port, &offer.offer_id)?;
     if manifest.offer_id != offer.offer_id {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "world offer id changed"));
@@ -249,7 +249,7 @@ pub fn accept_offer(
 
     let folder = unique_world_destination(&saves, &manifest.world_name);
     fs::rename(&temp, &folder)?;
-    progress("Мир получен и проверен".into(), 100);
+    progress(crate::locale::tr("Мир получен и проверен").into(), 100);
     Ok(folder)
 }
 

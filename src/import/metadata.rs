@@ -515,7 +515,7 @@ pub fn ensure_launchable(instance: &mut Instance) -> io::Result<()> {
     if !is_game_version(&instance.minecraft_version) || instance.loader == LoaderKind::Unknown {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "Не удалось однозначно определить Minecraft/загрузчик. Открой «Параметры» импорта или «Определить версию повторно»; название сборки не является версией игры.",
+            crate::locale::tr("Не удалось однозначно определить Minecraft/загрузчик. Открой «Параметры» импорта или «Определить версию повторно»; название сборки не является версией игры."),
         ));
     }
     Ok(())
@@ -572,7 +572,7 @@ mod tests {
 
 pub fn resolve_instance(paths:&crate::core::paths::AppPaths,id:&str)->Result<Instance,String> {
     let observed=crate::core::config::load_instances(paths).map_err(|e|e.to_string())?.into_iter()
-        .find(|i|i.id.to_string()==id).ok_or("Сборка не найдена или уже удалена")?;
+        .find(|i|i.id.to_string()==id).ok_or(crate::locale::tr("Сборка не найдена или уже удалена"))?;
     let mut repaired=observed.clone();
     if refine(&mut repaired,false) {
         crate::core::config::merge_instance_identity(paths,&observed,&repaired).map_err(|e|e.to_string())

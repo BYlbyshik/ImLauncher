@@ -69,8 +69,11 @@ pub fn run(output: &Path) -> Result<()> {
         "Fresh installation missed language selection",
     )?;
     capture(&ui, "01-language-ru")?;
-    click(&window, 545.0, 357.0);
-    checked(ui.get_setup_english(), "English language choice failed")?;
+    click(&window, 700.0, 290.0);
+    checked(
+        ui.get_setup_language() == "en",
+        "English language choice failed",
+    )?;
     click(&window, 765.0, 566.0);
     checked(
         ui.get_setup_step() == 1,
@@ -130,37 +133,83 @@ pub fn run(output: &Path) -> Result<()> {
     ui.hide()?;
     drop(ui);
 
-    let reopened = open(&paths)?;
+    let mut previous_language = "en";
+    let expected_game = serde_json::to_value(saved.game)?;
+    for (index, ((code, _), ready)) in crate::onboarding::LANGUAGES
+        .iter()
+        .zip([
+            "Готов к игре.",
+            "Ready to play.",
+            "Можна пачынаць гульню.",
+            "Можна починати гру.",
+            "Bereit zum Spielen.",
+            "Prêt à jouer.",
+            "Pronto per giocare.",
+        ])
+        .enumerate()
+    {
+        let reopened = open(&paths)?;
+        checked(
+            !reopened.get_setup_open()
+                && reopened.get_setup_language().as_str() == previous_language,
+            "Completed setup opened again or lost the saved language",
+        )?;
+        reopened.invoke_open_setup();
+        checked(
+            reopened.get_setup_open()
+                && reopened.get_setup_step() == 0
+                && reopened.get_setup_preset() == 0
+                && reopened.get_setup_name() == "Setup_Player",
+            "Reopened wizard lost the saved account or selected a reset",
+        )?;
+        // Lay out the new window before delivering native pointer events.
+        capture(
+            &reopened,
+            &format!("language-from-{previous_language}-to-{code}"),
+        )?;
+        let x = if index % 2 == 0 { 395.0 } else { 700.0 };
+        let y = 289.0 + (index / 2) as f32 * 55.0;
+        click(&window, x, y);
+        checked(
+            reopened.get_setup_language().as_str() == *code
+                && reopened.get_setup_ready_message().as_str() == ready,
+            "Language choice did not activate its bundled translations",
+        )?;
+        click(&window, 765.0, 566.0);
+        capture(&reopened, &format!("account-{code}"))?;
+        click(&window, 765.0, 566.0);
+        capture(&reopened, &format!("performance-{code}"))?;
+        click(&window, 765.0, 566.0);
+        let updated = AppConfig::load_or_create(&paths)?;
+        checked(
+            !reopened.get_setup_open()
+                && updated.language == *code
+                && serde_json::to_value(updated.game)? == expected_game,
+            "Changing language did not persist or altered other settings",
+        )?;
+        checked(
+            reopened.get_status_text().as_str() == ready,
+            "Completion message used the wrong language",
+        )?;
+        capture(&reopened, &format!("library-{code}"))?;
+        reopened.set_page(6);
+        capture(&reopened, &format!("settings-{code}"))?;
+        reopened.set_page(10);
+        capture(&reopened, &format!("profile-{code}"))?;
+        reopened.set_page(0);
+
+        reopened.hide()?;
+        previous_language = code;
+    }
+    let final_launch = open(&paths)?;
     checked(
-        !reopened.get_setup_open() && reopened.get_setup_english(),
-        "Completed setup opened again or lost the language",
+        !final_launch.get_setup_open()
+            && final_launch.get_setup_language().as_str() == previous_language,
+        "Last language selection did not survive restart",
     )?;
-    reopened.invoke_open_setup();
-    checked(
-        reopened.get_setup_open()
-            && reopened.get_setup_step() == 0
-            && reopened.get_setup_preset() == 0
-            && reopened.get_setup_name() == "Setup_Player",
-        "Reopened wizard lost the saved account or selected a reset",
-    )?;
-    capture(&reopened, "05-language-en")?;
-    click(&window, 545.0, 297.0);
-    click(&window, 765.0, 566.0);
-    capture(&reopened, "06-account-ru")?;
-    click(&window, 765.0, 566.0);
-    capture(&reopened, "07-performance-ru")?;
-    click(&window, 765.0, 566.0);
-    let updated = AppConfig::load_or_create(&paths)?;
-    checked(
-        !reopened.get_setup_open()
-            && updated.language == "ru"
-            && serde_json::to_value(updated.game)? == serde_json::to_value(saved.game)?,
-        "Changing language altered the saved performance settings",
-    )?;
-    capture(&reopened, "08-library-ru")?;
     fs::write(
         output.join("verified.txt"),
-        "First run, both languages, nickname validation, back, performance, persistence and reopen passed.\n",
+        "Seven languages, first run, nickname validation, back, presets, persistence and reopen passed.\n",
     )?;
     Ok(())
 }

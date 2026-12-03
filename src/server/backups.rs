@@ -20,10 +20,10 @@ pub fn create_backup(server_dir: &Path) -> io::Result<BackupInfo> {
         let values = super::builder::properties(&props);
         let world = values.get("level-name").map(String::as_str).unwrap_or("world");
         if world.is_empty() || Path::new(world).components().any(|part| !matches!(part, std::path::Component::Normal(_))) {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "Небезопасное имя мира в level-name"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, crate::locale::tr("Небезопасное имя мира в level-name")));
         }
         if values.contains_key("level-name") && !server_dir.join(world).is_dir() {
-            return Err(io::Error::new(io::ErrorKind::NotFound, format!("Мир {world} не найден: backup не создан")));
+            return Err(io::Error::new(io::ErrorKind::NotFound, crate::locale::formatted("Мир {world} не найден: backup не создан", &[], &[("world", format!("{}", world))])));
         }
         let mut size_bytes = 0;
         for name in [world.to_string(), format!("{world}_nether"), format!("{world}_the_end"), "config".into(), "defaultconfigs".into(), "kubejs".into()] {

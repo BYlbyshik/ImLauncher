@@ -41,21 +41,21 @@ pub fn sources(url:&str,checksum:bool)->Vec<String> {
     ordered_sources(sources)
 }
 pub fn verify(path:&Path,version:&str)->Result<(),String> {
-    let mut archive=zip::ZipArchive::new(File::open(path).map_err(|e|e.to_string())?).map_err(|e|format!("Установщик NeoForge повреждён: {e}"))?;
+    let mut archive=zip::ZipArchive::new(File::open(path).map_err(|e|e.to_string())?).map_err(|e|crate::locale::formatted("Установщик NeoForge повреждён: {e}", &[], &[("e", format!("{}", e))]))?;
     let expected=format!("neoforge-{version}");
     for (name,field) in [("install_profile.json","version"),("version.json","id")] {
-        let entry=archive.by_name(name).map_err(|_|format!("В установщике отсутствует {name}"))?;
-        if entry.size()>8*1024*1024{return Err("Слишком большой профиль установщика".into());}
+        let entry=archive.by_name(name).map_err(|_|crate::locale::formatted("В установщике отсутствует {name}", &[], &[("name", format!("{}", name))]))?;
+        if entry.size()>8*1024*1024{return Err(crate::locale::tr("Слишком большой профиль установщика").into());}
         let profile:serde_json::Value=serde_json::from_reader(entry.take(8*1024*1024+1)).map_err(|e|e.to_string())?;
-        if profile.get(field).and_then(|v|v.as_str())!=Some(expected.as_str()){return Err("Зеркало вернуло установщик другой версии NeoForge".into());}
+        if profile.get(field).and_then(|v|v.as_str())!=Some(expected.as_str()){return Err(crate::locale::tr("Зеркало вернуло установщик другой версии NeoForge").into());}
     }
     let mut remaining=256*1024*1024u64;
     for index in 0..archive.len(){
         let entry=archive.by_index(index).map_err(|e|e.to_string())?;
         if entry.is_dir(){continue;}
-        if entry.size()>remaining{return Err("Превышен размер распакованного установщика".into());}
-        let bytes=std::io::copy(&mut entry.take(remaining+1),&mut std::io::sink()).map_err(|e|format!("Контрольная сумма записи JAR не совпала: {e}"))?;
-        remaining=remaining.checked_sub(bytes).ok_or("Превышен размер установщика")?;
+        if entry.size()>remaining{return Err(crate::locale::tr("Превышен размер распакованного установщика").into());}
+        let bytes=std::io::copy(&mut entry.take(remaining+1),&mut std::io::sink()).map_err(|e|crate::locale::formatted("Контрольная сумма записи JAR не совпала: {e}", &[], &[("e", format!("{}", e))]))?;
+        remaining=remaining.checked_sub(bytes).ok_or(crate::locale::tr("Превышен размер установщика"))?;
     }
     Ok(())
 }

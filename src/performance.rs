@@ -39,7 +39,7 @@ pub fn parse_jvm_args(text: &str) -> Result<Vec<String>, String> {
     let mut quote = None;
     for ch in text.chars() {
         if ch == '\0' || ch == '\n' || ch == '\r' {
-            return Err("Параметры JVM должны быть одной строкой".into());
+            return Err(crate::locale::tr("Параметры JVM должны быть одной строкой").into());
         }
         if ch == '"' || ch == '\'' {
             if quote == Some(ch) {
@@ -58,7 +58,7 @@ pub fn parse_jvm_args(text: &str) -> Result<Vec<String>, String> {
         }
     }
     if quote.is_some() {
-        return Err("Закрой кавычки в параметрах JVM".into());
+        return Err(crate::locale::tr("Закрой кавычки в параметрах JVM").into());
     }
     if !token.is_empty() {
         result.push(token);
@@ -79,7 +79,7 @@ pub fn parse_jvm_args(text: &str) -> Result<Vec<String>, String> {
             || arg.starts_with("--class-path=")
             || arg.starts_with("--module-path=")
         {
-            return Err("В этой строке указываются только параметры JVM (-X, -XX, -D). Classpath и запуск Minecraft формирует лаунчер.".into());
+            return Err(crate::locale::tr("В этой строке указываются только параметры JVM (-X, -XX, -D). Classpath и запуск Minecraft формирует лаунчер.").into());
         }
     }
     Ok(result)

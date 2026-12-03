@@ -13,9 +13,9 @@ pub fn inspect_mod_jar(path: &Path) -> io::Result<InstalledMod> {
     let jar_version=manifest_version(&mut zip);
     if let Ok(mut metadata) = zip.by_name("fabric.mod.json") {
         let mut text = String::new();
-        if metadata.size()>2*1024*1024 {return Err(io::Error::other("Слишком большие метаданные мода"));}
+        if metadata.size()>2*1024*1024 {return Err(io::Error::other(crate::locale::tr("Слишком большие метаданные мода")));}
         metadata.take(2*1024*1024+1).read_to_string(&mut text)?;
-        if text.len()>2*1024*1024 {return Err(io::Error::other("Слишком большие метаданные мода"));}
+        if text.len()>2*1024*1024 {return Err(io::Error::other(crate::locale::tr("Слишком большие метаданные мода")));}
         if let Ok(json) = serde_json::from_str::<JsonValue>(&text) {
             let id = json.get("id").and_then(JsonValue::as_str).map(ToOwned::to_owned);
             let name = json.get("name").and_then(JsonValue::as_str).map(ToOwned::to_owned)
@@ -34,9 +34,9 @@ pub fn inspect_mod_jar(path: &Path) -> io::Result<InstalledMod> {
     for metadata_name in ["META-INF/neoforge.mods.toml", "META-INF/mods.toml"] {
         if let Ok(mut metadata) = zip.by_name(metadata_name) {
             let mut text = String::new();
-            if metadata.size()>2*1024*1024 {return Err(io::Error::other("Слишком большие метаданные мода"));}
+            if metadata.size()>2*1024*1024 {return Err(io::Error::other(crate::locale::tr("Слишком большие метаданные мода")));}
         metadata.take(2*1024*1024+1).read_to_string(&mut text)?;
-        if text.len()>2*1024*1024 {return Err(io::Error::other("Слишком большие метаданные мода"));}
+        if text.len()>2*1024*1024 {return Err(io::Error::other(crate::locale::tr("Слишком большие метаданные мода")));}
             if let Ok(value) = toml::from_str::<toml::Value>(&text) {
                 if let Some(first) = value.get("mods").and_then(toml::Value::as_array).and_then(|a| a.first()) {
                     let id = first.get("modId").and_then(toml::Value::as_str).map(ToOwned::to_owned);

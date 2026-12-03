@@ -48,7 +48,7 @@ pub fn set_cover(paths: &AppPaths, id: &str, source: &Path) -> Result<(), String
         .map_err(|e| e.to_string())?
         .into_iter()
         .find(|i| i.id.to_string() == id)
-        .ok_or("Сборка не найдена")?;
+        .ok_or(crate::locale::tr("Сборка не найдена"))?;
     let image = bounded_image(source)?;
     // Preserve the entire picture and its proportions, including portrait art.
     let cover = image.thumbnail(image.width().min(1600), image.height().min(1200));
@@ -233,7 +233,7 @@ pub fn refresh(weak: slint::Weak<MainWindow>, paths: AppPaths) {
                     }
                 })
                 .collect::<Vec<_>>();
-                ui.set_gallery_summary(format!("{} из {total} кадров", cards.len()).into());
+                ui.set_gallery_summary(crate::locale::formatted("{} из {total} кадров", &[format!("{}", cards.len())], &[("total", format!("{}", total))]).into());
                 ui.set_gallery_has_more(done && cards.len() < total);
                 ui.set_screenshots(ModelRc::from(Rc::new(VecModel::from(cards))));
                 ui.set_screenshots_loading(!done);
@@ -275,9 +275,9 @@ pub fn register(ui: &MainWindow, paths: AppPaths) {
                         ui.set_active_instance_cover(load_cover(&p,id.as_str()));
                     }
                     ui.set_gallery_cover_mode(false);
-                    ui.set_status_text("Обложка сборки обновлена.".into());
+                    ui.set_status_text(crate::locale::tr("Обложка сборки обновлена.").into());
                 }
-                Err(e) => ui.set_status_text(format!("Обложка: {e}").into()),
+                Err(e) => ui.set_status_text(crate::locale::formatted("Обложка: {e}", &[], &[("e", format!("{}", e))]).into()),
             }
         }
     });
@@ -285,8 +285,8 @@ pub fn register(ui: &MainWindow, paths: AppPaths) {
     let p = paths.clone();
     ui.on_choose_instance_cover(move |id| {
         let Some(path) = rfd::FileDialog::new()
-            .set_title("Обложка сборки")
-            .add_filter("Изображения", &["png", "jpg", "jpeg", "webp"])
+            .set_title(crate::locale::tr("Обложка сборки"))
+            .add_filter(crate::locale::tr("Изображения"), &["png", "jpg", "jpeg", "webp"])
             .pick_file()
         else {
             return;
@@ -321,7 +321,7 @@ pub fn register(ui: &MainWindow, paths: AppPaths) {
                                 )));
                                 let _ = fs::remove_file(preview);
                             }
-                            Err(e) => ui.set_status_text(format!("Скриншот: {e}").into()),
+                            Err(e) => ui.set_status_text(crate::locale::formatted("Скриншот: {e}", &[], &[("e", format!("{}", e))]).into()),
                         }
                     }
                 }

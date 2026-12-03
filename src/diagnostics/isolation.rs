@@ -194,15 +194,15 @@ impl Trial {
         let trial: Self =
             serde_json::from_slice(&fs::read(location(paths, i))?).map_err(io::Error::other)?;
         if trial.instance != i.id {
-            return Err(io::Error::other("Журнал другой сборки"));
+            return Err(io::Error::other(crate::locale::tr("Журнал другой сборки")));
         }
         for n in &trial.nodes {
             if n.file.contains(['/', '\\', ':']) || !n.file.ends_with(".jar") {
-                return Err(io::Error::other("Повреждён журнал проверки"));
+                return Err(io::Error::other(crate::locale::tr("Повреждён журнал проверки")));
             }
         }
         let known=trial.nodes.iter().map(|n|n.file.as_str()).collect::<BTreeSet<_>>();
-        if trial.groups.iter().flatten().chain(trial.testing.iter()).any(|n|!known.contains(n.as_str())){return Err(io::Error::other("Журнал содержит файл вне исходного набора"));}
+        if trial.groups.iter().flatten().chain(trial.testing.iter()).any(|n|!known.contains(n.as_str())){return Err(io::Error::other(crate::locale::tr("Журнал содержит файл вне исходного набора")));}
         Ok(trial)
     }
     fn validate(&self, i: &Instance) -> io::Result<()> {
@@ -211,10 +211,7 @@ impl Trial {
             let b = i.game_dir.join("mods").join(format!("{}.disabled", n.file));
             let path = if a.is_file() { a } else { b };
             if hash(&path)? != n.hash {
-                return Err(io::Error::other(format!(
-                    "{} изменён. Восстанови исходный файл перед продолжением.",
-                    n.file
-                )));
+                return Err(io::Error::other(crate::locale::formatted("{} изменён. Восстанови исходный файл перед продолжением.", &[format!("{}", n.file)], &[])));
             }
         }
         Ok(())
@@ -238,7 +235,7 @@ impl Trial {
     }
     fn text(&self) -> String {
         if self.groups.is_empty() {
-            return "Подходящих независимых групп не осталось. Причина может быть в Java, общих библиотеках или взаимодействии нескольких модов. Это не доказательство виновности последнего файла.".into();
+            return crate::locale::tr("Подходящих независимых групп не осталось. Причина может быть в Java, общих библиотеках или взаимодействии нескольких модов. Это не доказательство виновности последнего файла.").into();
         }
         let names = self
             .groups
@@ -247,17 +244,11 @@ impl Trial {
             .cloned()
             .collect::<Vec<_>>()
             .join("\n");
-        format!(
-            "Шаг {} · групп-кандидатов: {}\n\n{}\n\n{}",
-            self.round,
-            self.groups.len(),
-            if self.testing.is_empty() {
+        crate::locale::formatted("Шаг {} · групп-кандидатов: {}\n\n{}\n\n{}", &[format!("{}", self.round), format!("{}", self.groups.len()), format!("{}", if self.testing.is_empty() {
                 "Подготовь проверку, затем запусти сборку и проверь, повторился ли ИСХОДНЫЙ сбой."
             } else {
                 "Часть модов временно отключена. Запусти сборку и вернись сюда с результатом. До ответа новые изменения не применяются."
-            },
-            names
-        )
+            }), format!("{}", names)], &[])
     }
 }
 pub fn action(paths: &AppPaths, i: &Instance, command: &str) -> io::Result<String> {
@@ -294,7 +285,7 @@ pub fn action(paths: &AppPaths, i: &Instance, command: &str) -> io::Result<Strin
             }
             if !trial.testing.is_empty() {
                 return Err(io::Error::other(
-                    "Сначала сообщи результат предыдущей проверки",
+                    crate::locale::tr("Сначала сообщи результат предыдущей проверки"),
                 ));
             }
             trial.validate(i)?;
@@ -312,7 +303,7 @@ pub fn action(paths: &AppPaths, i: &Instance, command: &str) -> io::Result<Strin
         }
         "same" | "fixed" => {
             if trial.testing.is_empty() {
-                return Err(io::Error::other("Сначала подготовь проверку"));
+                return Err(io::Error::other(crate::locale::tr("Сначала подготовь проверку")));
             }
             let tested = trial.testing.iter().cloned().collect::<BTreeSet<_>>();
             trial.restore(paths, i)?;
@@ -332,19 +323,16 @@ pub fn action(paths: &AppPaths, i: &Instance, command: &str) -> io::Result<Strin
                 trial.save(paths, i)?;
             }
         }
-        _ => return Err(io::Error::other("Неизвестное действие")),
+        _ => return Err(io::Error::other(crate::locale::tr("Неизвестное действие"))),
     }
     Ok(if trial.finished && !trial.groups.is_empty() {
-        format!(
-            "Исходные файлы восстановлены. Группа для дальнейшей проверки:\n\n{}\n\nЭто кандидат, а не доказанный виновник. Проверь версии и зависимости; возможен конфликт с другой группой.",
-            trial
+        crate::locale::formatted("Исходные файлы восстановлены. Группа для дальнейшей проверки:\n\n{}\n\nЭто кандидат, а не доказанный виновник. Проверь версии и зависимости; возможен конфликт с другой группой.", &[format!("{}", trial
                 .groups
                 .iter()
                 .flatten()
                 .cloned()
                 .collect::<Vec<_>>()
-                .join("\n")
-        )
+                .join("\n"))], &[])
     } else {
         trial.text()
     })
@@ -358,7 +346,7 @@ pub fn register(ui: &MainWindow, paths: AppPaths, running: Arc<AtomicBool>) {
         }
         let Some(guard) = crate::core::operation::MutationGuard::acquire(&running) else {
             ui.global::<Doctor>()
-                .set_body("Закрой Minecraft и дождись завершения операций.".into());
+                .set_body(crate::locale::tr("Закрой Minecraft и дождись завершения операций.").into());
             return;
         };
         let id = ui.get_diagnostic_instance_id().to_string();

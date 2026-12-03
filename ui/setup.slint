@@ -1,5 +1,10 @@
 import { VisualFX } from "visuals.slint";
 
+export struct SetupLanguage {
+    code: string,
+    name: string,
+}
+
 export struct SetupPalette {
     background: color,
     panel: color,
@@ -107,7 +112,9 @@ component Choice inherits Rectangle {
 
 export component SetupWizard inherits Rectangle {
     in property <SetupPalette> colors;
-    in-out property <bool> english;
+    in property <[SetupLanguage]> languages;
+    in property <string> language;
+    callback select-language(string);
     in-out property <int> step;
     in-out property <string> nickname;
     in-out property <int> preset;
@@ -126,7 +133,7 @@ export component SetupWizard inherits Rectangle {
         Text { x: 70px; y: 25px; height: 30px; text: "ImLauncher"; color: root.colors.text; font-size: 18px; font-weight: 600; vertical-alignment: center; }
         Text {
             x: parent.width - 226px; y: 25px; width: 194px; height: 30px;
-            text: root.english ? "Initial setup" : "Первичная настройка";
+            text: @tr("setup" => "Initial setup");
             color: root.colors.secondary; font-size: 13px; horizontal-alignment: right; vertical-alignment: center;
         }
         HorizontalLayout {
@@ -138,26 +145,32 @@ export component SetupWizard inherits Rectangle {
         }
         Text {
             x: 32px; y: 105px; width: parent.width - 64px; height: 43px;
-            text: root.step == 0 ? (root.english ? "Choose your language" : "Выбери язык") :
-                root.step == 1 ? (root.english ? "Your local account" : "Твой локальный аккаунт") :
-                (root.english ? "Game performance" : "Производительность игры");
+            text: root.step == 0 ? (@tr("setup" => "Choose your language")) :
+                root.step == 1 ? (@tr("setup" => "Your local account")) :
+                (@tr("setup" => "Game performance"));
             color: root.colors.text; font-size: 30px; font-weight: 600;
         }
         Text {
             x: 33px; y: 153px; width: parent.width - 66px; height: 42px; wrap: word-wrap;
-            text: root.step == 0 ? (root.english ? "Язык интерфейса · Interface language" : "Interface language · Язык интерфейса") :
-                root.step == 1 ? (root.english ? "Choose the nickname you will use in Minecraft and with launcher friends." : "Под этим ником тебя увидят в Minecraft и в друзьях лаунчера.") :
-                (root.english ? "Choose defaults for game memory and graphics. Existing worlds keep their settings." : "Выбери память и графику по умолчанию. Существующие сборки сохранят игровые настройки.");
+            text: root.step == 0 ? (@tr("setup" => "Select your interface language.")) :
+                root.step == 1 ? (@tr("setup" => "Choose the nickname you will use in Minecraft and with launcher friends.")) :
+                (@tr("setup" => "Choose default memory and graphics settings for your game."));
             color: root.colors.secondary; font-size: 14px;
         }
-        if root.step == 0: VerticalLayout {
-            x: 32px; y: 206px; width: parent.width - 64px; height: 110px; spacing: 10px;
-            Choice { colors: root.colors; title: "Русский"; selected: !root.english; choose => { root.english = false; } }
-            Choice { colors: root.colors; title: "English"; selected: root.english; choose => { root.english = true; } }
+        if root.step == 0: Rectangle {
+            x: 32px; y: 198px; width: parent.width - 64px; height: 222px;
+            for option[index] in root.languages: Choice {
+                width: (parent.width - 10px) / 2; height: 48px;
+                x: mod(index, 2) * (self.width + 10px);
+                y: floor(index / 2) * 55px;
+                colors: root.colors; title: option.name;
+                selected: root.language == option.code;
+                choose => { root.select-language(option.code); }
+            }
         }
         if root.step == 1: Rectangle {
             x: 32px; y: 201px; width: parent.width - 64px; height: 148px;
-            Text { text: root.english ? "Minecraft nickname" : "Ник в Minecraft"; color: root.colors.text; font-size: 15px; }
+            Text { text: @tr("setup" => "Minecraft nickname"); color: root.colors.text; font-size: 15px; }
             Rectangle {
                 y: 31px; width: parent.width; height: 44px;
                 background: root.colors.surface; border-radius: 12px;
@@ -173,13 +186,13 @@ export component SetupWizard inherits Rectangle {
                     }
                     ContextMenuArea {
                         Menu {
-                            MenuItem { title: root.english ? "Undo" : "Отменить"; activated => { name-field.undo(); } }
-                            MenuItem { title: root.english ? "Redo" : "Повторить"; activated => { name-field.redo(); } }
+                            MenuItem { title: @tr("setup" => "Undo"); activated => { name-field.undo(); } }
+                            MenuItem { title: @tr("setup" => "Redo"); activated => { name-field.redo(); } }
                             MenuSeparator {}
-                            MenuItem { title: root.english ? "Cut" : "Вырезать"; activated => { name-field.cut(); } }
-                            MenuItem { title: root.english ? "Copy" : "Копировать"; activated => { name-field.copy(); } }
-                            MenuItem { title: root.english ? "Paste" : "Вставить"; activated => { name-field.paste(); } }
-                            MenuItem { title: root.english ? "Select all" : "Выделить всё"; activated => { name-field.select-all(); } }
+                            MenuItem { title: @tr("setup" => "Cut"); activated => { name-field.cut(); } }
+                            MenuItem { title: @tr("setup" => "Copy"); activated => { name-field.copy(); } }
+                            MenuItem { title: @tr("setup" => "Paste"); activated => { name-field.paste(); } }
+                            MenuItem { title: @tr("setup" => "Select all"); activated => { name-field.select-all(); } }
                         }
                         name-field := TextInput {
                             property <length> scroll-x;
@@ -188,7 +201,7 @@ export component SetupWizard inherits Rectangle {
                             text <=> root.nickname;
                             single-line: true; vertical-alignment: center; font-size: 15px;
                             color: root.colors.text;
-                            accessible-label: root.english ? "Minecraft nickname" : "Ник в Minecraft";
+                            accessible-label: @tr("setup" => "Minecraft nickname");
                             accessible-placeholder-text: "Player";
                             init => { self.focus(); }
                             cursor-position-changed(cursor) => {
@@ -204,17 +217,17 @@ export component SetupWizard inherits Rectangle {
             }
             Text {
                 y: 85px; width: parent.width; wrap: word-wrap;
-                text: root.english ? "3–16 characters: A–Z, a–z, 0–9 or underscore." : "От 3 до 16 символов: латинские буквы, цифры или подчёркивание.";
+                text: @tr("setup" => "3–16 characters: A–Z, a–z, 0–9 or underscore.");
                 color: root.nickname == "" || root.valid-name ? root.colors.secondary : root.colors.danger; font-size: 13px;
             }
         }
         if root.step == 2: VerticalLayout {
             x: 32px; y: 198px; width: parent.width - 64px; height: 222px; spacing: 6px;
             for option[index] in [
-                { label: root.english ? "Keep current settings" : "Сохранить текущие настройки", info: root.english ? "Use your existing launcher configuration" : "Использовать параметры из настроек лаунчера" },
-                { label: root.english ? "Light" : "Экономный", info: root.english ? "Up to 3 GB · 8 chunks · 60 FPS" : "До 3 ГБ · 8 чанков · 60 FPS" },
-                { label: root.english ? "Balanced" : "Сбалансированный", info: root.english ? "Up to 4 GB · 12 chunks · 120 FPS" : "До 4 ГБ · 12 чанков · 120 FPS" },
-                { label: root.english ? "Quality" : "Качество", info: root.english ? "Up to 6 GB · 20 chunks · 144 FPS" : "До 6 ГБ · 20 чанков · 144 FPS" }
+                { label: @tr("setup" => "Keep current settings"), info: @tr("setup" => "Use your existing launcher configuration") },
+                { label: @tr("setup" => "Light"), info: @tr("setup" => "Up to 3 GB · 8 chunks · 60 FPS") },
+                { label: @tr("setup" => "Balanced"), info: @tr("setup" => "Up to 4 GB · 12 chunks · 120 FPS") },
+                { label: @tr("setup" => "Quality"), info: @tr("setup" => "Up to 6 GB · 20 chunks · 144 FPS") }
             ]: Choice {
                 colors: root.colors; title: option.label; detail: option.info;
                 selected: root.preset == index; choose => { root.preset = index; }
@@ -227,12 +240,12 @@ export component SetupWizard inherits Rectangle {
         if root.step > 0: SetupAction {
             colors: root.colors;
             x: 32px; y: parent.height - 66px; width: 104px; height: 40px;
-            text: root.english ? "Back" : "Назад";
+            text: @tr("setup" => "Back");
             clicked => { root.step -= 1; root.error-message = ""; }
         }
         SetupAction {
             colors: root.colors;            x: parent.width - 190px; y: parent.height - 66px; width: 158px; height: 40px;
-            text: root.step == 2 ? (root.english ? "Finish setup" : "Завершить") : (root.english ? "Continue" : "Далее");
+            text: root.step == 2 ? (@tr("setup" => "Finish setup")) : (@tr("setup" => "Continue"));
             primary: true; enabled: root.step != 1 || root.valid-name;
             clicked => { if root.step == 2 { root.finish(); } else { root.step += 1; root.error-message = ""; } }
         }

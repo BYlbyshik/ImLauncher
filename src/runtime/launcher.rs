@@ -73,9 +73,9 @@ pub fn prepare_launch(
     profile: &OfflineProfile,
     progress: &mut dyn FnMut(String),
 ) -> Result<LaunchPlan, String> {
-    let _download=crate::downloads::Scope::new("Подготовка Minecraft");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Подготовка Minecraft"));crate::downloads::check()?;
     if instance.minecraft_version.trim().is_empty() || instance.minecraft_version == "unknown" {
-        return Err("У сборки не определена версия Minecraft. Открой параметры сборки после корректного импорта.".into());
+        return Err(crate::locale::tr("У сборки не определена версия Minecraft. Открой параметры сборки после корректного импорта.").into());
     }
 
     let settings = crate::performance::effective(paths, instance);
@@ -85,7 +85,7 @@ pub fn prepare_launch(
         fs::create_dir_all(runtime_root.join(dir)).map_err(|e| e.to_string())?;
     }
 
-    progress(format!("Проверяем Minecraft {}…", instance.minecraft_version));
+    progress(crate::locale::formatted("Проверяем Minecraft {}…", &[format!("{}", instance.minecraft_version)], &[]));
     let client = crate::network::build_client(
         "ImLauncher/0.2.0-beta.2 ",
         Duration::from_secs(20),
@@ -104,19 +104,19 @@ pub fn prepare_launch(
     let loader_profile = match &instance.loader {
         LoaderKind::Vanilla => None,
         LoaderKind::Fabric => {
-            progress("Готовим Fabric Loader…".into());
+            progress(crate::locale::tr("Готовим Fabric Loader…").into());
             Some(ensure_fabric_profile(&client, &runtime_root, instance, progress)?)
         }
         LoaderKind::Quilt => {
-            progress("Готовим Quilt Loader…".into());
+            progress(crate::locale::tr("Готовим Quilt Loader…").into());
             Some(ensure_quilt_profile(&client, &runtime_root, instance, progress)?)
         }
         LoaderKind::Forge | LoaderKind::NeoForge => {
-            progress(format!("Готовим {}…", instance.loader.label()));
+            progress(crate::locale::formatted("Готовим {}…", &[format!("{}", instance.loader.label())], &[]));
             Some(ensure_installer_profile(&client, paths, &runtime_root, instance, &installer_java, progress)?)
         }
         LoaderKind::Unknown => {
-            return Err("Тип загрузчика этой сборки не определён. Выбери Vanilla/Fabric/Quilt/Forge/NeoForge после корректного импорта.".into());
+            return Err(crate::locale::tr("Тип загрузчика этой сборки не определён. Выбери Vanilla/Fabric/Quilt/Forge/NeoForge после корректного импорта.").into());
         }
     };
 
@@ -127,18 +127,18 @@ pub fn prepare_launch(
         .map(|v| v as u32)
         .or(base_required_java);
     let java = resolve_or_install_java(paths, instance, &settings, required_java, progress)?;
-    let java_major=crate::runtime::java::java_major(&java).ok_or("Не удалось определить версию Java для параметров GC")?;
-    progress("Проверяем параметры сборщика мусора…".into());
+    let java_major=crate::runtime::java::java_major(&java).ok_or(crate::locale::tr("Не удалось определить версию Java для параметров GC"))?;
+    progress(crate::locale::tr("Проверяем параметры сборщика мусора…").into());
     crate::gc::preflight(&java,&settings,java_major)?;
     let version_id = merged.get("id").and_then(Value::as_str)
         .unwrap_or(&instance.minecraft_version).to_string();
 
-    progress("Проверяем библиотеки и native-компоненты…".into());
+    progress(crate::locale::tr("Проверяем библиотеки и native-компоненты…").into());
     let natives = runtime_root.join("natives").join(sanitize_file_component(&version_id));
     fs::create_dir_all(&natives).map_err(|e| e.to_string())?;
     let classpath = ensure_libraries(&client, &runtime_root, &merged, &natives, progress)?;
 
-    progress("Проверяем игровые assets…".into());
+    progress(crate::locale::tr("Проверяем игровые assets…").into());
     ensure_assets(&client, &runtime_root, &merged, &instance.game_dir, progress)?;
     let logging_args = ensure_logging_config(&client, &runtime_root, &merged)?;
 
@@ -146,7 +146,7 @@ pub fn prepare_launch(
         .join(&instance.minecraft_version)
         .join(format!("{}.jar", instance.minecraft_version));
     if !client_jar.is_file() {
-        return Err("Клиентский JAR Minecraft не найден после подготовки runtime".into());
+        return Err(crate::locale::tr("Клиентский JAR Minecraft не найден после подготовки runtime").into());
     }
 
     let policy = LaunchPathPolicy::detect(instance, &merged);
@@ -174,7 +174,7 @@ pub fn prepare_launch(
     // Seed graphics before skin preparation can create options.txt for a managed pack.
     crate::performance::apply_options(&instance.game_dir, &settings)?;
 
-    progress("Формируем параметры запуска…".into());
+    progress(crate::locale::tr("Формируем параметры запуска…").into());
     let texture_session = match crate::cosmetics::start_local_texture_session(paths, profile) {
         Ok(session) => session,
         Err(err) => { diagnostics.push(format!("[Cosmetics][WARN] local texture session failed: {err}")); None }
@@ -209,7 +209,7 @@ pub fn prepare_launch(
         Err(err) => diagnostics.push(format!("[Cosmetics][WARN] runtime descriptor failed: {err}")),
     }
 
-    progress("Подготавливаем локальные и LAN-скины…".into());
+    progress(crate::locale::tr("Подготавливаем локальные и LAN-скины…").into());
     diagnostics.push(format!("[Skin] {}",crate::cosmetics::lan_runtime::support_label(instance)));
     match crate::cosmetics::prepare_loader_skin_adapter(paths, instance, profile) {
         Ok(Some(adapter)) => {
@@ -319,23 +319,23 @@ fn ensure_vanilla_profile(
         )?;
         let version = manifest.get("versions").and_then(Value::as_array)
             .and_then(|items| items.iter().find(|item| item.get("id").and_then(Value::as_str) == Some(minecraft)))
-            .ok_or_else(|| format!("Minecraft {minecraft} не найден в официальном manifest"))?;
+            .ok_or_else(|| crate::locale::formatted("Minecraft {minecraft} не найден в официальном manifest", &[], &[("minecraft", format!("{}", minecraft))]))?;
         let url = version.get("url").and_then(Value::as_str)
-            .ok_or_else(|| "В manifest отсутствует URL версии".to_string())?;
-        let profile = fetch_json_with_retries(client, &[url.to_string()], "профиль версии Minecraft")?;
+            .ok_or_else(|| crate::locale::tr("В manifest отсутствует URL версии").to_string())?;
+        let profile = fetch_json_with_retries(client, &[url.to_string()], crate::locale::tr("профиль версии Minecraft"))?;
         fs::write(&version_json, serde_json::to_vec_pretty(&profile).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
         profile
     };
 
     let client_info = profile.get("downloads").and_then(|v| v.get("client"))
-        .ok_or_else(|| "Version JSON не содержит client download".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Version JSON не содержит client download").to_string())?;
     let client_url = client_info.get("url").and_then(Value::as_str)
-        .ok_or_else(|| "Version JSON не содержит URL client.jar".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Version JSON не содержит URL client.jar").to_string())?;
     let sha1 = client_info.get("sha1").and_then(Value::as_str);
     let jar = version_dir.join(format!("{minecraft}.jar"));
     if needs_download(&jar, sha1)? {
-        progress("Скачиваем client.jar…".into());
+        progress(crate::locale::tr("Скачиваем client.jar…").into());
         download_file(client, client_url, &jar, sha1)?;
     }
 
@@ -405,8 +405,8 @@ fn ensure_quilt_profile(
 
 fn latest_loader_version(client: &Client, base: &str, minecraft: &str) -> Result<String, String> {
     let url = format!("{base}/{minecraft}");
-    let values = fetch_json_with_retries(client, &[url], "список версий loader")?;
-    let items = values.as_array().ok_or_else(|| "Loader API вернул неожиданный ответ".to_string())?;
+    let values = fetch_json_with_retries(client, &[url], crate::locale::tr("список версий loader"))?;
+    let items = values.as_array().ok_or_else(|| crate::locale::tr("Loader API вернул неожиданный ответ").to_string())?;
     for item in items {
         if let Some(version) = item.get("loader").and_then(|v| v.get("version")).and_then(Value::as_str)
             .or_else(|| item.get("version").and_then(Value::as_str))
@@ -414,7 +414,7 @@ fn latest_loader_version(client: &Client, base: &str, minecraft: &str) -> Result
             return Ok(version.to_string());
         }
     }
-    Err(format!("Для Minecraft {minecraft} не найден подходящий loader"))
+    Err(crate::locale::formatted("Для Minecraft {minecraft} не найден подходящий loader", &[], &[("minecraft", format!("{}", minecraft))]))
 }
 
 fn fetch_json_with_retries(_client:&Client,urls:&[String],label:&str)->Result<Value,String>{
@@ -423,7 +423,7 @@ fn fetch_json_with_retries(_client:&Client,urls:&[String],label:&str)->Result<Va
         crate::downloads::check()?;
         match crate::network::stream::json::<Value>(url,"ImLauncher",&[],None){Ok(value)=>return Ok(value),Err(e)=>{if crate::downloads::is_cancelled_error(&e){return Err(e)}errors.push(format!("{url}, {attempt}/4: {e}"));}}
         if attempt<4{thread::sleep(Duration::from_millis(450*attempt));}
-    }}Err(format!("Не удалось получить {label}: {}",errors.join(" | ")))
+    }}Err(crate::locale::formatted("Не удалось получить {label}: {}", &[format!("{}", errors.join(" | "))], &[("label", format!("{}", label))]))
 }
 
 fn find_cached_any_loader_profile(runtime_root: &Path, token: &str, minecraft: &str) -> Result<Option<Value>, String> {
@@ -494,7 +494,7 @@ fn ensure_installer_profile(
     progress: &mut dyn FnMut(String),
 ) -> Result<Value, String> {
     let raw_version = instance.loader_version.as_deref()
-        .ok_or_else(|| format!("У сборки не определена версия {}", instance.loader.label()))?;
+        .ok_or_else(|| crate::locale::formatted("У сборки не определена версия {}", &[format!("{}", instance.loader.label())], &[]))?;
     let loader_version = normalize_loader_version(&instance.loader, &instance.minecraft_version, raw_version);
 
     if let Some(profile) = find_installed_loader_profile(runtime_root, &instance.loader, &loader_version)? {
@@ -516,7 +516,7 @@ fn ensure_installer_profile(
             vec![format!("https://maven.neoforged.net/releases/net/neoforged/neoforge/{0}/neoforge-{0}-installer.jar", loader_version)],
             format!("neoforge-{loader_version}-installer.jar"),
         ),
-        _ => return Err("Для этого loader не используется installer".into()),
+        _ => return Err(crate::locale::tr("Для этого loader не используется installer").into()),
     };
 
     let installers = paths.cache.join("loaders");
@@ -524,10 +524,10 @@ fn ensure_installer_profile(
     let installer = installers.join(filename);
     if installer.is_file() && (!zip_file_is_readable(&installer) || (instance.loader == LoaderKind::NeoForge && crate::network::installer::verify(&installer, &loader_version).is_err())) {
         let _ = fs::remove_file(&installer);
-        progress(format!("Кэш installer {} повреждён — скачиваем заново…", instance.loader.label()));
+        progress(crate::locale::formatted("Кэш installer {} повреждён — скачиваем заново…", &[format!("{}", instance.loader.label())], &[]));
     }
     if !installer.is_file() {
-        progress(format!("Скачиваем installer {}…", instance.loader.label()));
+        progress(crate::locale::formatted("Скачиваем installer {}…", &[format!("{}", instance.loader.label())], &[]));
         download_file_with_fallbacks(client, &urls, &installer, None)?;
     }
 
@@ -542,12 +542,9 @@ fn ensure_installer_profile(
     let mut last_failure = String::new();
 
     for installer_attempt in 1..=3u64 {
-        progress(format!(
-            "Запускаем официальный {} installer • попытка {installer_attempt}/3…",
-            instance.loader.label()
-        ));
-        let stdout_file = File::create(&installer_log).map_err(|e| format!("Не удалось создать лог installer: {e}"))?;
-        let stderr_file = stdout_file.try_clone().map_err(|e| format!("Не удалось открыть лог installer повторно: {e}"))?;
+        progress(crate::locale::formatted("Запускаем официальный {} installer • попытка {installer_attempt}/3…", &[format!("{}", instance.loader.label())], &[("installer_attempt", format!("{}", installer_attempt))]));
+        let stdout_file = File::create(&installer_log).map_err(|e| crate::locale::formatted("Не удалось создать лог installer: {e}", &[], &[("e", format!("{}", e))]))?;
+        let stderr_file = stdout_file.try_clone().map_err(|e| crate::locale::formatted("Не удалось открыть лог installer повторно: {e}", &[], &[("e", format!("{}", e))]))?;
         let mut command = Command::new(&console_java);
         command
             .arg("-jar")
@@ -560,11 +557,11 @@ fn ensure_installer_profile(
         hide_console_window(&mut command);
         let mut child = command
             .spawn()
-            .map_err(|e| format!("Не удалось запустить installer через {}: {e}", console_java.display()))?;
+            .map_err(|e| crate::locale::formatted("Не удалось запустить installer через {}: {e}", &[format!("{}", console_java.display())], &[("e", format!("{}", e))]))?;
 
         let mut last_line = String::new();
         let status = loop {
-            if let Some(status) = child.try_wait().map_err(|e| format!("Ошибка ожидания installer: {e}"))? {
+            if let Some(status) = child.try_wait().map_err(|e| crate::locale::formatted("Ошибка ожидания installer: {e}", &[], &[("e", format!("{}", e))]))? {
                 break status;
             }
             if let Ok(bytes) = fs::read(&installer_log) {
@@ -591,25 +588,17 @@ fn ensure_installer_profile(
         if !looks_like_transient_network_failure(&installer_text) || installer_attempt == 3 {
             break;
         }
-        progress(format!(
-            "{} installer столкнулся с сетью. Повторяем автоматически…",
-            instance.loader.label()
-        ));
+        progress(crate::locale::formatted("{} installer столкнулся с сетью. Повторяем автоматически…", &[format!("{}", instance.loader.label())], &[]));
         thread::sleep(Duration::from_millis(900 * installer_attempt));
     }
 
     if !installer_succeeded {
-        return Err(format!(
-            "{} installer завершился с ошибкой: {} (полный вывод: {})",
-            instance.loader.label(),
-            tail_text(&last_failure, 1400),
-            installer_log.display()
-        ));
+        return Err(crate::locale::formatted("{} installer завершился с ошибкой: {} (полный вывод: {})", &[format!("{}", instance.loader.label()), format!("{}", tail_text(&last_failure, 1400)), format!("{}", installer_log.display())], &[]));
     }
-    progress(format!("{} installer завершён. Проверяем созданный профиль…", instance.loader.label()));
+    progress(crate::locale::formatted("{} installer завершён. Проверяем созданный профиль…", &[format!("{}", instance.loader.label())], &[]));
 
     find_installed_loader_profile(runtime_root, &instance.loader, &loader_version)?
-        .ok_or_else(|| format!("Installer завершился успешно, но профиль {} {} не найден", instance.loader.label(), loader_version))
+        .ok_or_else(|| crate::locale::formatted("Installer завершился успешно, но профиль {} {} не найден", &[format!("{}", instance.loader.label()), format!("{}", loader_version)], &[]))
 }
 
 /// Download processor/runtime dependencies before Java starts, using the same
@@ -621,7 +610,7 @@ pub(crate) fn prefetch_installer_libraries(client:&Client,installer:&Path,root:&
     for name in ["install_profile.json","version.json"] {
         let Ok(entry)=archive.by_name(name) else {continue;};
         let mut bytes=vec![];entry.take(8*1024*1024+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
-        if bytes.len()>8*1024*1024{return Err("Слишком большой профиль установщика".into());}
+        if bytes.len()>8*1024*1024{return Err(crate::locale::tr("Слишком большой профиль установщика").into());}
         let profile:Value=serde_json::from_slice(&bytes).map_err(|e|e.to_string())?;
         for library in profile.get("libraries").and_then(Value::as_array).into_iter().flatten() {
             crate::downloads::check()?;
@@ -630,9 +619,9 @@ pub(crate) fn prefetch_installer_libraries(client:&Client,installer:&Path,root:&
             let Some(url)=artifact.get("url").and_then(Value::as_str).filter(|v|!v.is_empty()) else {continue;};
             if !seen.insert(relative.to_string()){continue;}
             let safe=relative.replace('\\',"/");
-            if safe.contains(':')||std::path::Path::new(&safe).components().any(|part|!matches!(part,std::path::Component::Normal(_))){return Err("Некорректный путь библиотеки NeoForge".into());}
-            if !url::Url::parse(url).is_ok_and(|u|u.scheme()=="https"){return Err("Некорректный адрес библиотеки NeoForge".into());}
-            progress(format!("Готовим зависимости NeoForge: {relative}"));
+            if safe.contains(':')||std::path::Path::new(&safe).components().any(|part|!matches!(part,std::path::Component::Normal(_))){return Err(crate::locale::tr("Некорректный путь библиотеки NeoForge").into());}
+            if !url::Url::parse(url).is_ok_and(|u|u.scheme()=="https"){return Err(crate::locale::tr("Некорректный адрес библиотеки NeoForge").into());}
+            progress(crate::locale::formatted("Готовим зависимости NeoForge: {relative}", &[], &[("relative", format!("{}", relative))]));
             ensure_download_entry(client,&root.join("libraries"),artifact)?;
         }
     }
@@ -640,7 +629,7 @@ pub(crate) fn prefetch_installer_libraries(client:&Client,installer:&Path,root:&
 }
 
 pub(crate) fn prepare_loader_only(paths:&AppPaths,instance:&Instance,progress:&mut dyn FnMut(String))->Result<Value,String> {
-    let _download=crate::downloads::Scope::new("Обновление загрузчика сборки");
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Обновление загрузчика сборки"));
     let runtime_root=paths.runtime.join("minecraft");
     fs::create_dir_all(&runtime_root).map_err(|e|e.to_string())?;
     let client=crate::metadata_client()?;
@@ -652,7 +641,7 @@ pub(crate) fn prepare_loader_only(paths:&AppPaths,instance:&Instance,progress:&m
         LoaderKind::Forge|LoaderKind::NeoForge=>ensure_installer_profile(&client,paths,&runtime_root,instance,&java,progress)?,
         LoaderKind::Fabric=>ensure_fabric_profile(&client,&runtime_root,instance,progress)?,
         LoaderKind::Quilt=>ensure_quilt_profile(&client,&runtime_root,instance,progress)?,
-        _=>return Err("У сборки нет обновляемого загрузчика".into()),
+        _=>return Err(crate::locale::tr("У сборки нет обновляемого загрузчика").into()),
     };
     let merged=merge_profiles(&base,Some(&profile));
     let id=merged.get("id").and_then(Value::as_str).unwrap_or("loader");
@@ -864,7 +853,7 @@ fn ensure_libraries(
             }
         }
     }
-    progress(format!("Библиотеки готовы: {downloaded} записей classpath."));
+    progress(crate::locale::formatted("Библиотеки готовы: {downloaded} записей classpath.", &[], &[("downloaded", format!("{}", downloaded))]));
     Ok(classpath)
 }
 
@@ -917,12 +906,12 @@ fn ensure_assets(
     fs::create_dir_all(&indexes).map_err(|e| e.to_string())?;
     let index_file = indexes.join(format!("{id}.json"));
     if needs_download(&index_file, sha1)? {
-        progress("Assets: загружаем индекс…".into());
+        progress(crate::locale::tr("Assets: загружаем индекс…").into());
         download_file(client, url, &index_file, sha1)?;
     }
     let asset_index = read_json(&index_file)?;
     let objects = asset_index.get("objects").and_then(Value::as_object)
-        .ok_or_else(|| "Asset index не содержит objects".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Asset index не содержит objects").to_string())?;
     let objects_root = runtime_root.join("assets").join("objects");
     fs::create_dir_all(&objects_root).map_err(|e| e.to_string())?;
 
@@ -976,18 +965,18 @@ fn ensure_assets(
     }
 
     if reused_from_existing_launchers > 0 {
-        progress(format!("Assets: переиспользовано {reused_from_existing_launchers} файлов из кэша другого Minecraft-лаунчера."));
+        progress(crate::locale::formatted("Assets: переиспользовано {reused_from_existing_launchers} файлов из кэша другого Minecraft-лаунчера.", &[], &[("reused_from_existing_launchers", format!("{}", reused_from_existing_launchers))]));
     }
 
     if missing.is_empty() {
-        progress(format!("Assets: общий кэш готов — {} файлов, загрузка не нужна.", all_tasks.len()));
+        progress(crate::locale::formatted("Assets: общий кэш готов — {} файлов, загрузка не нужна.", &[format!("{}", all_tasks.len())], &[]));
     } else {
         let missing = Arc::new(missing);
         let next = Arc::new(AtomicUsize::new(0));
         let worker_count = crate::network::parallel_downloads().min(missing.len().max(1));
         let (tx, rx) = mpsc::channel::<Result<(), String>>();
         let total_missing = missing.len();
-        progress(format!("Assets: нужно скачать {total_missing} из {} файлов • {worker_count} потоков.", all_tasks.len()));
+        progress(crate::locale::formatted("Assets: нужно скачать {total_missing} из {} файлов • {worker_count} потоков.", &[format!("{}", all_tasks.len())], &[("total_missing", format!("{}", total_missing)), ("worker_count", format!("{}", worker_count))]));
 
         let cancellation=crate::downloads::current();
         thread::scope(|scope| {
@@ -1015,14 +1004,14 @@ fn ensure_assets(
                     Ok(Ok(())) => {
                         if completed == total_missing || completed % 25 == 0 {
                             let percent = completed * 100 / total_missing.max(1);
-                            progress(format!("Assets: {completed}/{total_missing} новых файлов • {percent}%"));
+                            progress(crate::locale::formatted("Assets: {completed}/{total_missing} новых файлов • {percent}%", &[], &[("completed", format!("{}", completed)), ("total_missing", format!("{}", total_missing)), ("percent", format!("{}", percent))]));
                         }
                     }
                     Ok(Err(err)) => {
                         if first_error.is_none() { first_error = Some(err); }
                     }
                     Err(err) => {
-                        if first_error.is_none() { first_error = Some(format!("Поток загрузки assets завершился: {err}")); }
+                        if first_error.is_none() { first_error = Some(crate::locale::formatted("Поток загрузки assets завершился: {err}", &[], &[("err", format!("{}", err))])); }
                         break;
                     }
                 }
@@ -1033,7 +1022,7 @@ fn ensure_assets(
     }
 
     if virtual_mode || resources_mode {
-        progress("Assets: создаём совместимые ссылки для старых версий…".into());
+        progress(crate::locale::tr("Assets: создаём совместимые ссылки для старых версий…").into());
         for task in &all_tasks {
             if virtual_mode {
                 materialize_asset(&task.destination, &runtime_root.join("assets").join("virtual").join(id).join(&task.logical_name))?;
@@ -1150,7 +1139,7 @@ fn build_launch_args(
     jvm.extend(logging_args.iter().cloned());
 
     let main_class = profile.get("mainClass").and_then(Value::as_str)
-        .ok_or_else(|| "Version JSON не содержит mainClass".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Version JSON не содержит mainClass").to_string())?;
     let mut game = if let Some(items) = profile.get("arguments").and_then(|v| v.get("game")).and_then(Value::as_array) {
         flatten_arguments(items, &features, &vars)
     } else if let Some(legacy) = profile.get("minecraftArguments").and_then(Value::as_str) {
@@ -1387,13 +1376,13 @@ fn download_file_with_fallbacks(_client:&Client,urls:&[String],destination:&Path
         crate::downloads::check()?;
         let result=(|| -> Result<(),String>{
             crate::network::stream::download_to_path(url,"ImLauncher",&temp,2*1024*1024*1024,&mut|_,_|{})?;
-            crate::downloads::check()?;if let Some(expected)=sha1{if !sha1_file(&temp)?.eq_ignore_ascii_case(expected){return Err("SHA-1 скачанного файла не совпала".into());}}
+            crate::downloads::check()?;if let Some(expected)=sha1{if !sha1_file(&temp)?.eq_ignore_ascii_case(expected){return Err(crate::locale::tr("SHA-1 скачанного файла не совпала").into());}}
             if let Some(version)=urls.first().and_then(|url|crate::network::installer::version(url)){crate::network::installer::verify(&temp,&version)?;}
             crate::downloads::check()?;fs::rename(&temp,destination).map_err(|e|e.to_string())?;crate::network::installer::record_success(url);Ok(())
         })();
         match result{Ok(())=>return Ok(()),Err(e)=>{let _=fs::remove_file(&temp);if crate::downloads::is_cancelled_error(&e){return Err(e)}errors.push(format!("{url}, {attempt}/2: {e}"));}}
         if attempt<2{thread::sleep(Duration::from_millis(300*attempt));}
-    }}Err(format!("Не удалось скачать {}: {}",destination.display(),errors.join(" | ")))
+    }}Err(crate::locale::formatted("Не удалось скачать {}: {}", &[format!("{}", destination.display()), format!("{}", errors.join(" | "))], &[]))
 }
 
 fn describe_network_error(err: &reqwest::Error) -> String {
@@ -1424,7 +1413,7 @@ fn maven_relative_path(coordinate: &str) -> Result<String, String> {
     let (coordinate, extension) = coordinate.split_once('@').map(|(a, b)| (a, b)).unwrap_or((coordinate, "jar"));
     let parts: Vec<_> = coordinate.split(':').collect();
     if parts.len() < 3 {
-        return Err(format!("Некорректная Maven coordinate: {coordinate}"));
+        return Err(crate::locale::formatted("Некорректная Maven coordinate: {coordinate}", &[], &[("coordinate", format!("{}", coordinate))]));
     }
     let group = parts[0].replace('.', "/");
     let artifact = parts[1];
@@ -1456,7 +1445,7 @@ fn dedup_paths(paths: &mut Vec<PathBuf>) {
 fn join_path_list(paths: &[PathBuf], label: &str) -> Result<String, String> {
     env::join_paths(paths.iter())
         .map(|value| value.to_string_lossy().to_string())
-        .map_err(|e| format!("Не удалось сформировать {label}: {e}"))
+        .map_err(|e| crate::locale::formatted("Не удалось сформировать {label}: {e}", &[], &[("label", format!("{}", label)), ("e", format!("{}", e))]))
 }
 
 fn sanitize_module_path_args(args: &mut Vec<String>, excluded: Option<&Path>) -> Result<Vec<PathBuf>, String> {

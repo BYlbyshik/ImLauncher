@@ -1,0 +1,3064 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+
+msgid "  •  browse the catalog without entering a search"
+msgstr "  •  можна просто переглядати каталог без пошукового запиту"
+
+msgid "  •  INSTALLED"
+msgstr "  •  ВСТАНОВЛЕНО"
+
+msgid "  •  QUEUED"
+msgstr "  •  У ЧЕРЗІ"
+
+msgid " + version”, install compatible mods and copy settings, scripts, resource packs and shaders. Worlds stay in the original instance."
+msgstr " + версія», встановлює сумісні нові моди і переносить налаштування, config/defaultconfigs, KubeJS/scripts, ресурспаки і шейдерів. Мири автоматично не торкаються."
+
+msgid " / 6 pairs\n"
+msgstr " / 6 пар\n"
+
+msgid " approved your connection"
+msgstr " дозволив підключення"
+
+msgid " invited you to a group"
+msgstr " запрошує в групу"
+
+msgid " invited you to a world"
+msgstr " запрошує тебе в світ."
+
+msgid " is offering a world"
+msgstr " пропонує мир"
+
+msgid " MB"
+msgstr " МБ"
+
+msgid " moves"
+msgstr " ходів"
+
+msgid " of "
+msgstr " з "
+
+msgid " players"
+msgstr " гравців"
+
+msgid " players on the remote host"
+msgstr " гравець(ов) на віддаленому хості"
+
+msgid " points"
+msgstr " очок"
+
+msgid " requested a world"
+msgstr " просить послати мир"
+
+msgid " requested to join"
+msgstr " просить підключитися"
+
+msgid " sec"
+msgstr " с"
+
+msgid " servers available"
+msgstr " доступних серверів"
+
+msgid " wants to add you as a friend"
+msgstr " Він хоче, щоб ви стали друзями."
+
+msgid " · checksums are verified on install"
+msgstr " · контрольні суми перевіряються при встановленні"
+
+msgid " · Click “Search” to retry."
+msgstr " · Натисніть «Знайти», щоб спробувати ще раз."
+
+msgid " · remaining "
+msgstr " · запас "
+
+msgid " · shown: "
+msgstr " · показано "
+
+msgid " · upgrade for "
+msgstr " · покращити за "
+
+msgid "+ Add server"
+msgstr "+ Додати сервер"
+
+msgid "+ Create a dedicated instance"
+msgstr "+ Створити окрему збірку"
+
+msgid "+ Create from “"
+msgstr "+ Створити з «"
+
+msgid "+ Create group"
+msgstr "+ Створити групу"
+
+msgid "+ Instance"
+msgstr "+ Збірка"
+
+msgid ". Local startup is blocked to prevent conflicting world versions."
+msgstr ". Локальний запуск заблокований, щоб не створити дві версії світу."
+
+msgid ".impack file"
+msgstr "Файл .impack"
+
+msgid "0 MB"
+msgstr "0 МБ"
+
+msgid "0 means unlimited. 1024 KiB/s ≈ 1 MiB/s."
+msgstr "0 — без обмежень. 1024 КіБ/с ≈ 1 МіБ/с."
+
+msgid "01  /  CONNECT"
+msgstr "01  /  ПІДКЛЮЧЕННЯ"
+
+msgid "1 · Server and client"
+msgstr "1 · Сервер і клієнт"
+
+msgid "2 · Resources and rules"
+msgstr "2 · Ресурси та правила"
+
+msgid "2D texture"
+msgstr "2D-розгортка"
+
+msgid "3 · World and access"
+msgstr "3 · Мир і доступ"
+
+msgid "3D character"
+msgstr "Персонаж 3D"
+
+msgid "4–8 connections work well on most networks."
+msgstr "4–8 потоків підходять для більшості з'єднань."
+
+msgid "\n\nYour original file was preserved. The library and Skin Studio are available."
+msgstr "\n\nОригінальний файл збережений без змін. Бібліотека збірків і Skin Studio залишаються доступними."
+
+msgid "\nAccept to download the world into the active instance’s saves folder. Every file is checked with SHA-256."
+msgstr "\nФайли ще не передавалися. Після прийняття мир буде завантажуватися тільки в активних зборах, кожен файл перевіряється по SHA-256."
+
+msgid "\nFilters are saved separately for each tab"
+msgstr "\nФільтри цієї вкладки зберігаються окремо"
+
+msgid "A newer world revision is available. Sync before starting."
+msgstr "Є більш нова ревизія світу. — завантаження заблоковано до синхронізації"
+
+msgid "A separate instance will be created with this release’s dependencies"
+msgstr "Буде створено окремо збірка з залежностями цього виходу"
+
+msgid "A world to return to"
+msgstr "Світ, у який хочеться повернутися"
+
+msgid "About ImTrust ↗"
+msgstr "Про ImTrust ↗"
+
+msgid "ACCENT"
+msgstr "АКЦЕНТ"
+
+msgid "Accept"
+msgstr "Прийняти"
+
+msgid "Accept and download"
+msgstr "Прийняти й завантажити"
+
+msgid "Accept to join the group chat. Each member can separately accept or decline game invitations."
+msgstr "Вхід не відбувається автоматично. Після прийняття з'явиться загальний чат; запрошення до ігрових сесій кожен учасник все ж підтверджує окремо."
+
+msgid "Acceptance required"
+msgstr "Потрібна явна згода"
+
+msgid "Acceptance required on this computer"
+msgstr "Треба прийняти на цьому комп'ютері"
+
+msgid "Accepted by user"
+msgstr "Прийнято користувачем"
+
+msgid "Accepted on this computer"
+msgstr "Прийнято на цьому комп'ютері"
+
+msgid "Accepting checks your instance and starts the ImLink connection."
+msgstr "Прийняття запускає звичайний ImLink-проверка збірки і підключення. Без вашого натиску Minecraft не запускається."
+
+msgid "Accepting saves the address and nickname locally. Chat, groups and world invitations are available to confirmed friends."
+msgstr "Після прийняття IP і нік зберігаються локально. Чат, групи, запити на мир і запрошення будуть доступні тільки для взаємних друзів."
+
+msgid "Access and Minecraft terms"
+msgstr "Доступ і умови Minecraft"
+
+msgid "Actions  •••"
+msgstr "Дії  •••"
+
+msgid "Actions •••"
+msgstr "Дії •••"
+
+msgid "Add"
+msgstr "Додати"
+
+msgid "Add friend"
+msgstr "Додати в друзі"
+
+msgid "Add your friend, select skins in Profile and launch through ImLauncher. Rejoin the world after changing skins. Mutual skins require a mod loader. Vanilla supports a limited local skin."
+msgstr "Додайте друга, виберіть скини в профилі і запустить гру через ImLauncher. Після зміни скини ввійди в світ знову. Для Vanilla діє обмежений локальний варіант; взаємні скини доступні з завантажувачем модів."
+
+msgid "Additional -XX options and GC logging. A collector specified here overrides the choice above."
+msgstr "Додаткові параметри -XX і журналів GC. Ручний вибір збирача має перевагу над параметрами вище."
+
+msgid "Additional JVM arguments. Custom -Xms/-Xmx values override the memory limits above."
+msgstr "Додаткові параметри JVM. Ручні -Xms/-Xmx замінюють значення пам'яті вище."
+
+msgid "Address and download checks"
+msgstr "Перевірка адресів і завантаження"
+
+msgid "Admin panel"
+msgstr "Панель адміністратора"
+
+msgid "Advanced mode"
+msgstr "Розширений режим"
+
+msgid "Adventure"
+msgstr "Пригоди"
+
+msgid "ADVENTURE COMPASS"
+msgstr "КОМПАС ПРИГОД"
+
+msgid "Adventure mode"
+msgstr "Пригоди"
+
+msgid "Alex model · slim arms"
+msgstr "Модель Алекс · вузькі руки"
+
+msgid "Alex · slim arms"
+msgstr "Alex · вузькі руки"
+
+msgid "All"
+msgstr "Усі"
+
+msgid "All categories"
+msgstr "Всі категорії"
+
+msgid "All decorations unlocked"
+msgstr "Всі оформлення доступні"
+
+msgid "All files"
+msgstr "Всі файли"
+
+msgid "All formats"
+msgstr "Всі формати"
+
+msgid "All models"
+msgstr "Усі моделі"
+
+msgid "All releases"
+msgstr "Усі випуски"
+
+msgid "All time"
+msgstr "За весь цей час"
+
+msgid "All-in-one"
+msgstr "Все в одному"
+
+msgid "ALLOCATED RAM"
+msgstr "ВИДІЛЕНА ПАМ’ЯТЬ"
+
+msgid "Allow flight"
+msgstr "Дозволити польот"
+
+msgid "Allow listed players only"
+msgstr "Ввійти гравців тільки з білого списку"
+
+msgid "Allow repeats"
+msgstr "Повторення дозволено"
+
+msgid "Allow the request to send your friend a confirmation before they connect."
+msgstr "Якщо дозволити, друг отримає окреме підтвердження і тільки після цього зможе почати підключення ImLink."
+
+msgid "Alpha only"
+msgstr "Тільки альфа."
+
+msgid "AlwaysPreTouch may increase startup time and initial RAM usage."
+msgstr "AlwaysPreTouch: запуск може зайняти більше часу і використовувати більше оперативної пам'яті."
+
+msgid "Amber"
+msgstr "Бурштин"
+
+msgid "Animations"
+msgstr "Анімації"
+
+msgid "Animations: off"
+msgstr "Анімації: виключений"
+
+msgid "Animations: on"
+msgstr "Анімації: включено"
+
+msgid "Any"
+msgstr "Будь-яка"
+
+msgctxt "variant-2"
+msgid "Any"
+msgstr "Будь-яка"
+
+msgid "Any instance"
+msgstr "Будь-яка збірка"
+
+msgid "Appearance"
+msgstr "Оформлення"
+
+msgid "Application"
+msgstr "Застосунок"
+
+msgid "Applied on the first launch of a new instance."
+msgstr "Використовуються при першому запуску нової збірки."
+
+msgid "Apply"
+msgstr "Застосувати"
+
+msgid "Apply palette"
+msgstr "Застосувати палітру"
+
+msgid "Apply version"
+msgstr "Застосувати версію"
+
+msgid "Arcade"
+msgstr "Аркада · за межами світів"
+
+msgctxt "variant-2"
+msgid "Arcade"
+msgstr "Аркада"
+
+msgid "Arcade sounds: off"
+msgstr "Звуки аркади: виключений"
+
+msgid "Arcade sounds: on"
+msgstr "Звуки аркади: включено"
+
+msgid "Archive selected · change"
+msgstr "Архів обраний · змінити"
+
+msgid "Arctic"
+msgstr "Арктика"
+
+msgid "ARM MODEL"
+msgstr "МОДЕЛЬ РУК"
+
+msgid "Arm model: Alex"
+msgstr "Модель рук: Alex"
+
+msgid "Arm model: Steve"
+msgstr "Модель рук: Steve"
+
+msgid "Artifact\nmachine"
+msgstr "Машина\nартефактів"
+
+msgid "Artifacts"
+msgstr "Артефакти"
+
+msgid "Astral\nobservatory"
+msgstr "Астральна\nобсерваторія"
+
+msgid "auto · latest compatible"
+msgstr "auto — останній сумісний"
+
+msgid "Auto · use profile above"
+msgstr "Автомобіль · по профілю вище"
+
+msgid "Automatic Java"
+msgstr "Java автоматично"
+
+msgid "Automatic Java and default JVM options"
+msgstr "Авто-Java і стандартний JVM"
+
+msgid "Available in Java 21–22. Java 23+ chooses automatically."
+msgstr "Для Java 21–22. У Java 23+ вибір автоматичний."
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Back to library"
+msgstr "До бібліотеки"
+
+msgid "Back view"
+msgstr "Ззаду"
+
+msgid "BACKGROUND"
+msgstr "ТЛО"
+
+msgid "Backup"
+msgstr "Резервна копія"
+
+msgid "Balanced"
+msgstr "Збалансований"
+
+msgctxt "variant-2"
+msgid "Balanced"
+msgstr "Збалансовано"
+
+msgid "Base"
+msgstr "База"
+
+msgid "Base arguments: -Xms"
+msgstr "Базові: -Xms"
+
+msgid "Base hidden · show"
+msgstr "База прихована · показувати"
+
+msgid "Base visible · hide"
+msgstr "База відна · приховати"
+
+msgid "Beta only"
+msgstr "Тільки бета."
+
+msgid "Black"
+msgstr "Чорн."
+
+msgid "Blocks"
+msgstr "Блоки"
+
+msgid "BORDERS"
+msgstr "МЕЖІ"
+
+msgid "Both launchers must be running on the same LAN or VPN."
+msgstr "Обидва лаунчери повинні бути включені в одну мережу LAN або VPN."
+
+msgid "Browse folders…"
+msgstr "Указати папку…"
+
+msgid "Browse or filter packs. Each .mrpack gets its own instance."
+msgstr "Перелічити каталог або скоротити видачу — .mrpack створюється як окремий збор"
+
+msgid "Browse popular packs or enter a search."
+msgstr "Можна нічого не вводити: просто перераховувати популярні збірки."
+
+msgid "Brush"
+msgstr "Пензель"
+
+msgid "By instance"
+msgstr "За збіркою"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "variant-2"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Cancel downloads"
+msgstr "Скасувати завантаження"
+
+msgid "Cancel startup"
+msgstr "Припинити запуск"
+
+msgid "Canceling…"
+msgstr "Відкладемо…"
+
+msgid "Cards"
+msgstr "Картки"
+
+msgid "Cartoon"
+msgstr "Мультяшні"
+
+msgid "Catalog"
+msgstr "Каталог"
+
+msgid "Catalog filters"
+msgstr "Фільтри каталогу"
+
+msgid "Catalog source"
+msgstr "Крок каталогу"
+
+msgid "Catch your orbit."
+msgstr "Спіймайте свою орбіту."
+
+msgid "CATEGORY"
+msgstr "КАТЕГОРІЯ"
+
+msgid "Change the search or reset filters to see your instances again."
+msgstr "Змініть пошуковий запит або скиньте фільтри, щоб знову побачити збірки."
+
+msgid "Changes"
+msgstr "Зміни"
+
+msgid "Changes take effect when the server starts again."
+msgstr "Зміни параметрів застосовуються при наступному запуску сервера."
+
+msgid "Changes · "
+msgstr "Зміни · "
+
+msgid "CHARACTER"
+msgstr "ПЕРСОНАЖ"
+
+msgid "Chat and share worlds on the same network"
+msgstr "Об'єднайтеся і поділиться світами в одній мережі"
+
+msgid "Check compatibility"
+msgstr "Перевірка сумісності"
+
+msgid "Check JARs"
+msgstr "Перевірка JAR"
+
+msgid "Check logs"
+msgstr "Перевірити журнали"
+
+msgid "Checking common folders and portable installations…"
+msgstr "Перевіряємо стандартні папки і портативні установки…"
+
+msgid "Checking Modrinth…"
+msgstr "Звіряємо з Modrinth…"
+
+msgid "Checking versions…"
+msgstr "Перевіряємо версії…"
+
+msgid "Checking…"
+msgstr "Перевіряємо…"
+
+msgid "Cherry blossom"
+msgstr "Сакура"
+
+msgid "Chest"
+msgstr "Груди"
+
+msgid "Choose a compatible Java automatically"
+msgstr "Автоматичний вибір сумісної Java"
+
+msgid "Choose a cover image"
+msgstr "Виберіть знімок для обкладинки"
+
+msgid "Choose a detected source or browse for a folder."
+msgstr "Виберіть знайдене джерело або вкажіть теку."
+
+msgid "Choose a file manually…"
+msgstr "Вибрати файл вручну…"
+
+msgid "Choose a game to earn virtual emeralds."
+msgstr "Виберіть гру. Всі нагороди — віртуальні смартриди."
+
+msgid "Choose a local world to offer. Your friend will see the file list and can accept the transfer."
+msgstr "Виберіть, який локальний світ запропонувати. Спочатку друзі залишиться лише manifest-представлення; самі файли будуть передаватися лише після його окремого підтвердження."
+
+msgid "Choose a Minecraft version and loader. ImLauncher will set up the rest."
+msgstr "Виберіть версію Minecraft і завантажувач — ми підготуємо решту."
+
+msgid "Choose a version. Required dependencies install automatically."
+msgstr "Виберіть конкретну версію. Обов'язкові залежність встановлюються автоматично."
+
+msgid "Choose adventure"
+msgstr "Вибрати пригоду"
+
+msgid "Choose cover image"
+msgstr "Вибрати зображення обкладинки"
+
+msgid "Choose file"
+msgstr "Вибрати файл"
+
+msgid "Choose folder"
+msgstr "Вибрати теку"
+
+msgid "Choose from the instances in your library"
+msgstr "Вибираємо тільки справжню колекцію з бібліотеки"
+
+msgid "Choose how Java reclaims memory. Set a number to 0 to let Java decide."
+msgstr "Виберіть алгоритм очищення пам’яті. Значення 0 дозволяє Java вибрати параметр автоматично."
+
+msgid "Choose JAR"
+msgstr "Вибрати JAR"
+
+msgid "Choose the basics now. You can edit the instance later."
+msgstr "Мінімум налаштувань зараз — Решту можна змінити всередині складання."
+
+msgid "Choose the sender’s extra ZIP"
+msgstr "Вибрати додатковий ZIP відправника"
+
+msgid "Choose version →"
+msgstr "Вибрати версію →"
+
+msgid "Choose which versions appear under Settings → Minecraft versions."
+msgstr "Типи версій налаштовуються в налаштуваннях → Версії Minecraft."
+
+msgid "CHOOSING YOUR NEXT WORLD"
+msgstr "ВИБИРАЄМО НАСТУПНИЙ СВІТ"
+
+msgid "Clear the search to browse popular content."
+msgstr "Ви можете очистити пошук і просто переглянути популярний контент."
+
+msgid "Click effects: off"
+msgstr "Ефекти натискання: виключені"
+
+msgid "Click effects: rings and sparks"
+msgstr "Ефекти натискання: кільце і искри"
+
+msgid "Click effects: soft rings"
+msgstr "Ефекти натискання: м'які кольці"
+
+msgid "Click “Update all mods” to check Modrinth and update compatible projects together."
+msgstr "Натисніть «Оновити всі моди», щоб одночасно оновити сумісні проєкти з Modrinth."
+
+msgid "Client"
+msgstr "Клієнт"
+
+msgid "Client instance"
+msgstr "Клієнт для підключення"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Close Minecraft before reporting a result. The wizard keeps your JARs and skips mods you already disabled."
+msgstr "Перед відповідддю закрийте Minecraft. Майстер не видаляє JAR і не змінює вже відключені моди."
+
+msgid "Closed"
+msgstr "Закрито"
+
+msgid "Clothing"
+msgstr "Одяг"
+
+msgid "Clouds"
+msgstr "Хмари"
+
+msgid "CMS works with Java 8–13. Recent versions of Minecraft require another collector."
+msgstr "CMS працює лише з Java 8–13. Для сучасних версій Minecraft потрібен інший збирач."
+
+msgid "CMS · Java 8–13"
+msgstr "CMS · старі Java 8–13"
+
+msgid "COLLECTION · 0"
+msgstr "КОЛЕКЦІЯ · 0"
+
+msgid "Command: list, say, whitelist…"
+msgstr "Команда: list, say, whitelist…"
+
+msgid "COMMUNITY"
+msgstr "СПІЛЬНОТА"
+
+msgid "Compass spinning…"
+msgstr "Компас крутиться…"
+
+msgid "COMPATIBILITY RESULTS"
+msgstr "РЕЗУЛЬТАТ ПЕРЕВІРКИ · ПОВНИЙ СПИСОК"
+
+msgid "Compatible only"
+msgstr "Лише сумісні"
+
+msgid "Concurrent asset downloads"
+msgstr "Одночасні завантаження ресурсів"
+
+msgid "Concurrent threads"
+msgstr "Конкурентні потоки"
+
+msgid "Configure lists"
+msgstr "Налаштувати списки"
+
+msgid "Configured mirror"
+msgstr "Настройка зеркало"
+
+msgid "Connect"
+msgstr "Приєднатися"
+
+msgid "CONNECT"
+msgstr "ПІДКЛЮЧИТИСЯ"
+
+msgid "CONNECT TO HOST"
+msgstr "ПІДКЛЮЧИТИСЯ ДО ХОСТА"
+
+msgid "Connecting…"
+msgstr "З'єднання…"
+
+msgid "Connection help"
+msgstr "Допомога з підключенням"
+
+msgid "Constellation\ncatcher"
+msgstr "Ловець\nсузір’їв"
+
+msgid "Constellations"
+msgstr "Сузір’я"
+
+msgid "Contents"
+msgstr "Вміст"
+
+msgid "Contents →"
+msgstr "Вміст →"
+
+msgid "Continue on the server"
+msgstr "Продовжити на сервері"
+
+msgid "CONTINUE PLAYING"
+msgstr "ПРОДОВЖИТИ ГРУ"
+
+msgid "Copy"
+msgstr "Копія"
+
+msgctxt "variant-2"
+msgid "Copy"
+msgstr "Копіювати"
+
+msgid "Copy link"
+msgstr "Копіювати посилання"
+
+msgid "Copy server mods and configs from the selected instance"
+msgstr "Копіювати серверні режими та конфігурації з обраної сборки"
+
+msgid "Copying…"
+msgstr "Копіюємо…"
+
+msgid "Could not load catalog"
+msgstr "Не вдалося завантажити каталог"
+
+msgid "Could not open instance"
+msgstr "Не вдалося відкрити збірку"
+
+msgid "Crash Doctor is ready"
+msgstr "Crash Doctor готовий"
+
+msgid "CREATE"
+msgstr "ТВОРЧІСТЬ"
+
+msgid "Create a local server, copy mods from an instance or save an external address. You can link an instance later."
+msgstr "Створюйте локальний сервер з нуля, перемістіть моду з набору або додайте адресу зовнішнього сервера. Збірку для гри можна прив'язати пізніше."
+
+msgid "Create a new instance"
+msgstr "Створити нову збірку"
+
+msgid "Create a shared server from an instance or wait for a friend on the LAN."
+msgstr "Створюйте MultiServer з обраної контакту або чекайте на друга в локальній мережі."
+
+msgid "Create an instance or import one from another launcher. Worlds and files are copied separately."
+msgstr "Створіть збірку або імпортуйте її з іншого лаунчера. Світи й файли буде скопійовано окремо."
+
+msgid "Create exact copy"
+msgstr "Створити точну копію"
+
+msgid "Create extra ZIP and show in File Explorer"
+msgstr "Створити додатковий ZIP і показати в проводниці"
+
+msgid "Create first server"
+msgstr "Створення першого сервера"
+
+msgid "Create instance"
+msgstr "Створити збірку"
+
+msgid "Create instance  →"
+msgstr "Створити збірку  →"
+
+msgid "Create server from this instance"
+msgstr "Створювати сервер з цього набору"
+
+msgid "Create your first instance"
+msgstr "Почніть зі своєї збірки"
+
+msgid "Create your style"
+msgstr "Зберіть свій стиль"
+
+msgid "Create · "
+msgstr "Створити · "
+
+msgid "Created and discovered LAN servers will appear here"
+msgstr "Об'єднані сервери з'являються тут після створення або виявлення в LAN"
+
+msgid "Creative"
+msgstr "Творчість"
+
+msgid "Crystal mine"
+msgstr "Кришталева шахта"
+
+msgid "Crystal\nmine"
+msgstr "Кристальна\nшахта"
+
+msgid "Current: "
+msgstr "Зараз: "
+
+msgid "Custom GC options"
+msgstr "Ваші параметри GC"
+
+msgid "Custom instance settings · save changes to apply"
+msgstr "Уласні параметри збірки · зміни потрібно зберегти"
+
+msgid "Custom JAR"
+msgstr "Власний JAR"
+
+msgid "Custom Java"
+msgstr "Власна Java"
+
+msgid "Custom palette"
+msgstr "Палітра без обмежень"
+
+msgid "Custom settings for this instance"
+msgstr "Уласні параметри тільки цієї збірки"
+
+msgid "Customize"
+msgstr "Налаштувати"
+
+msgid "Customize instance"
+msgstr "Налаштувати для збірки"
+
+msgid "CYAN"
+msgstr "БЛАКИТНИЙ"
+
+msgid "Dashboard"
+msgstr "Диспетчер"
+
+msgid "Decline"
+msgstr "Відхилити"
+
+msgid "Decor +"
+msgstr "Декор +"
+
+msgid "Decoration"
+msgstr "Декор"
+
+msgid "Decorations"
+msgstr "Декорації"
+
+msgid "Decreased"
+msgstr "Менше"
+
+msgid "Deduplicate strings"
+msgstr "Об’єднувати однакові рядки"
+
+msgid "Delete from disk"
+msgstr "Видалити з диска"
+
+msgid "Delete instance?"
+msgstr "Видалити збірку?"
+
+msgid "Delete instance…"
+msgstr "Видалити збірку…"
+
+msgid "Delete local copy"
+msgstr "Видалити копію"
+
+msgid "Delete server"
+msgstr "Видалити сервер"
+
+msgid "Delete server?"
+msgstr "Видалити сервер?"
+
+msgid "Delete world"
+msgstr "Видалити світ"
+
+msgid "Delete world “"
+msgstr "Видалити світ «"
+
+msgid "Description"
+msgstr "Опис"
+
+msgid "Design your ImLauncher"
+msgstr "Створіть власний ImLauncher"
+
+msgid "Details and logs"
+msgstr "Подробиці й журнали"
+
+msgid "Detect imported version again"
+msgstr "Повторно визначити версію імпорту"
+
+msgid "Diagnostics"
+msgstr "Діагностика"
+
+msgid "Different error"
+msgstr "Інша помилка"
+
+msgid "Dimming"
+msgstr "Затемнення"
+
+msgid "Disable mod"
+msgstr "Вимкнути мод"
+
+msgid "Disable selected ("
+msgstr "Відключити вибрані ("
+
+msgid "DisableExplicitGC ignores System.gc() requests from mods."
+msgstr "DisableExplicitGC: не виконувати виклики System.gc() від модів."
+
+msgid "Disabling keeps the JAR. Other mods may require you to enable it again."
+msgstr "Вимкнений мод залишається в теці. Якщо він потрібен іншим модам, завантажувач може попросити ввімкнути його знову."
+
+msgid "Discover friends, chat, and share instances and worlds over LAN."
+msgstr "Відкриття друзів, чат, збір і передача світів через локальну мережу."
+
+msgid "Discovered on LAN"
+msgstr "Знайдено в локальній мережі"
+
+msgid "DISPLAY"
+msgstr "ЕКРАН"
+
+msgid "Download"
+msgstr "Завантажити"
+
+msgid "Download and install"
+msgstr "Завантажити і встановити"
+
+msgid "Downloads"
+msgstr "Завантаження"
+
+msgid "Downloads & network"
+msgstr "Завантаження та мережа"
+
+msgid "Draft"
+msgstr "Чернетка"
+
+msgid "Draw on the character · right-drag to rotate · scroll to zoom"
+msgstr "Малюйте на персонажі · ПКМ — обертання · коліщатко — масштаб"
+
+msgid "Draw on the model. Select “Wear skin” to apply this draft to your profile."
+msgstr "Особний черговий · рисуй по моделі · Профіль змінюється кнопкою «Одягнути скін»"
+
+msgid "e.g. 1.21.8"
+msgstr "наприклад 1.21.8"
+
+msgid "e.g. 47.4.0 for Forge 1.20.1"
+msgstr "Наприклад, 47.4.0 для Forge 1.20.1"
+
+msgid "Early Minecraft alpha releases."
+msgstr "Ранні альфа-версії гри."
+
+msgid "Easy"
+msgstr "Легка"
+
+msgid "Edit skin"
+msgstr "Редагувати скін"
+
+msgid "Enable ImLink"
+msgstr "Включити ImLink"
+
+msgid "Enable ImLink in Settings to use this feature"
+msgstr "ImLink виключений — включити його в налаштуваннях"
+
+msgid "Enable mod"
+msgstr "Увімкнути мод"
+
+msgid "Enable to edit Java arguments manually."
+msgstr "Включіть, щоб редагувати параметри Java вручну."
+
+msgid "End of results"
+msgstr "Кінець видачі"
+
+msgid "End round"
+msgstr "Завершити раунд"
+
+msgid "Enjoy the game!"
+msgstr "Приємної гри!"
+
+msgid "Entity distance"
+msgstr "Дальність видимості істот"
+
+msgid "Entity shadows"
+msgstr "Тіні істот"
+
+msgid "Equip"
+msgstr "Застосувати"
+
+msgid "Equipment"
+msgstr "Спорядження"
+
+msgid "Equipped"
+msgstr "Надягнуто"
+
+msgid "Eraser"
+msgstr "Гумка"
+
+msgid "ERRORS"
+msgstr "ПОМИЛКИ"
+
+msgid "Every card is an instance from your library"
+msgstr "Кожна картка — Твоя справжня складання"
+
+msgid "Every decoration will be available immediately. Ready to retire from the treasure hunt? :)\nYou keep your balance and everything you have earned."
+msgstr "Всі украси будуть доступні відразу. Полювання на них закінчиться. — Ви будете розважати себе самому. Ми попереджали :)\nЗробити предмети і баланс зберігаються."
+
+msgid "Experimental releases with new features."
+msgstr "Експериментальні версії з новими можливостями."
+
+msgid "EXPLORER’S FILE"
+msgstr "ДОСЬЄ ШУКАЧА"
+
+msgid "Export"
+msgstr "Експорт"
+
+msgid "Export PNG"
+msgstr "Експорт PNG"
+
+msgid "Export report"
+msgstr "Експорт звіту"
+
+msgid "Export style"
+msgstr "Експорт стилю"
+
+msgid "External · connect by address"
+msgstr "Зовнішній · по адресі"
+
+msgid "Eyedropper"
+msgstr "Піпетка"
+
+msgid "Face"
+msgstr "Обличчя"
+
+msgid "Fancy graphics"
+msgstr "Покращена графіка"
+
+msgid "Fantasy"
+msgstr "Фентезі"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Files listed: "
+msgstr "Файли в списку: "
+
+msgid "Fill"
+msgstr "Заповнити"
+
+msgctxt "variant-2"
+msgid "Fill"
+msgstr "Заливка"
+
+msgid "Find a decoration"
+msgstr "Знайдіть прикрасу"
+
+msgid "Find a mod, version or file…"
+msgstr "Знайти мод, версію або файл…"
+
+msgid "Find a screenshot or instance"
+msgstr "Знайти кадр або збірку"
+
+msgid "Find an instance"
+msgstr "Знайти збірку"
+
+msgid "Find each artifact’s matching pair."
+msgstr "У кожного артефакту є пара."
+
+msgid "Find launchers"
+msgstr "Знайти лаунчери"
+
+msgid "Find mod conflicts"
+msgstr "Пошук конфлікту · повернуті перевірки"
+
+msgid "Find the latest compatible versions on Modrinth and update them together. A backup is available for seven days."
+msgstr "ImLauncher знайде кожен мод через Modrinth, завантажить останні сумісні версії для поточного Minecraft і застосує їх в одній транзакції. До заміни створюється відступ на 7 днів."
+
+msgid "Fit"
+msgstr "Вписати"
+
+msgid "For a different Minecraft version or loader"
+msgstr "Для іншої версії Minecraft або завантажувача"
+
+msgid "For an instance imported in place, only the launcher entry is removed. The source folder is kept."
+msgstr "Для імпорту без копіювання запис лаунчера видаляється; початковий папка іншого лаунчера зберігається."
+
+msgid "Forest"
+msgstr "Ліс"
+
+msgid "FOUND ON THIS COMPUTER"
+msgstr "ЗНАЙДЕНО НА КОМП’ЮТЕРІ"
+
+msgid "FPS limit · 260 = unlimited"
+msgstr "Ліміт FPS · 260 = без ліміту"
+
+msgid "Free mode"
+msgstr "Вільний режим"
+
+msgid "Friends"
+msgstr "Друзі"
+
+msgid "Friends & LAN"
+msgstr "Друзі і LAN"
+
+msgid "Friends & skins"
+msgstr "Друзі та скіни"
+
+msgid "Friend’s LAN / VPN address"
+msgstr "IP друга в LAN / VPN"
+
+msgid "From link or file"
+msgstr "За посиланням / файлом"
+
+msgid "Front"
+msgstr "Спереду"
+
+msgid "Full path to javaw.exe / java.exe"
+msgstr "Повний шлях до javaw.exe / java.exe"
+
+msgid "Full texture"
+msgstr "Уся розгортка"
+
+msgid "Fullscreen"
+msgstr "Повний екран"
+
+msgid "G1 can share storage for identical strings to save memory."
+msgstr "G1 заощаджує пам’ять, об’єднуючи однакові рядки."
+
+msgid "G1 · general purpose"
+msgstr "G1 · універсальний"
+
+msgid "Game & performance"
+msgstr "Гра й оптимізація"
+
+msgid "Game crashed"
+msgstr "Гра завершилася з помилкою"
+
+msgid "Game performance"
+msgstr "Оптимізація гри"
+
+msgid "GAME PORT"
+msgstr "ПОРТ ГРИ"
+
+msgid "GAME PROFILE"
+msgstr "ІГРОВИЙ ПРОФІЛЬ"
+
+msgid "Game rules"
+msgstr "Правила гри"
+
+msgid "Game window"
+msgstr "Вікно гри"
+
+msgid "Garbage collector · GC"
+msgstr "Збирач сміття · GC"
+
+msgid "Generational ZGC"
+msgstr "Покоління ZGC"
+
+msgid "Get friend’s instance"
+msgstr "Отримати збірку друга"
+
+msgid "Get latest revision"
+msgstr "Отримати нову версію"
+
+msgid "Gift · 75 ◆"
+msgstr "Подарунок · 75 ◆"
+
+msgid "Give the game more CPU time."
+msgstr "Поділяти більше процесорського часу гри."
+
+msgid "Got it"
+msgstr "Зрозуміло"
+
+msgid "Graphics & performance"
+msgstr "Графіка й навантаження"
+
+msgid "Graphite"
+msgstr "Графіт"
+
+msgid "Grid: off"
+msgstr "Сітка: вимкнено"
+
+msgid "Grid: on"
+msgstr "Сітка: увімкнено"
+
+msgid "Group chat"
+msgstr "Груповий чат"
+
+msgid "Group name"
+msgstr "Назва групи"
+
+msgid "Groups"
+msgstr "Групи"
+
+msgid "Guide ↗"
+msgstr "Довідник ↗"
+
+msgid "Hard"
+msgstr "Складна"
+
+msgid "Hardcore"
+msgstr "Хардкор"
+
+msgid "Hat · all faces"
+msgstr "Шапка · всі грані"
+
+msgid "Hat · face"
+msgstr "Шапка · обличчя"
+
+msgid "Head"
+msgstr "Голова"
+
+msgid "Head · all faces"
+msgstr "Голова · всі грані"
+
+msgid "Hide games and currency"
+msgstr "Сховати ігри і валюту"
+
+msgid "Hide launcher after launch"
+msgstr "Сховати лаунчер після запуску"
+
+msgid "Historical Minecraft beta releases."
+msgstr "Історичні бета-версії Minecraft."
+
+msgid "History"
+msgstr "Історія"
+
+msgid "Hits: "
+msgstr "Удари: "
+
+msgid "HOST"
+msgstr "ХОСТ"
+
+msgid "Host"
+msgstr "Хост"
+
+msgid "HOST CONTROLS"
+msgstr "ХОСТ І КЕРУВАННЯ"
+
+msgid "Host the server on this computer for live console access."
+msgstr "Запустити сервер на цьому комп'ютері, щоб відкрити консоль."
+
+msgid "Host your own world"
+msgstr "Ваш сервер — свій світ"
+
+msgid "How to see each other’s skins"
+msgstr "Як побачити скіни один одного"
+
+msgid "I accept the Minecraft EULA"
+msgstr "Я приймаю Minecraft EULA"
+
+msgid "I have read and accept the Minecraft EULA"
+msgstr "Я прочитав умови Minecraft EULA та приймаю їх"
+
+msgid "I understand"
+msgstr "Я розумію ризик."
+
+msgid "Identify JAR files using Modrinth hashes"
+msgstr "Звірити хеш JAR із Modrinth"
+
+msgid "Identify with Modrinth"
+msgstr "Розпізнати через Modrinth"
+
+msgid "Ignore explicit GC requests"
+msgstr "Ігнорувати примусову очистку"
+
+msgid "Image · click to open"
+msgstr "Ілюстрація · натисніть, щоб відкрити"
+
+msgid "ImCraft website ↗"
+msgstr "Сайт ImCraft ↗"
+
+msgid "ImLauncher automatically selects a compatible Java runtime."
+msgstr "ImLauncher автоматично вибере сумісну Java."
+
+msgid "ImLauncher checks each mod on Modrinth and lists compatible versions. Confirm to create a separate instance named “"
+msgstr "Старый збір не змінюється. Спочатку ImLauncher перевіряє кожен мод через Modrinth і показує повний список: що переносимо і що не. Після підтвердження створить новий збір «"
+
+msgid "ImLauncher checks your Java installation before launch. Instances inherit compatible settings."
+msgstr "Лаунчер перевіряє параметри вибраної Java перед запуском. Збірки успадковують сумісні налаштування."
+
+msgid "ImLauncher is running in the background"
+msgstr "ImLauncher працює у фоновому режимі"
+
+msgid "ImLauncher normally reserves at least 20% of physical RAM for Windows. Using the red zone lets Minecraft take nearly all available memory and may cause paging, freezes or a crash."
+msgstr "ImLauncher зазвичай залишає щонайменше 20% фізичної оперативної пам'яті системи. Якщо дозволити червону зону, Minecraft зможе зайняти майже всю пам'ять: Windows може почати активно використовувати файл підкачки, віснути або завершити гру. Це розширена налаштування — Знайдіть, що вона включена."
+
+msgid "ImLauncher players on your LAN appear here."
+msgstr "Іграчі ImLauncher в локальній мережі з'являться тут."
+
+msgid "ImLauncher selects a compatible loader and checks your combination before creating the instance."
+msgstr "ImLauncher автоматично вибирає сумісний завантажувач і перевіряє комбінацію перед створенням."
+
+msgid "ImLauncher skins in game"
+msgstr "Скури ImLauncher в грі"
+
+msgid "ImLauncher • Minecraft is running"
+msgstr "ImLauncher • Minecraft запущений"
+
+msgid "ImLauncher • running in the background"
+msgstr "ImLauncher • працює у фоновому режимі"
+
+msgid "ImLink is off"
+msgstr "ImLink виключений"
+
+msgid "ImLink request"
+msgstr "Запитання ImLink"
+
+msgid "Import"
+msgstr "Імпорт"
+
+msgid "Import from link"
+msgstr "Імпорт по посиланню"
+
+msgid "Import PNG"
+msgstr "Імпорт PNG"
+
+msgid "Import style"
+msgstr "Імпорт стилю"
+
+msgid "Import · "
+msgstr "Імпорт · "
+
+msgid "Imported instance settings"
+msgstr "Параметри імпортованої збірки"
+
+msgid "Importing…"
+msgstr "Імпортуємо…"
+
+msgid "IN PROGRESS"
+msgstr "ВИКОНУЄТЬСЯ"
+
+msgid "Include the current instance name in your status."
+msgstr "Додавати назву поточної колекції до статусу."
+
+msgid "Install"
+msgstr "Встановити"
+
+msgid "Install into instance"
+msgstr "Установка в складанні"
+
+msgid "Install this release"
+msgstr "Встановити цей випуск"
+
+msgid "INSTALLATION / LAUNCH PROGRESS"
+msgstr "ПЕРЕБІГ ВСТАНОВЛЕННЯ / ЗАПУСКУ"
+
+msgid "Installed"
+msgstr "Установлені"
+
+msgid "Installed and queued items are on the left. Add content in the center."
+msgstr "Ліворуч — встановлені файли й черга на наступний запуск. У центрі можна додати нові."
+
+msgid "INSTALLED MODS"
+msgstr "ВСТАНОВЛЕНІ МОДИ"
+
+msgid "Installing…"
+msgstr "Установка…"
+
+msgctxt "variant-2"
+msgid "Installing…"
+msgstr "Встановлюємо…"
+
+msgid "INSTANCE & SYNC"
+msgstr "ЗБІРКА Й СИНХРОНІЗАЦІЯ"
+
+msgid "Instance folder"
+msgstr "Тека збірки"
+
+msgid "Instance menu"
+msgstr "Меню збірки"
+
+msgid "Instance to play with · optional"
+msgstr "Збір для гри · не обов 'язково"
+
+msgid "Instance worlds"
+msgstr "Світи збірки"
+
+msgid "INSTANCES TO IMPORT"
+msgstr "ЗБІРКИ ДЛЯ ІМПОРТУ"
+
+msgid "Interface"
+msgstr "Інтерфейс"
+
+msgid "Invite to my world"
+msgstr "Запросити до мого світу"
+
+msgid "Invite to world"
+msgstr "Запросити до світу"
+
+msgid "Items"
+msgstr "Предмети"
+
+msgid "Jacket · chest"
+msgstr "Куртка · груди"
+
+msgid "Java & garbage collection"
+msgstr "Java й збирач сміття"
+
+msgid "Java is running · Minecraft is starting"
+msgstr "Процес Java жив · Minecraft ще запускається."
+
+msgid "Java is running · waiting for Minecraft to finish starting"
+msgstr "Java вже запущена · чекаємо на повну готовість Minecraft"
+
+msgid "JAVA PROCESS CPU"
+msgstr "CPU ПРОЦЕСУ JAVA"
+
+msgid "JAVA PROCESS RAM"
+msgstr "ПАМ’ЯТЬ ПРОЦЕСУ JAVA"
+
+msgid "Java process stopped"
+msgstr "Процес Java не запущений"
+
+msgid "Java, memory & GC →"
+msgstr "Java, пам'ять і GC →"
+
+msgid "Keep ImLauncher in the tray and stay connected to friends."
+msgstr "Лаунчер залишиться в тройці і продовжить зв'язок з друзями."
+
+msgid "Keep ImLauncher open until the operation finishes."
+msgstr "Не закрийте ImLauncher, поки операція не завершиться."
+
+msgid "Keep limit"
+msgstr "Оставити захист"
+
+msgid "Keep progression"
+msgstr "Залишити поступове відкриття"
+
+msgid "KiB/s"
+msgstr "КБ/с"
+
+msgid "Laby catalog · search by tag"
+msgstr "Каталог Laby · пошук по тегам"
+
+msgid "LAN and privacy"
+msgstr "Локальна мережа і конфіденційність"
+
+msgid "LAN REVISION"
+msgstr "ВЕРСІЯ В LAN"
+
+msgid "LAN sync"
+msgstr "Синхронізація LAN"
+
+msgid "LAST / CURRENT HOST"
+msgstr "ОСТАННІЙ / ПОТОЧНИЙ ХОСТ"
+
+msgid "Later"
+msgstr "Пізніше"
+
+msgid "Latest"
+msgstr "Остання"
+
+msgid "Latest log analysis and quick actions."
+msgstr "Останній аналіз логів і швидкі дії."
+
+msgid "Launch"
+msgstr "Запуск"
+
+msgid "Launch diagnostics"
+msgstr "Діагностика запуску"
+
+msgid "LAUNCH PROFILE"
+msgstr "ПРОФІЛЬ ЗАПУСКУ"
+
+msgid "Launch settings"
+msgstr "Налаштування запуску"
+
+msgid "Launch with launcher settings"
+msgstr "Запуск із налаштуваннями лаунчера"
+
+msgid "Launcher settings"
+msgstr "Налаштування лаунчера"
+
+msgid "Lavender"
+msgstr "Лаванда"
+
+msgid "LAYERS & PARTS"
+msgstr "ШАРИ Й ЧАСТИНИ"
+
+msgid "Leave the version empty to see all compatible packs."
+msgstr "Версія не може бути зазначена — тоді ми покажуємо всі сумісні комплектування."
+
+msgid "Left"
+msgstr "Ліворуч"
+
+msgid "Left arm"
+msgstr "Ліва рука"
+
+msgid "Left leg"
+msgstr "Ліва нога"
+
+msgid "Left-drag to rotate · scroll to zoom"
+msgstr "ЛКМ — обертання · коліщатко — масштаб"
+
+msgid "Let friends request to join a world opened to LAN."
+msgstr "Друзі зможуть запросити вхід у світ, відкритий для LAN."
+
+msgid "Let friends see your game status."
+msgstr "Друзі побачать, як ти граєш."
+
+msgid "Library"
+msgstr "Бібліотека"
+
+msgid "Lightweight"
+msgstr "Ощадливий"
+
+msgctxt "variant-2"
+msgid "Lightweight"
+msgstr "Легкі"
+
+msgid "Link file"
+msgstr "Файл посилання"
+
+msgid "LIVE CONSOLE · HOSTED ON THIS PC"
+msgstr "КОНСОЛЬ · СЕРВЕР НА ЦЬОМУ ПК"
+
+msgid "LOADER"
+msgstr "ЗАВАНТАЖУВАЧ"
+
+msgid "LOADER VERSION"
+msgstr "ВЕРСІЯ ЗАВАНТАЖУВАЧА"
+
+msgid "Loader version · leave blank for automatic selection"
+msgstr "Версія завантажувача · пусте = підбирати автоматично"
+
+msgid "Loading catalog…"
+msgstr "Завантажуємо каталог…"
+
+msgid "Loading character…"
+msgstr "Готуємо персонажа…"
+
+msgid "Loading description…"
+msgstr "Готуємо опис…"
+
+msgid "Loading modpacks…"
+msgstr "Завантажуємо збірки…"
+
+msgid "Loading more…"
+msgstr "Завантажуємо ще…"
+
+msgid "Loading next page…"
+msgstr "Завантажуємо наступну сторінку…"
+
+msgid "Loading screenshots…"
+msgstr "Збираємо кадри…"
+
+msgid "Loading versions…"
+msgstr "Завантажуємо версії…"
+
+msgid "Loading…"
+msgstr "Завантажуємо…"
+
+msgctxt "variant-2"
+msgid "Loading…"
+msgstr "Завантаження…"
+
+msgid "local #"
+msgstr "локально #"
+
+msgid "LOCAL & LAN SERVERS"
+msgstr "МОЇ СЕРВЕРИ Й СЕРВЕРИ LAN"
+
+msgid "Local copy · rev. "
+msgstr "Локальна копія · версія "
+
+msgid "LOCAL HOST TPS"
+msgstr "TPS ЛОКАЛЬНОГО ХОСТА"
+
+msgid "LOCAL REVISION"
+msgstr "ЛОКАЛЬНА ВЕРСІЯ"
+
+msgid "Local saves for this instance."
+msgstr "Локальні збереження цієї збірки."
+
+msgid "Local selection: "
+msgstr "Вибрано локально: "
+
+msgid "Local servers, saved addresses and shared worlds"
+msgstr "Локальні сервери, улюблені адреси і спільні світи"
+
+msgid "Local · hosted on this PC"
+msgstr "Локальний · працює у мене."
+
+msgid "Looking for installed launchers…"
+msgstr "Шукаємо встановлені лаунчери…"
+
+msgid "Lower launcher priority"
+msgstr "Зниження пріоритету лаунчера"
+
+msgid "LUCKY TIMING"
+msgstr "ВДАЛА МИТЬ"
+
+msgid "Magic"
+msgstr "Магія"
+
+msgid "Make ImLauncher yours"
+msgstr "Налаштуйте ImLauncher під себе"
+
+msgid "Manage"
+msgstr "Керування"
+
+msgid "Manage local worlds, backups, ZIP exports and LAN transfers. Online maps require a provider with a dedicated world category."
+msgstr "Локальні світи, копії, ZIP-експорт і безпечна LAN-передача. Онлайн каталог карт не відображається, поки провайдер не подає окремий тип проекту world/map."
+
+msgid "Maximum"
+msgstr "Максімум"
+
+msgid "MB"
+msgstr "МБ"
+
+msgid "mc.im-craft.ru  ·  copy"
+msgstr "mc.im-craft.ru  ·  копіювати"
+
+msgid "Memory, Java and garbage collection"
+msgstr "Пам’ять, Java й збирач сміття"
+
+msgid "Migrate to a new Minecraft version"
+msgstr "Перенести збірку на нову версію Minecraft"
+
+msgid "Migration report"
+msgstr "Звіт про перенесення"
+
+msgid "Minecraft and mods are always free to launch. Hide games and currency to unlock all decorations while keeping your earned progress."
+msgstr "Запуск Minecraft і мода завжди безкоштовні. Якщо приховати ігри і валюту, всі оформлення доступні без покупки; заробітий прогрес збережеся."
+
+msgid "Minecraft is ready for connections"
+msgstr "Minecraft повністю готовий · підключення дозволені"
+
+msgid "Minecraft is ready to accept connections"
+msgstr "Java жива · Minecraft готовий приймати підключення"
+
+msgid "Minecraft is running"
+msgstr "Minecraft запущений"
+
+msgid "Minecraft memory"
+msgstr "Пам’ять Minecraft"
+
+msgid "MINECRAFT VERSION"
+msgstr "ВЕРСІЯ MINECRAFT"
+
+msgid "Minecraft, e.g. 1.21.1"
+msgstr "Minecraft, наприклад, 1.21.1"
+
+msgid "Minimize wizard and test launch"
+msgstr "Звернути майстер і перевірити запуск"
+
+msgid "Minimum"
+msgstr "Мінімум"
+
+msgid "Mirror: off"
+msgstr "Віддзеркалення: вимкнено"
+
+msgid "Mirror: on"
+msgstr "Віддзеркалення: увімкнено"
+
+msgid "Mix library layouts, cards, menus and profile decorations in the Studio. Change colors and backgrounds in Settings."
+msgstr "Вигляд бібліотеки, карточки, меню збірки і профіль вибираються окремо в Ательє. Коліри і їх фон — у звичайних налаштуваннях."
+
+msgid "Mobs"
+msgstr "Моби"
+
+msgid "Mod"
+msgstr "Мод"
+
+msgid "Mod conflict wizard"
+msgstr "Майстер пошуку конфлікту"
+
+msgid "Model: Alex"
+msgstr "Модель: Алекс"
+
+msgid "Model: Steve"
+msgstr "Модель: Стів"
+
+msgid "Models"
+msgstr "Моделі"
+
+msgid "Modpack catalog"
+msgstr "Каталог модпаків"
+
+msgid "Modrinth modpacks"
+msgstr "Збірки Modrinth"
+
+msgid "Mods"
+msgstr "Моди"
+
+msgid "Mods with their own graphics options may override these settings."
+msgstr "Моди з власними налаштуваннями графіки можуть змінювати ці параметри."
+
+msgid "More skins / retry"
+msgstr "Ще скини / повторить"
+
+msgid "Multiplayer"
+msgstr "Мультиплейер"
+
+msgid "MUTUAL CONSENT"
+msgstr "ВЗАЄМНА ЗГОДА"
+
+msgid "My instance"
+msgstr "Моя збірка"
+
+msgid "n/a"
+msgstr "н/д"
+
+msgid "NAME"
+msgstr "НАЗВА"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "Names come from join and leave events."
+msgstr "Ім'я читаються з подій join/leave. Пінг і геймеод не видумуються."
+
+msgid "Network diagnostics"
+msgstr "Діагностика мережі"
+
+msgid "NEW ADVENTURE"
+msgstr "НОВА ПРИГОДА"
+
+msgid "New game"
+msgstr "Нова партія"
+
+msgid "New group"
+msgstr "Нова група"
+
+msgid "New instance"
+msgstr "Нова збірка"
+
+msgid "NEW VERSION"
+msgstr "Нова версія"
+
+msgid "Newest"
+msgstr "Нові"
+
+msgid "Newest first"
+msgstr "Спочатку нові"
+
+msgid "Next"
+msgstr "Далі"
+
+msgid "No active host · start this server on your computer"
+msgstr "Активного хосту немає — сервер можна запустити на цьому комп 'ютері"
+
+msgid "No file selected"
+msgstr "Файл не вибраний"
+
+msgid "No file selected · download automatically"
+msgstr "Не вибрано — автоматично завантажити"
+
+msgid "no instance"
+msgstr "немає збірки"
+
+msgid "No instance selected"
+msgstr "Збірку не вибрано"
+
+msgid "No instances match these filters"
+msgstr "Жодна збірка не відповідає фільтрам"
+
+msgid "No launchers found. Select a launcher folder manually."
+msgstr "Ланчери не знайдені. Ви можете вибрати їх папку вручну."
+
+msgid "No logs analyzed yet."
+msgstr "Логі не були аналізовані."
+
+msgid "No matches found."
+msgstr "Нічого не було знайдено."
+
+msgid "No matching screenshots yet"
+msgstr "Поки немає відповідних знімків екрана"
+
+msgid "No matching versions. Change your search or release type, or turn off the compatibility filter."
+msgstr "Немає відповідних версій. Змінить пошук, тип виходу або відключіть фільтр сумісності."
+
+msgid "No mods yet."
+msgstr "Модів поки немає."
+
+msgid "No players"
+msgstr "Немає гравців."
+
+msgid "No repeats"
+msgstr "Без повтору"
+
+msgid "No resource packs yet."
+msgstr "Ресурспаків ще немає."
+
+msgid "No rollback available yet"
+msgstr "Поки немає копії для відновлення"
+
+msgid "No server has been prepared for this instance yet"
+msgstr "Сервер для цього збірки ще не готовий"
+
+msgid "No servers found yet"
+msgstr "поки нічого не знайдено."
+
+msgid "No shaders yet."
+msgstr "Шейдерів ще немає."
+
+msgid "No skin selected"
+msgstr "Скін не вибрано"
+
+msgid "No worlds yet."
+msgstr "Світів поки немає."
+
+msgid "No zapret folder selected."
+msgstr "Папка zapret не вибрана."
+
+msgid "nobody"
+msgstr "ніхто"
+
+msgid "Nobody online"
+msgstr "Нікого."
+
+msgid "Normal"
+msgstr "Звичайна"
+
+msgid "Nothing found"
+msgstr "Нічого не знайдено."
+
+msgid "Observatory"
+msgstr "Обсерваторія"
+
+msgid "Ocean"
+msgstr "Океан"
+
+msgid "Offer world"
+msgstr "Запропонувати світ"
+
+msgid "Official Modrinth"
+msgstr "Офіційний Modrinth"
+
+msgid "Old alphas"
+msgstr "Старий Альфа"
+
+msgid "Old betas"
+msgstr "Старый Beta"
+
+msgid "Oldest first"
+msgstr "Спочатку старі"
+
+msgid "One current world revision · one active host · direct sync with ImLink"
+msgstr "Одна актуальна ревизія світу · один активний хост · синхронізація безпосередньо через ImLink"
+
+msgid "Only the local host can run commands"
+msgstr "Команди доступні тільки для локального хосту"
+
+msgid "Open"
+msgstr "Відкрити"
+
+msgid "Open catalog"
+msgstr "Відкрити каталог"
+
+msgid "Open file"
+msgstr "Відкрити файл"
+
+msgid "Open folder"
+msgstr "Відкрити папку"
+
+msgid "Open ImLauncher"
+msgstr "Відкрити ImLauncher"
+
+msgid "Open instance"
+msgstr "Відкрити збірку"
+
+msgid "Open log"
+msgstr "Відкрити журнал"
+
+msgid "Open saves folder"
+msgstr "Відкрити теку saves"
+
+msgid "Open the catalog and select a skin"
+msgstr "Відкрийте каталог і виберіть скін"
+
+msgid "Open the library when Minecraft closes."
+msgstr "Відкрити бібліотеку, коли Minecraft закінчиться."
+
+msgid "Open this section to get available loader versions."
+msgstr "Відкрийте розділ, щоб отримати версію завантажувача."
+
+msgid "Open world · trading · community projects"
+msgstr "Відкритий світ · торгівля · спільні проекти"
+
+msgid "Open zapret folder"
+msgstr "Відкрити папку zapret"
+
+msgid "Opening instance"
+msgstr "Відкриваємо збірку"
+
+msgid "Opening…"
+msgstr "Відкриємо…"
+
+msgid "Optimization"
+msgstr "Оптимізація"
+
+msgid "ORBIT"
+msgstr "ОРБІТА"
+
+msgid "Original crash happened again"
+msgstr "Початковий зрив повторився"
+
+msgid "Original crash is gone"
+msgstr "Початковий зрив зник"
+
+msgid "Other"
+msgstr "Інші"
+
+msgid "Out of stock"
+msgstr "Запас вичерпано"
+
+msgid "Outer layer hidden · show"
+msgstr "Верхній шар приховано · показати"
+
+msgid "Outer layer visible · hide"
+msgstr "Верхній шар видимий · приховати"
+
+msgid "Output updates live. Forge installers do not report the time remaining."
+msgstr "Технічний висновок оновлюється в реальному часі. Для Forge точний час, який залишився, не повідомляє установник."
+
+msgid "Panel transparency"
+msgstr "Прозорість панелей"
+
+msgid "PANELS"
+msgstr "ПАНЕЛІ"
+
+msgid "Paper, Purpur and Folia use plugins. Folia requires compatible plugins."
+msgstr "Paper/Purpur/Folia використовують плагини, а не моди Fabric/Forge. Folia вимагає сумісних плагінів."
+
+msgid "Parallel threads"
+msgstr "Паралельні потоки"
+
+msgid "Parallel · throughput"
+msgstr "Parallel · пропускна здатність"
+
+msgid "Particles"
+msgstr "Частинки"
+
+msgid "Past month"
+msgstr "За місяць"
+
+msgid "Past week"
+msgstr "За тиждень"
+
+msgid "Past year"
+msgstr "За рік"
+
+msgid "Paste"
+msgstr "Вставити"
+
+msgid "Paste a link or select an .impack file."
+msgstr "Вставте посилання або виберіть файл .impack."
+
+msgid "Path to zapret folder"
+msgstr "Шлях до папки zapret"
+
+msgid "Pause background scans"
+msgstr "Призупинити сканування позаду"
+
+msgid "Peaceful"
+msgstr "Мирна"
+
+msgid "Pick an instance"
+msgstr "У що пограти?"
+
+msgid "Pickaxe "
+msgstr "Кірка "
+
+msgid "Pickaxe returning…"
+msgstr "Кирка повертається…"
+
+msgid "Pickaxe V · max level"
+msgstr "Кірка V · максимум"
+
+msgid "PLAY"
+msgstr "ГРАТИ"
+
+msgid "Play"
+msgstr "Грати"
+
+msgid "Play  →"
+msgstr "Грати  →"
+
+msgid "Play on ImCraft  →"
+msgstr "Грати на ImCraft  →"
+
+msgid "Play on server"
+msgstr "Грати на сервері"
+
+msgid "Player limit"
+msgstr "Ліміт гравців"
+
+msgid "PLAYERS"
+msgstr "ГРАВЦІ"
+
+msgid "Players"
+msgstr "Гравці"
+
+msgid "PLAYERS ONLINE"
+msgstr "ГРАВЦІ ОНЛАЙН"
+
+msgid "PNG, JPG or WebP. Images retain their proportions."
+msgstr "PNG, JPG або WebP. Пропорції зображення зберігаються."
+
+msgid "Point at the character to pick a pixel"
+msgstr "Наведіть на персонаж — виберіть піксель"
+
+msgid "Popular"
+msgstr "Популярні"
+
+msgid "Port"
+msgstr "Порт"
+
+msgid "Portals"
+msgstr "Портали"
+
+msgid "Preallocate memory at startup"
+msgstr "Підготувати пам'ять при запуску"
+
+msgid "PREPARE SERVER"
+msgstr "ПІДГОТУВАТИ СЕРВЕР"
+
+msgid "Prepare test"
+msgstr "Підготуйте перевірку"
+
+msgid "Preparing…"
+msgstr "Підготовка…"
+
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+msgctxt "variant-2"
+msgid "Preview"
+msgstr "Приміряти"
+
+msgid "Preview contents"
+msgstr "Перевірити вміст"
+
+msgid "Preview in interface"
+msgstr "Переглянути в інтерфейсі"
+
+msgid "Preview · balance and saved style are unchanged"
+msgstr "Приклад · баланс і збережений стиль не змінилися"
+
+msgid "Process started · waiting for ready signal"
+msgstr "Процес запущено · чекаємо на Done"
+
+msgid "Process stopped"
+msgstr "Процес зупинен"
+
+msgid "Profile"
+msgstr "Профіль"
+
+msgid "Profile & skin →"
+msgstr "Профіль і скін →"
+
+msgid "Profile and gift"
+msgstr "Профіль і подарунок"
+
+msgid "Profile title"
+msgstr "Титул профілю"
+
+msgid "Progress unavailable"
+msgstr "Прогрес недоступний"
+
+msgid "Progression and free customization"
+msgstr "Прогрес і вільна оформлення"
+
+msgid "Quality"
+msgstr "Красивий світ"
+
+msgid "Quests"
+msgstr "Квести"
+
+msgid "QUEUED"
+msgstr "У ЧЕРЗІ"
+
+msgid "Quit"
+msgstr "Вихід"
+
+msgid "RAM ON THIS PC"
+msgstr "ПАМ’ЯТЬ ЦЬОГО ПК"
+
+msgid "Read Minecraft EULA ↗"
+msgstr "Читати Minecraft EULA ↗"
+
+msgid "Reading archive and identifying versions…"
+msgstr "Читати архів і знайти точні версії…"
+
+msgid "Reading dependencies and checking files…"
+msgstr "Читати залежність і перевіряти файли…"
+
+msgid "Reading instance settings…"
+msgstr "Читаємо параметри збірки…"
+
+msgid "Reading instances… You can keep using this window."
+msgstr "Читаємо збірки. Це вікно залишається доступним.…"
+
+msgid "Reading Minecraft and loader versions…"
+msgstr "Читаємо версії Minecraft і завантажувачі…"
+
+msgid "Ready"
+msgstr "Готово"
+
+msgid "Ready only"
+msgstr "Тільки готові"
+
+msgid "Realistic"
+msgstr "Реалізм"
+
+msgid "Recently updated"
+msgstr "Оновлені"
+
+msgid "Recipient: "
+msgstr "Поймавець: "
+
+msgid "Red"
+msgstr "Черв."
+
+msgid "Redo"
+msgstr "Повторити"
+
+msgid "Reduce background activity while Minecraft is running."
+msgstr "Зменшити активність фона, поки Minecraft запущений."
+
+msgid "Reduce disk usage while playing."
+msgstr "Зниження навантаження на диск під час гри."
+
+msgid "Refresh list"
+msgstr "Оновити список"
+
+msgid "Refresh status"
+msgstr "Оновити стан"
+
+msgid "Release"
+msgstr "Реліз"
+
+msgid "Releases"
+msgstr "Релізи"
+
+msgid "Relevance"
+msgstr "Релевантні"
+
+msgid "Relic archive"
+msgstr "Архів реліквій"
+
+msgid "Relic\narchive"
+msgstr "Архів\nреліквій"
+
+msgid "Remote Java is running · server is starting"
+msgstr "Віддалений процес Java жив · сервер все ще запускається"
+
+msgid "Remote server ready for connections"
+msgstr "Дистанційний Minecraft готовий і приймає гравців"
+
+msgid "REMOTE SERVER · HOSTED BY "
+msgstr "ВІДДАЛЕНИЙ СЕРВЕР · ХОСТ "
+
+msgid "Remove"
+msgstr "Видалити"
+
+msgctxt "variant-2"
+msgid "Remove"
+msgstr "Прибрати"
+
+msgid "Remove the memory limit?"
+msgstr "Зняти обмеження оперативної пам'яті?"
+
+msgid "Remove “"
+msgstr "Видалити «"
+
+msgid "Render distance · chunks"
+msgstr "Дальність промальовування · чанки"
+
+msgid "REPORTED TPS"
+msgstr "TPS сервера"
+
+msgid "Request a friend’s world"
+msgstr "Попросити світ у друга"
+
+msgid "Request to join world"
+msgstr "Просити доступ до світу"
+
+msgid "Requests · "
+msgstr "Запити · "
+
+msgid "Reset"
+msgstr "Скинути"
+
+msgid "Reset camera"
+msgstr "Скинути камеру"
+
+msgid "Reset filters"
+msgstr "Скинути фільтри"
+
+msgid "Reset shapes"
+msgstr "Скинути форми"
+
+msgid "Resource pack"
+msgstr "Пакет ресурсів"
+
+msgid "Resource packs"
+msgstr "Пакети ресурсів"
+
+msgid "RESOURCE PACKS"
+msgstr "ПАКЕТИ РЕСУРСІВ"
+
+msgid "Restart"
+msgstr "Перезавантаження"
+
+msgid "Restart zapret as usual to apply the updated domain list."
+msgstr "Щоб нові домени почали оброблятися, перезапустити zapret звичайним способом. ImLauncher не перезапускає сервіс сам і не виконує .bat на ім'я адміністратора без вашої дії."
+
+msgid "Restore all"
+msgstr "Відновити все"
+
+msgid "Restore default cover"
+msgstr "Відновити стандартну обкладинку"
+
+msgid "Resume progression"
+msgstr "Відновити прогрес"
+
+msgid "Retry"
+msgstr "Повторити"
+
+msgid "Retry launch"
+msgstr "Повторити запуск"
+
+msgid "Review the detected values and correct any details before importing."
+msgstr "Автодозначення вже виконано. Якщо вихідний лаунчер зберігає дані нестандартно, виправляйте їх вручну перед імпортом."
+
+msgid "Revisions"
+msgstr "Ревізії"
+
+msgid "Right"
+msgstr "Праворуч"
+
+msgid "Right arm"
+msgstr "Права рука"
+
+msgid "Right leg"
+msgstr "Права нога"
+
+msgid "Roll back update"
+msgstr "Відкотити оновлення"
+
+msgid "ROLLBACK"
+msgstr "ВІДНОВЛЕННЯ"
+
+msgid "ROLLBACK AVAILABLE"
+msgstr "ВІДНОВЛЕННЯ ДОСТУПНЕ"
+
+msgid "Rose"
+msgstr "Троянда"
+
+msgid "Rotate model"
+msgstr "Обертати модель"
+
+msgid "Rules and rewards"
+msgstr "Правила та нагороди"
+
+msgid "Run network diagnostics to test DNS, TCP/443 and HTTPS for Minecraft services."
+msgstr "Запустіть діагностику мережі для перевірки DNS, TCP/443 і HTTPS сервісів Minecraft."
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Save all"
+msgstr "Зберегти все"
+
+msgid "Save RAM"
+msgstr "Економія пам’яті"
+
+msgid "Save resources"
+msgstr "Заощаджувати ресурси"
+
+msgid "Save server"
+msgstr "Зберегти сервер"
+
+msgid "Save settings"
+msgstr "Зберегти параметри"
+
+msgid "Save title"
+msgstr "Зберегти титул"
+
+msgid "Saving…"
+msgstr "Зберігаємо…"
+
+msgid "Screenshots"
+msgstr "Скриншоти"
+
+msgid "Search"
+msgstr "Знайти"
+
+msgid "Search installed mods…"
+msgstr "Знайти встановлений мод…"
+
+msgid "Search modpacks… or leave blank"
+msgstr "Пошук збірків… можна залишити порожнім."
+
+msgid "Search mods…"
+msgstr "Пошук модів…"
+
+msgid "Search resource packs…"
+msgstr "Пошук пакетів ресурсів…"
+
+msgid "Search shaders…"
+msgstr "Шукати шейдерів…"
+
+msgid "Searching…"
+msgstr "Пошук…"
+
+msgid "SECONDARY TEXT"
+msgstr "ДРУГОРЯДНИЙ ТЕКСТ"
+
+msgid "SECTOR"
+msgstr "СЕКТОР"
+
+msgid "See your own and friends’ skins. A client component is installed on first launch."
+msgstr "Свою скін і скіни друзів. При першому запуску встановлюється клієнтський компонент."
+
+msgid "Select a friend or add their local IP address. Chat becomes available once they accept."
+msgstr "Виберіть друга або додайте його по локальному IP-адресі. Повідомлення стане доступним після підтвердження."
+
+msgid "Select a log and click “Preview” to read it in Crash Doctor."
+msgstr "Виберіть журнал і натисніть «Перегляд», щоб відкрити його в Crash Doctor."
+
+msgid "Select a Minecraft version and check compatibility first."
+msgstr "Спочатку виберіть нову версію Minecraft і запустить перевірку сумісності."
+
+msgid "Select a player"
+msgstr "Виберіть гравця"
+
+msgid "Select a preset and customize its colors."
+msgstr "Почніть з переліку. Кожен колір можна змінити окремо."
+
+msgid "Select a release to preview its mods, resources, shaders and bundled worlds."
+msgstr "Виберіть випуск і знайдіть його склад: моди, ресурси, шейдерів і вбудовані світи."
+
+msgid "Select a screenshot to use as this instance’s cover"
+msgstr "Натисніть на знімок, щоб зробити його обкладинкою збірки"
+
+msgid "Select a server or create one"
+msgstr "Вибрати сервер або створити новий"
+
+msgid "Select a shared server"
+msgstr "Виберіть MultiServer"
+
+msgid "Select an instance and set up your server."
+msgstr "Виберіть збірку й підготуйте сервер."
+
+msgid "Select an instance first"
+msgstr "Перш за все виберіть збірку"
+
+msgid "Select an instance or create one for the server"
+msgstr "Виберіть збірку або створюйте окрему для сервера"
+
+msgid "Select an instance to find its ImTrust download"
+msgstr "Виберіть збірку, щоб знайти відповідний ImTrust"
+
+msgid "Select the instance where you want to save the world."
+msgstr "Спочатку виберіть збір для збереження миру."
+
+msgid "Select the instances to import. Their format is detected automatically."
+msgstr "Формат визначається автоматично — виберіть тільки потрібні збірки"
+
+msgid "Select your zapret installation if Minecraft services are unavailable."
+msgstr "Підключіть свою папку zapret, якщо послуги Minecraft недоступні."
+
+msgid "Selected"
+msgstr "Вибрано"
+
+msgid "Semi-realistic"
+msgstr "Напівреалізм"
+
+msgid "Send"
+msgstr "Надіслати"
+
+msgid "Send selected world"
+msgstr "Надіслати вибраний світ"
+
+msgid "Send to friend"
+msgstr "Другові"
+
+msgid "Serial · small modpacks"
+msgstr "Serial · невеликі збірки"
+
+msgid "Server"
+msgstr "Сервер"
+
+msgid "Server address"
+msgstr "Адрес сервера"
+
+msgid "Server companion"
+msgstr "Ближче до сервера"
+
+msgid "Server console command…"
+msgstr "Команда консолі сервера…"
+
+msgid "SERVER CONTROLS"
+msgstr "КЕРУВАННЯ СЕРВЕРОМ"
+
+msgid "Server folder"
+msgstr "Тека сервера"
+
+msgid "Server hosted by "
+msgstr "Сервер жив і працює у "
+
+msgid "Server JAR · manual installation or download override"
+msgstr "Сервер JAR · для ручної установки або заміни автозавантаження"
+
+msgid "Server on another computer"
+msgstr "Сервер на іншому комп ' ютері"
+
+msgid "SERVER ONLINE"
+msgstr "СЕРВЕР ПРАЦЮЄ"
+
+msgid "Server output appears here after startup."
+msgstr "stdout/stderr сервера з'явиться тут після запуску."
+
+msgctxt "variant-2"
+msgid "Server output appears here after startup."
+msgstr "stdout/stderr з'явиться тут після запуску."
+
+msgid "Server ready"
+msgstr "Сервер повністю готовий"
+
+msgid "Server resources"
+msgstr "Ресурси сервера"
+
+msgid "Server settings"
+msgstr "Параметри сервера"
+
+msgid "Server setup"
+msgstr "Настройка сервера"
+
+msgid "Server software and Minecraft version"
+msgstr "Ядро і версія Minecraft"
+
+msgid "SERVER STARTING"
+msgstr "СЕРВЕР ЗАПУСКАЄТЬСЯ"
+
+msgid "Server stopped"
+msgstr "Сервер не запущений"
+
+msgid "SERVER STOPPED"
+msgstr "СЕРВЕР ЗУПИНЕНО"
+
+msgid "Servers"
+msgstr "Сервери"
+
+msgid "Set each color using #RRGGBB."
+msgstr "Кожен колір — окремо. Формат #RRGGBB."
+
+msgid "Set the starting amount and the maximum memory Minecraft can use."
+msgstr "Мінімум — пам’ять під час запуску, максимум — межа для гри."
+
+msgid "Settings"
+msgstr "Налаштування"
+
+msgctxt "variant-2"
+msgid "Settings"
+msgstr "Параметри"
+
+msgid "Shader"
+msgstr "Шейдер"
+
+msgid "Shaders"
+msgstr "Шейдери"
+
+msgid "SHADERS"
+msgstr "ШЕЙДЕРИ"
+
+msgid "Share instance"
+msgstr "Поділитися збіркою"
+
+msgid "Share link…"
+msgstr "Поділитися посиланням…"
+
+msgid "Shared servers"
+msgstr "Мульти-сервери"
+
+msgid "Shared worlds / Multi"
+msgstr "Об'єднані світи / Multi"
+
+msgid "Sharing is on. A friend can get a copy."
+msgstr "Передача включена. Друг може отримати копію."
+
+msgid "Shenandoah support depends on your Java distribution. ImLauncher checks it before launch."
+msgstr "Підтримка Shenandoah залежить від збірки Java. Лаунчер перевірить її перед запуском."
+
+msgid "Shenandoah · low latency"
+msgstr "Shenandoah · короткі паузи"
+
+msgid "Show arcade"
+msgstr "Показувати аркаду"
+
+msgid "Show full body"
+msgstr "Показати все тіло"
+
+msgid "Show instance name"
+msgstr "Показати назву збірки"
+
+msgid "Show joinable session"
+msgstr "Показувати доступну сесію"
+
+msgid "Show launcher after the game"
+msgstr "Відновити вікно після гри"
+
+msgid "Show more screenshots"
+msgstr "Показати ще знімки"
+
+msgid "Show when I’m playing"
+msgstr "Показувати, коли я граю"
+
+msgid "Showing "
+msgstr "Показані "
+
+msgid "SIDE"
+msgstr "СТОРОНА"
+
+msgid "Simple"
+msgstr "Простий стиль"
+
+msgid "Simulation distance · chunks"
+msgstr "Дальність симуляції · чанки"
+
+msgid "Singleplayer worlds appear here. Copy a world, export it as a ZIP, or send it to a friend through ImLink after they accept."
+msgstr "Тут з’являться одиночні світи збірки. Світ можна скопіювати, експортувати в ZIP або запропонувати другові через ImLink. Передача почнеться після підтвердження одержувачем."
+
+msgid "SKIN"
+msgstr "СКІН"
+
+msgid "Skin catalog"
+msgstr "Каталог скінів"
+
+msgid "Skin preview"
+msgstr "Перегляд скіна"
+
+msgid "Smooth"
+msgstr "Плавність"
+
+msgid "Snapshots"
+msgstr "Знімки розробки"
+
+msgid "Some instance records need attention"
+msgstr "Потрібно перевірити записи збірок"
+
+msgid "SORT BY"
+msgstr "СОРТУВАННЯ"
+
+msgid "Sounds"
+msgstr "Звуки"
+
+msgid "Spectator"
+msgstr "Спостерігач"
+
+msgid "SPINNING · waiting for the result"
+msgstr "МЕХАНІЗМ ОБЕРТАЄТЬСЯ · чекаємо на зупинку"
+
+msgid "Spinning…"
+msgstr "Обертання…"
+
+msgid "Stable Minecraft releases for everyday play."
+msgstr "Стабільні версії Minecraft для повсякденної гри."
+
+msgid "Stable only"
+msgstr "Тільки релізи"
+
+msgid "Start / open"
+msgstr "Почати / відкрити"
+
+msgid "Start a conversation. Your messages will still be here after restarting."
+msgstr "Почніть розмову. Історія залишиться тут після перезапуску."
+
+msgid "Start and play"
+msgstr "Запустити й грати"
+
+msgid "START HOSTING"
+msgstr "ЗАПУСТИТИ Й СТАТИ ХОСТОМ"
+
+msgid "START SERVER"
+msgstr "ЗАПУСТИТИ СЕРВЕР"
+
+msgid "Start server"
+msgstr "Запустити сервер"
+
+msgid "Start · 30 seconds"
+msgstr "Почати · 30 секунд"
+
+msgid "STATUS"
+msgstr "СТАН"
+
+msgid "Steve model · wide arms"
+msgstr "Модель Стіва · широкі руки"
+
+msgid "Steve · wide arms"
+msgstr "Steve · широкі руки"
+
+msgid "Stop"
+msgstr "Зупинити"
+
+msgid "Stop gracefully"
+msgstr "Коректно зупинити"
+
+msgid "Stop server"
+msgstr "Зупинити сервер"
+
+msgid "Storage"
+msgstr "Сховища"
+
+msgid "Strike the ore"
+msgstr "Ударити по руді"
+
+msgid "Studio"
+msgstr "Ательє"
+
+msgid "Studio & arcade"
+msgstr "Ательє й аркада"
+
+msgid "Studio: library layouts, profile decorations, menus and more →"
+msgstr "Ательє: види бібліотеки, окраси профілю, меню і вільна оформлення →"
+
+msgid "Sunset"
+msgstr "Захід сонця"
+
+msgid "SURFACES"
+msgstr "ПОВЕРХНІ"
+
+msgid "Survival"
+msgstr "Виживання"
+
+msgid "Suspected mods · select one to disable"
+msgstr "Підозрювані моди · виберіть, які вимкнути"
+
+msgid "SYNC FIRST"
+msgstr "СПЕРШУ СИНХРОНІЗУВАТИ"
+
+msgid "Sync local copy"
+msgstr "Синхронізувати копію"
+
+msgid "SYNC REQUIRED"
+msgstr "ПОТРІБНА СИНХРОНІЗАЦІЯ"
+
+msgid "Take a screenshot with F2 in Minecraft or change the filters."
+msgstr "Зробіть знімок у грі клавішею F2 або змініть фільтри."
+
+msgid "Target pause, ms"
+msgstr "Цільова пауза, мс"
+
+msgid "Technology"
+msgstr "Технології"
+
+msgid "Terminal"
+msgstr "Термінал"
+
+msgid "Test all services"
+msgstr "Перевірити всі сервіси"
+
+msgid "Test the catalog, Minecraft, loaders, Java, skins and ImCraft. Libraries and assets can fall back to BMCLAPI with hash verification."
+msgstr "Каталог, Minecraft, завантажувачі, Java, скини і ImCraft. Для бібліотек і ресурсів: офіційний джерело → BMCLAPI при помилках, з перевіркою геша."
+
+msgid "TEXT"
+msgstr "ТЕКСТ"
+
+msgid "The address is saved in Minecraft. Supported versions connect automatically using Quick Play."
+msgstr "Адресу буде збережено в Minecraft. Якщо версія підтримує Quick Play, гра підключиться автоматично."
+
+msgid "The host can run commands. This view shows server status, players and the current world revision."
+msgstr "Дистанційна консоль спеціально не транслюється по LAN. Тут можна побачити стан сервера, гравців і ревизію; команда виконує поточний хост."
+
+msgid "The log does not identify a specific mod to disable."
+msgstr "У журналі не вказано конкретний мод для вимкнення."
+
+msgid "The mod reports client and mod information. Moderators can request a detailed check."
+msgstr "Мод передає відомості про клієнт і його моди. Модератор може запитати докладну перевірку."
+
+msgid "The new loader downloads on the next launch. You can select the previous version again."
+msgstr "Новий завантажувач буде завантажено під час наступного запуску. Minecraft і моди збережуться. Попередню версію можна знову вибрати зі списку."
+
+msgid "The owner approved your request. Click “Connect” to sync your instance and join."
+msgstr "Владар світу дозволив підключення. Натисніть «Підключатися»щоб синхронізувати збір і входити."
+
+msgid "The red area marks the range that can leave too little memory for Windows."
+msgstr "Червона частина шкали залишиться світлою як зона ризику."
+
+msgid "The remaining memory is available to Windows and background apps."
+msgstr "Решта пам’яті доступна системі та фоновим програмам."
+
+msgid "The server is available. ImLauncher checks for a newer world revision before startup."
+msgstr "Сервер вільний. Перед запуском ImLauncher перевіряє, що локальна копія не старше копій друзів."
+
+msgid "The wizard temporarily disables groups of mods to narrow down the cause. Shared libraries stay enabled. Report a different error separately."
+msgstr "Мастер тимчасово відключає групи модів і допомагає звузити круг. Загальні бібліотеки залишаються включеними. Інше повідомлення про помилку не вважається повторюванням початкового збою."
+
+msgid "Themed"
+msgstr "Тематичні"
+
+msgid "Themes"
+msgstr "Готові теми"
+
+msgctxt "variant-2"
+msgid "Themes"
+msgstr "Теми"
+
+msgid "These are possible causes. Disable selected mods to test them. Other mods may depend on shared libraries."
+msgstr "Причини ймовірно. Відключіть вибрані способи для перевірки; файли будуть збережені. Бібліотеки можуть бути потрібні іншим моделям."
+
+msgid "These selections override the detected Minecraft and loader versions. Java and RAM settings are imported when available."
+msgstr "Якщо Minecraft або завантажувач визначені неправильно, ці значення мають пріоритет над автоматичними при імпорту. Java і RAM, якщо це можливо, все одно беруться з початкового лаунчера."
+
+msgid "These settings apply to this instance."
+msgstr "Ці налаштування діють лише для цієї збірки."
+
+msgid "This computer is hosting. Shut down the server gracefully to publish a new world revision."
+msgstr "Цей комп'ютер зараз хост. Зміни світу будуть опубліковані новою ревизією після правильного зупинення."
+
+msgid "This deletes the stopped server’s runtime, worlds, settings and local backups. Your client instance is kept."
+msgstr "Будуть видалені серверний runtime, серверні світи, конфігурації і локальні резервні файли цього сервера. Сама збірка клієнтів залишиться. Не можна видалити запущений сервер."
+
+msgid "This entry stores the address and selected instance. The owner manages the server itself."
+msgstr "Тут зберігається адреса і обрана контингента. Запуск і налаштування самого сервера управляється його власником."
+
+msgid "This JAR will be removed from this instance. You can reinstall it from the catalog."
+msgstr "JAR буде видалена з цієї колекції. Якщо він потрібен знову, його можна встановити з каталогу."
+
+msgid "This permanently deletes the world from this instance’s saves folder. Make a copy or export a ZIP first if you want to keep it."
+msgstr "Мир буде видалений з вибраних збірки. Це локальна операція без корзини ImLauncher. Якщо мир потрібен — Перше зробіть копію або ZIP-експорт."
+
+msgid "This permanently removes the instance folder, including its mods, worlds and screenshots."
+msgstr "Фолдору збірки, її моди, світи і скриншоти будуть видалені з диска. Ця акція не може бути скасована."
+
+msgid "This resource pack will be removed from the instance."
+msgstr "Ресурспак буде видалений з цієї колекції."
+
+msgid "This shader pack will be removed from the instance."
+msgstr "Шейдерпак буде видалений з цієї групи."
+
+msgid "Three symbols. One moment."
+msgstr "Три символи. Одна мить."
+
+msgid "Today"
+msgstr "За день"
+
+msgid "TOOLS"
+msgstr "ІНСТРУМЕНТИ"
+
+msgid "Torso"
+msgstr "Торс"
+
+msgid "Total bandwidth limit"
+msgstr "Общий ліміт швидкості"
+
+msgid "Total instances: "
+msgstr "Усього збірок: "
+
+msgid "Touch the stars before they fade."
+msgstr "Торкніться світла, поки воно не згасло."
+
+msgid "Traveler"
+msgstr "Мандрівник"
+
+msgid "TRAVELER’S PASSPORT"
+msgstr "ПАСПОРТ МАНДРІВНИКА"
+
+msgid "Traveler’s shelf"
+msgstr "Полиця мандрівника"
+
+msgid "Try another tag, such as Cat, Anime or Hoodie."
+msgstr "Спробуйте інший тег. Наприклад, Cat, Anime або Hoodie."
+
+msgid "Try on"
+msgstr "Примірка без покупки"
+
+msgid "Try your luck"
+msgstr "Спробувати удачу"
+
+msgid "Uncover the light in the stone."
+msgstr "Пробуди світло в камені."
+
+msgid "Undo mod disabling"
+msgstr "Знову ввімкнути вимкнені моди"
+
+msgid "Unlock all decorations"
+msgstr "Відкрити всі оформлення"
+
+msgid "Unlock and equip"
+msgstr "Відкрити й застосувати"
+
+msgid "Unlock everything"
+msgstr "Відкрийте. Я придумаю, що робити."
+
+msgid "Unlock everything?"
+msgstr "Відкрити все?"
+
+msgid "Unusual"
+msgstr "Дивні"
+
+msgid "Update"
+msgstr "Оновити"
+
+msgid "Update all mods"
+msgstr "Оновити всі моди"
+
+msgid "UPDATE CENTER"
+msgstr "ЦЕНТР ОНОВЛЕНЬ"
+
+msgid "Update instance loader"
+msgstr "Оновити завантажувач збірки"
+
+msgid "Update mods, roll back for seven days, or migrate to another Minecraft version."
+msgstr "Оновлення модів, відновлення протягом 7 днів і перенесення збірки на іншу версію Minecraft."
+
+msgid "Updates"
+msgstr "Оновлення"
+
+msgid "Updating…"
+msgstr "Оновлюємо…"
+
+msgid "Upload PNG"
+msgstr "Завантажити PNG"
+
+msgid "Use an instance screenshot"
+msgstr "Обкладення з скриншотів збірки"
+
+msgid "Use as instance cover"
+msgstr "Використати як обкладинку збірки"
+
+msgid "Username"
+msgstr "Нік"
+
+msgid "Using launcher defaults"
+msgstr "Використовуються загальні налаштування лаунчера"
+
+msgid "Utilities"
+msgstr "Утиліти"
+
+msgid "Vanilla style"
+msgstr "Ванільний стиль"
+
+msgid "Verify official accounts (online-mode)"
+msgstr "Перевірка офіційних рахунків (online-mode)"
+
+msgid "VERSION"
+msgstr "ВЕРСІЯ"
+
+msgid "Version number, Minecraft version, loader, file…"
+msgstr "Номер версії, Minecraft, завантажувач, файл…"
+
+msgid "Versions"
+msgstr "Версії"
+
+msgid "Versions to show"
+msgstr "Які версії показувати"
+
+msgid "Versions · "
+msgstr "Версії · "
+
+msgid "View"
+msgstr "Переглянути"
+
+msgid "VIOLET"
+msgstr "ФІОЛЕТОВИЙ"
+
+msgid "WARNINGS"
+msgstr "ПОПЕРЕДЖЕННЯ"
+
+msgid "Wear skin"
+msgstr "Застосувати скін"
+
+msgid "Where shall we go today?"
+msgstr "Куди ми їдемо сьогодні?"
+
+msgid "Where to next?"
+msgstr "Куди ми підемо?"
+
+msgid "Which kind of server?"
+msgstr "Який сервер додати?"
+
+msgid "While playing"
+msgstr "Поведінка під час гри"
+
+msgid "WORKSPACE"
+msgstr "ПРОСТІР"
+
+msgid "World"
+msgstr "Світ"
+
+msgid "World collection"
+msgstr "Колекція світів"
+
+msgid "World files transfer directly between computers."
+msgstr "Мири не завантажуються в хмару ImLauncher: файли передаються безпосередньо між комп'ютерами."
+
+msgid "World folder name"
+msgstr "Назва папки світу"
+
+msgid "World gallery"
+msgstr "Галерея світів"
+
+msgid "World generation"
+msgstr "Генерація світу"
+
+msgid "World map ↗"
+msgstr "Карта світу ↗"
+
+msgid "WORLD REVISION"
+msgstr "ВЕРСІЯ СВІТУ"
+
+msgid "World revisions sync directly between ImLauncher clients on your LAN."
+msgstr "Ревізії світу синхронізуються безпосередньо між ImLauncher в локальній мережі."
+
+msgid "World seed · leave blank for a random seed"
+msgstr "Зерно світу · порожньо = випадкове"
+
+msgid "Worlds"
+msgstr "Світи"
+
+msgid "WORLDS"
+msgstr "СВІТИ"
+
+msgid "Worlds are shared separately and require confirmation."
+msgstr "Мири передаються окремо і тільки за підтвердженням."
+
+msgid "Worlds · collections · adventures"
+msgstr "Мири · колекція · маленькі пригоди"
+
+msgid "Write a message…"
+msgstr "Написати повідомлення…"
+
+msgid "You can create a local server without linking a client instance."
+msgstr "Локальний сервер не залежить від наличию клієнтської сборки."
+
+msgid "You choose which changes to apply."
+msgstr "Зміни не застосовуються автоматично."
+
+msgid "Your background"
+msgstr "Твій фон"
+
+msgid "Your ImLauncher"
+msgstr "Ваш ImLauncher"
+
+msgid "Your instances"
+msgstr "Твої збірки"
+
+msgid "Your instances will appear here"
+msgstr "Тут з’являться ваші збірки"
+
+msgid "Your Minecraft stories · "
+msgstr "Твої історії в Minecraft · "
+
+msgid "Your server. Your stories."
+msgstr "Ваш сервер. Ваші історії."
+
+msgid "zapret lists updated"
+msgstr "Списки zapret оновлені"
+
+msgid "Zero"
+msgstr "Нуль"
+
+msgid "ZGC requires Java 17+. Generational mode is optional in Java 21–22 and automatic in newer releases."
+msgstr "ZGC потребує Java 17+. У Java 21–22 можна ввімкнути покоління, у новіших версіях вони вмикаються автоматично."
+
+msgid "ZGC · low latency"
+msgstr "ZGC · короткі паузи"
+
+msgid "Zoom +"
+msgstr "Масштаб +"
+
+msgid "←  Back"
+msgstr "←  Назад"
+
+msgid "− Decor"
+msgstr "- Декор"
+
+msgid "− Zoom"
+msgstr "- Масштаб"
+
+msgid "◆ ×12   ✦ ×8\nAny pair ×2"
+msgstr "◆ ×12   ✦ ×8\nБудь-яка пара × 2"
+
+msgid "● Server online · "
+msgstr "● Сервер працює · "
+
+msgid "★ Favorites only"
+msgstr "★ Лише обрані"
+
+msgid "☆ All screenshots"
+msgstr "☆ Всі кадри"
+
+msgid "✓ Compatible with the selected instance"
+msgstr "✓ Сумісний з обраним набором"
+
+msgid "✧\nPick an instance from your library with the compass"
+msgstr "✧\nВиберіть збірку — компас знайде світ з вашої бібліотеки."
+
+msgctxt "setup"
+msgid "Initial setup"
+msgstr "Початкове налаштування"
+
+msgctxt "setup"
+msgid "Choose your language"
+msgstr "Обери мову"
+
+msgctxt "setup"
+msgid "Select your interface language."
+msgstr "Обери мову інтерфейсу."
+
+msgctxt "setup"
+msgid "Your local account"
+msgstr "Твій локальний обліковий запис"
+
+msgctxt "setup"
+msgid "Game performance"
+msgstr "Продуктивність гри"
+
+msgctxt "setup"
+msgid "Choose the nickname you will use in Minecraft and with launcher friends."
+msgstr "Цей нік бачитимуть у Minecraft і твої друзі в лаунчері."
+
+msgctxt "setup"
+msgid "Choose default memory and graphics settings for your game."
+msgstr "Обери типові налаштування пам’яті та графіки для гри."
+
+msgctxt "setup"
+msgid "Minecraft nickname"
+msgstr "Нік у Minecraft"
+
+msgctxt "setup"
+msgid "3–16 characters: A–Z, a–z, 0–9 or underscore."
+msgstr "Від 3 до 16 символів: латинські літери, цифри або підкреслення."
+
+msgctxt "setup"
+msgid "Keep current settings"
+msgstr "Зберегти поточні налаштування"
+
+msgctxt "setup"
+msgid "Use your existing launcher configuration"
+msgstr "Використати поточні налаштування лаунчера"
+
+msgctxt "setup"
+msgid "Light"
+msgstr "Ощадний"
+
+msgctxt "setup"
+msgid "Balanced"
+msgstr "Збалансований"
+
+msgctxt "setup"
+msgid "Quality"
+msgstr "Якість"
+
+msgctxt "setup"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "setup"
+msgid "Continue"
+msgstr "Далі"
+
+msgctxt "setup"
+msgid "Finish setup"
+msgstr "Завершити"
+
+msgctxt "setup"
+msgid "Language & initial setup"
+msgstr "Мова й початкове налаштування"
+
+msgctxt "setup"
+msgid "Cut"
+msgstr "Вирізати"
+
+msgctxt "setup"
+msgid "Copy"
+msgstr "Копіювати"
+
+msgctxt "setup"
+msgid "Paste"
+msgstr "Вставити"
+
+msgctxt "setup"
+msgid "Undo"
+msgstr "Скасувати"
+
+msgctxt "setup"
+msgid "Redo"
+msgstr "Повторити"
+
+msgctxt "setup"
+msgid "Select all"
+msgstr "Виділити все"
+
+msgctxt "setup"
+msgid "Use 3–16 letters (A–Z), digits, or underscores."
+msgstr "Введи від 3 до 16 латинських літер, цифр або знаків підкреслення."
+
+msgctxt "setup"
+msgid "Could not save your settings"
+msgstr "Не вдалося зберегти налаштування"
+
+msgctxt "setup"
+msgid "Ready to play."
+msgstr "Можна починати гру."
+
+msgctxt "setup"
+msgid "Up to 3 GB · 8 chunks · 60 FPS"
+msgstr "До 3 ГБ · 8 чанків · 60 FPS"
+
+msgctxt "setup"
+msgid "Up to 4 GB · 12 chunks · 120 FPS"
+msgstr "До 4 ГБ · 12 чанків · 120 FPS"
+
+msgctxt "setup"
+msgid "Up to 6 GB · 20 chunks · 144 FPS"
+msgstr "До 6 ГБ · 20 чанків · 144 FPS"

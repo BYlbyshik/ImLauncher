@@ -15,8 +15,8 @@ pub const DEFAULT_SOCIAL_PORT: u16 = 48_891;
 pub fn parse_peer_address(raw:&str)->Result<SocketAddr,String>{
     let value=raw.trim_matches(|c:char|c.is_whitespace()||matches!(c,'\u{feff}'|'\u{200b}'|'"'|'\''));
     let value=value.strip_prefix("imlink://friend/").unwrap_or(value).trim_end_matches('/');
-    let address=value.parse::<IpAddr>().map(|ip|SocketAddr::new(ip,DEFAULT_SOCIAL_PORT)).or_else(|_|value.parse::<SocketAddr>()).map_err(|_|"Нужен IP друга в LAN/VPN, например 26.12.34.56 или 100.90.80.70:48891".to_string())?;
-    if address.port()==0||!is_private_or_local(address.ip()){return Err("Укажи адрес друга в домашней сети, Radmin, Tailscale или Hamachi. Прямой интернет без VPN этим способом не поддерживается.".into())}
+    let address=value.parse::<IpAddr>().map(|ip|SocketAddr::new(ip,DEFAULT_SOCIAL_PORT)).or_else(|_|value.parse::<SocketAddr>()).map_err(|_|crate::locale::tr("Нужен IP друга в LAN/VPN, например 26.12.34.56 или 100.90.80.70:48891").to_string())?;
+    if address.port()==0||!is_private_or_local(address.ip()){return Err(crate::locale::tr("Укажи адрес друга в домашней сети, Radmin, Tailscale или Hamachi. Прямой интернет без VPN этим способом не поддерживается.").into())}
     Ok(address)
 }
 const SOCIAL_PORT_FALLBACKS: u16 = 8;
@@ -136,7 +136,7 @@ impl SocialState {
             text: sanitize_chat(&text),
             received_unix: now_unix(),
             outgoing: true,
-            delivery: "Отправляется…".into(),
+            delivery: crate::locale::tr("Отправляется…").into(),
         });
         if guard.len() > MAX_CHAT { let drain = guard.len() - MAX_CHAT; guard.drain(0..drain); }
         drop(guard); self.save_history(); id
@@ -439,7 +439,7 @@ fn handle_client(mut stream: TcpStream, from: SocketAddr, presence: Arc<Mutex<Pr
                 group_id: String::new(), group_name: String::new(), group_members: Vec::new(),
                 received_unix: now_unix(),
             });
-            if let Err(error)=result{return respond_error(&mut stream,&format!("Не удалось сохранить приглашение: {error}"))}
+            if let Err(error)=result{return respond_error(&mut stream,&crate::locale::formatted("Не удалось сохранить приглашение: {error}", &[], &[("error", format!("{}", error))]))}
             respond_ok(&mut stream, Some(local_presence()))
         }
         WireRequest::FriendAccept { protocol, request_id, nickname, presence: remote_presence } => {
@@ -478,7 +478,7 @@ fn handle_client(mut stream: TcpStream, from: SocketAddr, presence: Arc<Mutex<Pr
                 text,
                 received_unix: now_unix(),
                 outgoing: false,
-                delivery: "Получено".into(),
+                delivery: crate::locale::tr("Получено").into(),
             });
             respond_ok(&mut stream, Some(local_presence()))
         }
@@ -493,7 +493,7 @@ fn handle_client(mut stream: TcpStream, from: SocketAddr, presence: Arc<Mutex<Pr
                 request_id,
                 kind: "group_invite".into(), sender_nickname: nickname, sender_ip: from.ip(),
                 sender_profile_id: String::new(), sender_social_port: None,
-                detail: format!("Группа «{}» · {} участников", group_name, members.len()),
+                detail: crate::locale::formatted("Группа «{}» · {} участников", &[format!("{}", group_name), format!("{}", members.len())], &[]),
                 group_id, group_name, group_members: members, received_unix: now_unix(),
             })?;
             respond_ok(&mut stream, Some(local_presence()))
@@ -501,22 +501,22 @@ fn handle_client(mut stream: TcpStream, from: SocketAddr, presence: Arc<Mutex<Pr
         WireRequest::SessionInvite { protocol, request_id, nickname, group_id } => {
             let allowed = if group_id.is_empty() { state.peer_is_trusted(from.ip()) } else { state.group_is_trusted(&group_id) && state.group_peer_is_trusted(&group_id, from.ip()) };
             if !allowed { return respond_error(&mut stream, "request requires friendship or accepted group"); }
-            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "session_invite", if group_id.is_empty() { "Приглашает тебя в свою текущую игровую сессию" } else { "Приглашает группу в свою текущую игровую сессию" })?;
+            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "session_invite", if group_id.is_empty() { crate::locale::tr("Приглашает тебя в свою текущую игровую сессию") } else { crate::locale::tr("Приглашает группу в свою текущую игровую сессию") })?;
             respond_ok(&mut stream, Some(local_presence()))
         }
         WireRequest::JoinRequest { protocol, request_id, nickname } => {
             if !state.peer_is_trusted(from.ip()) { return respond_error(&mut stream, "request requires mutual friendship"); }
-            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "join_request", "Просит разрешение подключиться к твоей текущей сессии")?;
+            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "join_request", crate::locale::tr("Просит разрешение подключиться к твоей текущей сессии"))?;
             respond_ok(&mut stream, Some(local_presence()))
         }
         WireRequest::JoinApproved { protocol, request_id, nickname } => {
             if !state.peer_is_trusted(from.ip()) { return respond_error(&mut stream, "request requires mutual friendship"); }
-            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "join_approved", "Разрешил подключиться к своей сессии")?;
+            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "join_approved", crate::locale::tr("Разрешил подключиться к своей сессии"))?;
             respond_ok(&mut stream, Some(local_presence()))
         }
         WireRequest::WorldRequest { protocol, request_id, nickname } => {
             if !state.peer_is_trusted(from.ip()) { return respond_error(&mut stream, "request requires mutual friendship"); }
-            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "world_request", "Просит отправить ему один из твоих локальных миров")?;
+            push_simple_pending(&state, protocol, request_id, nickname, from.ip(), "world_request", crate::locale::tr("Просит отправить ему один из твоих локальных миров"))?;
             respond_ok(&mut stream, Some(local_presence()))
         }
     }
@@ -563,7 +563,7 @@ fn send(ip: IpAddr, port: u16, request: &WireRequest) -> io::Result<WireResponse
             "ImLink social service is unavailable",
         )
     });
-    Err(io::Error::new(error.kind(),format!("ImLink {ip}:{port}: {error}. Оба клиента должны быть в одной VPN-сети, ImLink включён, а входящий TCP-порт {DEFAULT_SOCIAL_PORT} разрешён для приложения в Windows.")))
+    Err(io::Error::new(error.kind(),crate::locale::formatted("ImLink {ip}:{port}: {error}. Оба клиента должны быть в одной VPN-сети, ImLink включён, а входящий TCP-порт {DEFAULT_SOCIAL_PORT} разрешён для приложения в Windows.", &[], &[("ip", format!("{}", ip)), ("port", format!("{}", port)), ("error", format!("{}", error)), ("DEFAULT_SOCIAL_PORT", format!("{}", DEFAULT_SOCIAL_PORT))])))
 }
 
 fn send_once(ip: IpAddr, port: u16, request: &WireRequest) -> io::Result<WireResponse> {
@@ -605,16 +605,16 @@ fn respond_error(stream: &mut TcpStream, error: &str) -> io::Result<()> {
 }
 
 pub fn find_peer(routes:Vec<SocketAddr>,expected:&str,nickname:&str)->io::Result<(SocketAddr,Presence)>{
-    let routes=routes.into_iter().take(16).collect::<Vec<_>>();let first=*routes.first().ok_or_else(||io::Error::other("Нет адресов ImLink"))?;
-    let check=|address:SocketAddr,timeout:Duration|->io::Result<Presence>{let mut stream=TcpStream::connect_timeout(&address,timeout)?;stream.set_read_timeout(Some(timeout))?;stream.set_write_timeout(Some(timeout))?;write_json_frame(&mut stream,&WireRequest::Probe{protocol:PROTOCOL,nickname:nickname.into()})?;let reply:WireResponse=read_json_frame(&mut stream)?;let p=reply.presence.ok_or_else(||io::Error::other("Нет статуса ImLink"))?;if !reply.ok||!valid_presence(&p)||(!expected.is_empty()&&p.profile_id!=expected){return Err(io::Error::other("По этому адресу другой профиль ImLink"))}Ok(p)};
+    let routes=routes.into_iter().take(16).collect::<Vec<_>>();let first=*routes.first().ok_or_else(||io::Error::other(crate::locale::tr("Нет адресов ImLink")))?;
+    let check=|address:SocketAddr,timeout:Duration|->io::Result<Presence>{let mut stream=TcpStream::connect_timeout(&address,timeout)?;stream.set_read_timeout(Some(timeout))?;stream.set_write_timeout(Some(timeout))?;write_json_frame(&mut stream,&WireRequest::Probe{protocol:PROTOCOL,nickname:nickname.into()})?;let reply:WireResponse=read_json_frame(&mut stream)?;let p=reply.presence.ok_or_else(||io::Error::other(crate::locale::tr("Нет статуса ImLink")))?;if !reply.ok||!valid_presence(&p)||(!expected.is_empty()&&p.profile_id!=expected){return Err(io::Error::other(crate::locale::tr("По этому адресу другой профиль ImLink")))}Ok(p)};
     if let Ok(p)=check(first,Duration::from_millis(400)){return Ok((first,p))}
     let (tx,rx)=std::sync::mpsc::channel();
     for address in routes{let tx=tx.clone();let expected=expected.to_string();let nickname=nickname.to_string();thread::spawn(move||{
-        let result=(||{let response=send_once(address.ip(),address.port(),&WireRequest::Probe{protocol:PROTOCOL,nickname})?;let p=response.presence.ok_or_else(||io::Error::other("Нет статуса ImLink"))?;if !response.ok||!valid_presence(&p)||(!expected.is_empty()&&p.profile_id!=expected){return Err(io::Error::other("Другой профиль по адресу"))}Ok((address,p))})();let _=tx.send(result);
+        let result=(||{let response=send_once(address.ip(),address.port(),&WireRequest::Probe{protocol:PROTOCOL,nickname})?;let p=response.presence.ok_or_else(||io::Error::other(crate::locale::tr("Нет статуса ImLink")))?;if !response.ok||!valid_presence(&p)||(!expected.is_empty()&&p.profile_id!=expected){return Err(io::Error::other(crate::locale::tr("Другой профиль по адресу")))}Ok((address,p))})();let _=tx.send(result);
     });}
     drop(tx);let deadline=std::time::Instant::now()+Duration::from_secs(7);let mut last=None;
     while let Ok(result)=rx.recv_timeout(deadline.saturating_duration_since(std::time::Instant::now())){match result{Ok(pair)=>return Ok(pair),Err(e)=>last=Some(e)}}
-    Err(io::Error::new(io::ErrorKind::NotConnected,format!("Ни один проверенный адрес ImLink не ответил: {}",last.map(|e|e.to_string()).unwrap_or_else(||"таймаут".into()))))
+    Err(io::Error::new(io::ErrorKind::NotConnected,crate::locale::formatted("Ни один проверенный адрес ImLink не ответил: {}", &[format!("{}", last.map(|e|e.to_string()).unwrap_or_else(||"таймаут".into()))], &[])))
 }
 
 fn write_json_frame<T: Serialize>(stream: &mut TcpStream, value: &T) -> io::Result<()> {
@@ -656,15 +656,15 @@ pub fn probe_pair(ip:IpAddr,output:&std::path::Path)->Result<(),Box<dyn std::err
     let pa=Arc::new(Mutex::new(Presence{nickname:"ImLink test Alice".into(),profile_id:uuid::Uuid::new_v4().to_string(),..Default::default()}));let pb=Arc::new(Mutex::new(Presence{nickname:"ImLink test Bob".into(),profile_id:uuid::Uuid::new_v4().to_string(),..Default::default()}));
     let _sa=start_social_server(0,pa.clone(),a.clone(),enabled.clone())?;let _sb=start_social_server(0,pb.clone(),b.clone(),enabled.clone())?;
     let ap=pa.lock().unwrap().social_port.unwrap();let bp=pb.lock().unwrap().social_port.unwrap();
-    let presence=probe_peer(ip,bp,"ImLink test Alice")?;if presence.profile_id!=pb.lock().unwrap().profile_id{return Err("Неверная идентичность тестового узла".into())}
+    let presence=probe_peer(ip,bp,"ImLink test Alice")?;if presence.profile_id!=pb.lock().unwrap().profile_id{return Err(crate::locale::tr("Неверная идентичность тестового узла").into())}
     let request=send_friend_request(ip,bp,"ImLink test Alice",&pa.lock().unwrap().clone())?;a.remember_friend_request(&request,ip);
-    let incoming=b.peek_request().ok_or("Тестовое приглашение не получено")?;
-    if incoming.sender_social_port!=Some(ap){return Err("Потерян обратный порт".into())}
+    let incoming=b.peek_request().ok_or(crate::locale::tr("Тестовое приглашение не получено"))?;
+    if incoming.sender_social_port!=Some(ap){return Err(crate::locale::tr("Потерян обратный порт").into())}
     b.trust_peer(incoming.sender_ip);send_friend_accept(ip,ap,&request,"ImLink test Bob",&pb.lock().unwrap().clone())?;
-    let event=a.drain_events().into_iter().find(|e|e.kind=="friend_accepted").ok_or("Подтверждение не получено")?;a.trust_peer(event.peer_ip);
+    let event=a.drain_events().into_iter().find(|e|e.kind=="friend_accepted").ok_or(crate::locale::tr("Подтверждение не получено"))?;a.trust_peer(event.peer_ip);
     let first=send_chat(ip,bp,"ImLink test Alice","test A -> B","")?;let second=send_chat(ip,ap,"ImLink test Bob","test B -> A","")?;
     let received_a=a.chats.lock().unwrap().iter().any(|m|m.message_id==second);let received_b=b.chats.lock().unwrap().iter().any(|m|m.message_id==first);
-    if !received_a||!received_b{return Err("Двусторонний тест чата не пройден".into())}
+    if !received_a||!received_b{return Err(crate::locale::tr("Двусторонний тест чата не пройден").into())}
     enabled.store(false,Ordering::SeqCst);std::fs::create_dir_all(output)?;
     std::fs::write(output.join("result.json"),serde_json::to_vec_pretty(&serde_json::json!({"address":ip,"two_separate_servers":true,"alice_port":ap,"bob_port":bp,"probe":true,"friend_request":true,"reverse_port_preserved":true,"friend_accept":true,"chat_a_to_b":received_b,"chat_b_to_a":received_a,"two_physical_computers":false}))?)?;Ok(())
 }

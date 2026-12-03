@@ -144,13 +144,13 @@ fn safe_world_path(saves_dir: &Path, name: &str) -> io::Result<PathBuf> {
 
 fn next_copy_name(saves_dir: &Path, name: &str) -> PathBuf {
     let base = sanitize_file_name(name);
-    let first = saves_dir.join(format!("{base} - копия"));
+    let first = saves_dir.join(crate::locale::formatted("{base} - копия", &[], &[("base", format!("{}", base))]));
     if !first.exists() { return first; }
     for index in 2..10_000 {
-        let candidate = saves_dir.join(format!("{base} - копия {index}"));
+        let candidate = saves_dir.join(crate::locale::formatted("{base} - копия {index}", &[], &[("base", format!("{}", base)), ("index", format!("{}", index))]));
         if !candidate.exists() { return candidate; }
     }
-    saves_dir.join(format!("{base} - копия {}", SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()))
+    saves_dir.join(crate::locale::formatted("{base} - копия {}", &[format!("{}", SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs())], &[("base", format!("{}", base))]))
 }
 
 fn sanitize_file_name(name: &str) -> String {

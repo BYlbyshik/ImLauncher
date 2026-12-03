@@ -6,28 +6,28 @@ use std::{
 };
 const LIMIT: usize = 16 * 1024 * 1024;
 fn u16_at(b: &[u8], p: &mut usize) -> Result<usize, String> {
-    let s = b.get(*p..*p + 2).ok_or("NBT обрезан")?;
+    let s = b.get(*p..*p + 2).ok_or(crate::locale::tr("NBT обрезан"))?;
     *p += 2;
     Ok(u16::from_be_bytes([s[0], s[1]]) as usize)
 }
 fn count(b: &[u8], p: &mut usize) -> Result<usize, String> {
-    let s = b.get(*p..*p + 4).ok_or("NBT обрезан")?;
+    let s = b.get(*p..*p + 4).ok_or(crate::locale::tr("NBT обрезан"))?;
     *p += 4;
     let n = i32::from_be_bytes(s.try_into().unwrap());
     if n < 0 || n as usize > LIMIT {
-        return Err("Некорректная длина NBT".into());
+        return Err(crate::locale::tr("Некорректная длина NBT").into());
     }
     Ok(n as usize)
 }
 fn string(b: &[u8], p: &mut usize) -> Result<String, String> {
     let n = u16_at(b, p)?;
-    let s = b.get(*p..*p + n).ok_or("NBT обрезан")?;
+    let s = b.get(*p..*p + n).ok_or(crate::locale::tr("NBT обрезан"))?;
     *p += n;
     Ok(String::from_utf8_lossy(s).into())
 }
 fn skip(b: &[u8], p: &mut usize, kind: u8, depth: u32) -> Result<(), String> {
     if depth > 64 {
-        return Err("Слишком глубокий NBT".into());
+        return Err(crate::locale::tr("Слишком глубокий NBT").into());
     }
     let size = match kind {
         0 => 0,
@@ -38,11 +38,11 @@ fn skip(b: &[u8], p: &mut usize, kind: u8, depth: u32) -> Result<(), String> {
         7 => count(b, p)?,
         8 => u16_at(b, p)?,
         9 => {
-            let t = *b.get(*p).ok_or("NBT обрезан")?;
+            let t = *b.get(*p).ok_or(crate::locale::tr("NBT обрезан"))?;
             *p += 1;
             let n = count(b, p)?;
             if t == 0 && n > 0 {
-                return Err("Пустой тип списка NBT".into());
+                return Err(crate::locale::tr("Пустой тип списка NBT").into());
             }
             for _ in 0..n {
                 skip(b, p, t, depth + 1)?;
@@ -51,7 +51,7 @@ fn skip(b: &[u8], p: &mut usize, kind: u8, depth: u32) -> Result<(), String> {
         }
         10 => {
             loop {
-                let t = *b.get(*p).ok_or("NBT обрезан")?;
+                let t = *b.get(*p).ok_or(crate::locale::tr("NBT обрезан"))?;
                 *p += 1;
                 if t == 0 {
                     break;
@@ -63,11 +63,11 @@ fn skip(b: &[u8], p: &mut usize, kind: u8, depth: u32) -> Result<(), String> {
         }
         11 => count(b, p)?.checked_mul(4).ok_or("NBT overflow")?,
         12 => count(b, p)?.checked_mul(8).ok_or("NBT overflow")?,
-        _ => return Err("Неизвестный тип NBT".into()),
+        _ => return Err(crate::locale::tr("Неизвестный тип NBT").into()),
     };
     *p = p.checked_add(size).ok_or("NBT overflow")?;
     if *p > b.len() {
-        return Err("NBT обрезан".into());
+        return Err(crate::locale::tr("NBT обрезан").into());
     }
     Ok(())
 }
@@ -123,7 +123,7 @@ fn ip_of(bytes: &[u8]) -> Result<String, String> {
 }
 pub fn merge(bytes: &[u8], name: &str, address: &str) -> Result<Vec<u8>, String> {
     if bytes.first() != Some(&10) {
-        return Err("servers.dat имеет неизвестный формат; исходник сохранён".into());
+        return Err(crate::locale::tr("servers.dat имеет неизвестный формат; исходник сохранён").into());
     }
     let mut p = 1;
     string(bytes, &mut p)?;
@@ -131,7 +131,7 @@ pub fn merge(bytes: &[u8], name: &str, address: &str) -> Result<Vec<u8>, String>
     let mut found = false;
     loop {
         let start = p;
-        let kind = *bytes.get(p).ok_or("NBT обрезан")?;
+        let kind = *bytes.get(p).ok_or(crate::locale::tr("NBT обрезан"))?;
         p += 1;
         if kind == 0 {
             break;
@@ -139,14 +139,14 @@ pub fn merge(bytes: &[u8], name: &str, address: &str) -> Result<Vec<u8>, String>
         let key = string(bytes, &mut p)?;
         if key == "servers" && kind == 9 {
             if found {
-                return Err("Повторный список servers".into());
+                return Err(crate::locale::tr("Повторный список servers").into());
             }
             found = true;
-            let t = *bytes.get(p).ok_or("NBT обрезан")?;
+            let t = *bytes.get(p).ok_or(crate::locale::tr("NBT обрезан"))?;
             p += 1;
             let n = count(bytes, &mut p)?;
             if t != 10 && !(t == 0 && n == 0) {
-                return Err("Некорректный список servers".into());
+                return Err(crate::locale::tr("Некорректный список servers").into());
             }
             let mut entries = Vec::new();
             let mut exists = false;
@@ -175,7 +175,7 @@ pub fn merge(bytes: &[u8], name: &str, address: &str) -> Result<Vec<u8>, String>
         }
     }
     if p != bytes.len() {
-        return Err("Лишние данные в NBT; файл не изменён".into());
+        return Err(crate::locale::tr("Лишние данные в NBT; файл не изменён").into());
     }
     if !found {
         out.extend([9, 0, 7]);
@@ -195,7 +195,7 @@ pub fn upsert(game_dir: &Path, name: &str, address: &str) -> Result<(), String> 
         Err(e) => return Err(e.to_string()),
     };
     if old.len() > LIMIT {
-        return Err("servers.dat больше 16 МБ".into());
+        return Err(crate::locale::tr("servers.dat больше 16 МБ").into());
     }
     let gz = old.starts_with(&[31, 139]);
     let bytes = if gz {
@@ -205,7 +205,7 @@ pub fn upsert(game_dir: &Path, name: &str, address: &str) -> Result<(), String> 
             .read_to_end(&mut b)
             .map_err(|e| e.to_string())?;
         if b.len() > LIMIT {
-            return Err("NBT больше 16 МБ".into());
+            return Err(crate::locale::tr("NBT больше 16 МБ").into());
         }
         b
     } else {
@@ -233,7 +233,7 @@ pub fn normalize_address(raw: &str) -> Result<String, String> {
             .chars()
             .any(|c| c.is_whitespace() || "/\\\0\r\n".contains(c))
     {
-        return Err("Укажи адрес host:port, например play.example.org:25565".into());
+        return Err(crate::locale::tr("Укажи адрес host:port, например play.example.org:25565").into());
     }
     if value.parse::<std::net::SocketAddr>().is_ok() {
         return Ok(value.into());
@@ -255,7 +255,7 @@ pub fn normalize_address(raw: &str) -> Result<String, String> {
             .all(|c| c.is_ascii_alphanumeric() || b".-_".contains(&c))
         || port.is_none_or(|p| p == 0)
     {
-        return Err("Некорректный адрес или порт сервера".into());
+        return Err(crate::locale::tr("Некорректный адрес или порт сервера").into());
     }
     Ok(format!("{host}:{}", port.unwrap()))
 }

@@ -58,7 +58,7 @@ pub type SharedPackState = Arc<Mutex<Option<SharedPack>>>;
 pub fn prepare_session_pack(instance:&Instance,state:&SharedPackState,publish:bool)->io::Result<bool>{
     if !publish{return Ok(false)}
     let pack=build_shared_pack(instance)?;
-    *state.lock().map_err(|_|io::Error::other("Состояние передачи сборки недоступно"))?=Some(pack);
+    *state.lock().map_err(|_|io::Error::other(crate::locale::tr("Состояние передачи сборки недоступно")))?=Some(pack);
     Ok(true)
 }
 
@@ -87,7 +87,7 @@ pub fn build_shared_pack(instance: &Instance) -> io::Result<SharedPack> {
             let entry = entry.map_err(io::Error::other)?;
             if !entry.file_type().is_file() || entry.file_type().is_symlink() { continue; }
             let meta = entry.metadata().map_err(io::Error::other)?;
-            if meta.len() > MAX_FILE_SIZE { return Err(io::Error::new(io::ErrorKind::InvalidData, format!("Файл слишком велик для передачи: {}",entry.path().display()))); }
+            if meta.len() > MAX_FILE_SIZE { return Err(io::Error::new(io::ErrorKind::InvalidData, crate::locale::formatted("Файл слишком велик для передачи: {}", &[format!("{}", entry.path().display())], &[]))); }
             let rel = entry.path().strip_prefix(&instance.game_dir).map_err(io::Error::other)?;
             let rel = rel.to_string_lossy().replace('\\', "/");
             let Some(rel) = sanitize_pack_path(&rel) else { continue; };
@@ -250,7 +250,7 @@ pub fn synchronize_pack(
         if current {
             instance.mods=crate::content::scanner::scan_mod_directory(&root.join("mods"))?;
             save_instance(paths,&instance)?;
-            progress("Сборка уже актуальна: повторная загрузка и backup не нужны".into(),100);
+            progress(crate::locale::tr("Сборка уже актуальна: повторная загрузка и backup не нужны").into(),100);
             return Ok(instance);
         }
     }
@@ -265,7 +265,7 @@ pub fn synchronize_pack(
             if root.join(area).is_dir() {
                 for entry in WalkDir::new(root.join(area)).follow_links(false) {
                     let entry = entry.map_err(io::Error::other)?;
-                    if entry.file_type().is_symlink() { return Err(io::Error::new(io::ErrorKind::PermissionDenied,"Ссылка в области синхронизации")); }
+                    if entry.file_type().is_symlink() { return Err(io::Error::new(io::ErrorKind::PermissionDenied,crate::locale::tr("Ссылка в области синхронизации"))); }
                     let target = stage.join(entry.path().strip_prefix(&root).map_err(io::Error::other)?);
                     if entry.file_type().is_dir() { fs::create_dir_all(&target)?; }
                     else { fs::copy(entry.path(), target)?; }
@@ -286,7 +286,7 @@ pub fn synchronize_pack(
             let target = safe_destination(&stage, &stage_canon, &file.relative_path)?;
             let current = target.is_file() && fs::metadata(&target)?.len() == file.size && sha256_file(&target)?.eq_ignore_ascii_case(&file.sha256);
             if !current {
-                progress(format!("Получаем {}", file.relative_path), (index * 90 / total_files) as i32);
+                progress(crate::locale::formatted("Получаем {}", &[format!("{}", file.relative_path)], &[]), (index * 90 / total_files) as i32);
                 let mut error = None;
                 for attempt in 0..3 {
                     match download_file(paths, ip, port, file, &target) { Ok(()) => { error = None; break; }, Err(e) => error = Some(e) }
@@ -340,7 +340,7 @@ pub fn synchronize_pack(
         let count=snapshots.len().saturating_sub(3);
         for (_,path) in snapshots.into_iter().take(count){let _=fs::remove_dir_all(path);}
     }
-    progress("Сборка обновлена; локальные миры сохранены".into(), 100);
+    progress(crate::locale::tr("Сборка обновлена; локальные миры сохранены").into(), 100);
     Ok(instance)
 }
 
@@ -417,7 +417,7 @@ fn validate_manifest(manifest: &PackManifest) -> io::Result<()> {
         total = total.saturating_add(file.size);
         if total > MAX_PACK_SIZE { return Err(io::Error::new(io::ErrorKind::InvalidData, "pack too large")); }
     }
-    if serde_json::to_vec(manifest).map_err(io::Error::other)?.len() > MAX_JSON { return Err(io::Error::new(io::ErrorKind::InvalidData, "Список файлов сборки слишком велик")); }
+    if serde_json::to_vec(manifest).map_err(io::Error::other)?.len() > MAX_JSON { return Err(io::Error::new(io::ErrorKind::InvalidData, crate::locale::tr("Список файлов сборки слишком велик"))); }
     Ok(())
 }
 

@@ -27,7 +27,7 @@ fn select_artifact(version:&str,loader:&LoaderKind)->Option<Artifact>{
 pub fn supports(version:&str,loader:&LoaderKind)->bool{select_artifact(version,loader).is_some()}
 
 pub fn support_label(instance:&Instance)->String{
-    if let Some(spec)=artifact(instance){format!("Модуль скинов: {}. Если он вызовет подтверждённый вылет, ImLauncher отключит его для этой сборки и повторит запуск один раз.",spec.filename)}else{"Для этого сочетания Minecraft и загрузчика автоматический модуль скинов не проверен. Он не будет добавлен; игра запускается без него.".into()}
+    if let Some(spec)=artifact(instance){crate::locale::formatted("Модуль скинов: {}. Если он вызовет подтверждённый вылет, ImLauncher отключит его для этой сборки и повторит запуск один раз.", &[format!("{}", spec.filename)], &[])}else{crate::locale::tr("Для этого сочетания Minecraft и загрузчика автоматический модуль скинов не проверен. Он не будет добавлен; игра запускается без него.").into()}
 }
 fn block_path(paths:&AppPaths,instance:&Instance)->PathBuf{paths.instances.join(instance.id.to_string()).join("runtime-backups/skins/disabled.json")}
 fn blocked(paths:&AppPaths,instance:&Instance,spec:&Artifact)->bool{
@@ -38,12 +38,12 @@ fn park(paths:&AppPaths,instance:&Instance,source:&Path)->Result<(),String>{
     if !source.is_file(){return Ok(())}
     let bytes=fs::read(source).map_err(|e|e.to_string())?;
     let hash=super::sha256_hex(&bytes);
-    let backup=paths.instances.join(instance.id.to_string()).join("runtime-backups/skins").join(&hash).join(source.file_name().ok_or("Нет имени файла")?);
+    let backup=paths.instances.join(instance.id.to_string()).join("runtime-backups/skins").join(&hash).join(source.file_name().ok_or(crate::locale::tr("Нет имени файла"))?);
     if !backup.is_file(){write_if_changed(&backup,&bytes)?;}
-    if fs::read(&backup).map_err(|e|e.to_string())?!=bytes{return Err("Резервная копия модуля скинов не совпадает с исходником".into())}
+    if fs::read(&backup).map_err(|e|e.to_string())?!=bytes{return Err(crate::locale::tr("Резервная копия модуля скинов не совпадает с исходником").into())}
     // This is a move to a verified backup, including across different drives.
     // Never delete or rewrite a user's ordinary mod here.
-    fs::remove_file(source).map_err(|e|format!("Не удалось отключить служебный модуль скинов: {e}"))
+    fs::remove_file(source).map_err(|e|crate::locale::formatted("Не удалось отключить служебный модуль скинов: {e}", &[], &[("e", format!("{}", e))]))
 }
 fn minecraft_stubs(bytes:&[u8],depth:u8)->bool{
     use std::io::Read;
@@ -59,7 +59,7 @@ fn active_skin_loader(path:&Path)->bool{
 }
 pub fn validate_modules(instance:&Instance)->Result<(),String>{
     if !classic_forge(instance){return Ok(())}
-    if let Ok(entries)=fs::read_dir(instance.game_dir.join("mods")){for e in entries.flatten(){let p=e.path();if active_skin_loader(&p)&&minecraft_stubs(&fs::read(&p).map_err(|e|e.to_string())?,0){return Err(format!("CustomSkinLoader {} содержит классы Minecraft и вызывает конфликт модулей Java на Forge {}. Отключи эту версию через список модов и используй ForgeV2 14.28. Reflect из текста ошибки не является причиной этого конфликта.",p.file_name().unwrap_or_default().to_string_lossy(),instance.minecraft_version));}}}
+    if let Ok(entries)=fs::read_dir(instance.game_dir.join("mods")){for e in entries.flatten(){let p=e.path();if active_skin_loader(&p)&&minecraft_stubs(&fs::read(&p).map_err(|e|e.to_string())?,0){return Err(crate::locale::formatted("CustomSkinLoader {} содержит классы Minecraft и вызывает конфликт модулей Java на Forge {}. Отключи эту версию через список модов и используй ForgeV2 14.28. Reflect из текста ошибки не является причиной этого конфликта.", &[format!("{}", p.file_name().unwrap_or_default().to_string_lossy()), format!("{}", instance.minecraft_version)], &[]));}}}
     Ok(())
 }
 
@@ -95,13 +95,13 @@ fn prepare_using(paths:&AppPaths,instance:&Instance,profile:&OfflineProfile,spec
     } else {
         if blocked(paths,instance,&spec){
             for name in MANAGED_NAMES{park(paths,instance,&mods.join(name))?;}
-            return Err("Модуль скинов отключён для этой сборки после подтверждённого вылета. Игра продолжит запуск без него; причина сохранена в runtime-backups/skins/disabled.json.".into());
+            return Err(crate::locale::tr("Модуль скинов отключён для этой сборки после подтверждённого вылета. Игра продолжит запуск без него; причина сохранена в runtime-backups/skins/disabled.json.").into());
         }
         let cache = paths.cache.join("runtime-mods").join(&spec.filename);
         if !cache.is_file() || crate::content::modrinth::ModrinthProvider::sha512_path(&cache)? != spec.hash {
             fetch(&spec,&cache)?;
         }
-        if crate::content::modrinth::ModrinthProvider::sha512_path(&cache)?!=spec.hash{return Err("Контрольная сумма модуля скинов не совпадает".into())}
+        if crate::content::modrinth::ModrinthProvider::sha512_path(&cache)?!=spec.hash{return Err(crate::locale::tr("Контрольная сумма модуля скинов не совпадает").into())}
         let target = mods.join(&spec.target);
         write_if_changed(&target, &fs::read(cache).map_err(|e| e.to_string())?)?;
         target
@@ -156,7 +156,7 @@ pub fn recover_after_crash(paths:&AppPaths,instance:&Instance,since:std::time::S
     write_if_changed(&block_path(paths,instance),&serde_json::to_vec_pretty(&data).map_err(|e|e.to_string())?)?;
     retire_bootstrap(paths,instance)?;
     for source in owned{park(paths,instance,&source)?;}
-    Ok(Some("Служебный модуль скинов вызвал вылет и отключён с резервной копией. Повторяем запуск без него; LAN-скины в этой сборке временно недоступны.".into()))
+    Ok(Some(crate::locale::tr("Служебный модуль скинов вызвал вылет и отключён с резервной копией. Повторяем запуск без него; LAN-скины в этой сборке временно недоступны.").into()))
 }
 
 fn confirmed_skin_failure(text:&str)->Option<String>{
@@ -176,11 +176,11 @@ fn confirmed_skin_failure(text:&str)->Option<String>{
 fn configure(game_dir: &Path) -> Result<(), String> {
     let path = game_dir.join("CustomSkinLoader/CustomSkinLoader.json");
     let mut config: Value = if path.exists() {
-        serde_json::from_slice(&fs::read(&path).map_err(|e| e.to_string())?).map_err(|e| format!("Некорректная конфигурация CustomSkinLoader: {e}"))?
+        serde_json::from_slice(&fs::read(&path).map_err(|e| e.to_string())?).map_err(|e| crate::locale::formatted("Некорректная конфигурация CustomSkinLoader: {e}", &[], &[("e", format!("{}", e))]))?
     } else { json!({"loadlist":[{"name":"Mojang","type":"MojangAPI","apiRoot":"https://api.mojang.com/","sessionRoot":"https://sessionserver.mojang.com/"}],"enableLocalProfileCache":true,"cacheExpiry":15}) };
-    if !config.is_object() { return Err("CustomSkinLoader.json должен содержать объект".into()); }
+    if !config.is_object() { return Err(crate::locale::tr("CustomSkinLoader.json должен содержать объект").into()); }
     let list = config.as_object_mut().unwrap().entry("loadlist").or_insert_with(|| json!([]));
-    let list = list.as_array_mut().ok_or("loadlist должен быть массивом")?;
+    let list = list.as_array_mut().ok_or(crate::locale::tr("loadlist должен быть массивом"))?;
     list.retain(|entry| entry.get("name").and_then(Value::as_str) != Some("ImLauncher LAN"));
     list.insert(0, json!({"name":"ImLauncher LAN","type":"CustomSkinAPI","root":"ImLauncher/"}));
     write_if_changed(&path, &serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?)

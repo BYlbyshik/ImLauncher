@@ -2942,3 +2942,123 @@ msgstr "✓ Совместима с выбранной сборкой"
 
 msgid "✧\nPick an instance from your library with the compass"
 msgstr "✧\nВыбери сборку — компас найдёт мир из твоей библиотеки"
+
+msgctxt "setup"
+msgid "Initial setup"
+msgstr "Первичная настройка"
+
+msgctxt "setup"
+msgid "Choose your language"
+msgstr "Выбери язык"
+
+msgctxt "setup"
+msgid "Select your interface language."
+msgstr "Выбери язык интерфейса."
+
+msgctxt "setup"
+msgid "Your local account"
+msgstr "Твой локальный аккаунт"
+
+msgctxt "setup"
+msgid "Game performance"
+msgstr "Производительность игры"
+
+msgctxt "setup"
+msgid "Choose the nickname you will use in Minecraft and with launcher friends."
+msgstr "Под этим ником тебя увидят в Minecraft и в друзьях лаунчера."
+
+msgctxt "setup"
+msgid "Choose default memory and graphics settings for your game."
+msgstr "Выбери настройки памяти и графики по умолчанию для игры."
+
+msgctxt "setup"
+msgid "Minecraft nickname"
+msgstr "Ник в Minecraft"
+
+msgctxt "setup"
+msgid "3–16 characters: A–Z, a–z, 0–9 or underscore."
+msgstr "От 3 до 16 символов: латинские буквы, цифры или подчёркивание."
+
+msgctxt "setup"
+msgid "Keep current settings"
+msgstr "Сохранить текущие настройки"
+
+msgctxt "setup"
+msgid "Use your existing launcher configuration"
+msgstr "Использовать параметры из настроек лаунчера"
+
+msgctxt "setup"
+msgid "Light"
+msgstr "Экономный"
+
+msgctxt "setup"
+msgid "Balanced"
+msgstr "Сбалансированный"
+
+msgctxt "setup"
+msgid "Quality"
+msgstr "Качество"
+
+msgctxt "setup"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "setup"
+msgid "Continue"
+msgstr "Далее"
+
+msgctxt "setup"
+msgid "Finish setup"
+msgstr "Завершить"
+
+msgctxt "setup"
+msgid "Language & initial setup"
+msgstr "Язык и начальная настройка"
+
+msgctxt "setup"
+msgid "Cut"
+msgstr "Вырезать"
+
+msgctxt "setup"
+msgid "Copy"
+msgstr "Копировать"
+
+msgctxt "setup"
+msgid "Paste"
+msgstr "Вставить"
+
+msgctxt "setup"
+msgid "Undo"
+msgstr "Отменить"
+
+msgctxt "setup"
+msgid "Redo"
+msgstr "Повторить"
+
+msgctxt "setup"
+msgid "Select all"
+msgstr "Выделить всё"
+
+msgctxt "setup"
+msgid "Use 3–16 letters (A–Z), digits, or underscores."
+msgstr "Используй 3–16 латинских букв, цифр или знаков подчёркивания."
+
+msgctxt "setup"
+msgid "Could not save your settings"
+msgstr "Не удалось сохранить настройки"
+
+msgctxt "setup"
+msgid "Ready to play."
+msgstr "Готов к игре."
+
+msgctxt "setup"
+msgid "Up to 3 GB · 8 chunks · 60 FPS"
+msgstr "До 3 ГБ · 8 чанков · 60 FPS"
+
+msgctxt "setup"
+msgid "Up to 4 GB · 12 chunks · 120 FPS"
+msgstr "До 4 ГБ · 12 чанков · 120 FPS"
+
+msgctxt "setup"
+msgid "Up to 6 GB · 20 chunks · 144 FPS"
+msgstr "До 6 ГБ · 20 чанков · 144 FPS"

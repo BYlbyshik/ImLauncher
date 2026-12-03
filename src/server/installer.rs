@@ -34,7 +34,7 @@ pub fn ensure_server_runtime(
     memory_mb: u32,
     progress: &mut dyn FnMut(String),
 ) -> Result<ServerLaunchSpec, String> {
-    let _download=crate::downloads::Scope::new("Подготовка сервера");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Подготовка сервера"));crate::downloads::check()?;
     fs::create_dir_all(server_dir).map_err(|e| e.to_string())?;
     let mut launch_settings = instance.effective_launch_settings();
     launch_settings.max_memory_mb = memory_mb.max(1024);
@@ -47,7 +47,7 @@ pub fn ensure_server_runtime(
 
     match instance.loader {
         LoaderKind::Vanilla => {
-            progress("Готовим Vanilla server.jar…".into());
+            progress(crate::locale::tr("Готовим Vanilla server.jar…").into());
             ensure_vanilla_server(&client, server_dir, &instance.minecraft_version)?;
             Ok(java_jar_spec(java, server_dir, memory_mb, "server.jar"))
         }
@@ -59,7 +59,7 @@ pub fn ensure_server_runtime(
                 "https://meta.fabricmc.net/v2/versions/loader/{}/{}/{}/server/jar",
                 instance.minecraft_version, loader, installer
             );
-            progress(format!("Скачиваем Fabric Server Launcher {loader}…"));
+            progress(crate::locale::formatted("Скачиваем Fabric Server Launcher {loader}…", &[], &[("loader", format!("{}", loader))]));
             download_retry(&client, &[url], &jar, None)?;
             Ok(java_jar_spec(
                 java,
@@ -76,17 +76,14 @@ pub fn ensure_server_runtime(
                 .cache
                 .join("loaders")
                 .join(format!("quilt-installer-{installer_version}.jar"));
-            progress(format!("Скачиваем Quilt installer {installer_version}…"));
+            progress(crate::locale::formatted("Скачиваем Quilt installer {installer_version}…", &[], &[("installer_version", format!("{}", installer_version))]));
             download_retry(
                 &client,
                 &[installer_url],
                 &installer,
                 installer_sha1.as_deref(),
             )?;
-            progress(format!(
-                "Устанавливаем Quilt Loader {loader} для {}…",
-                instance.minecraft_version
-            ));
+            progress(crate::locale::formatted("Устанавливаем Quilt Loader {loader} для {}…", &[format!("{}", instance.minecraft_version)], &[("loader", format!("{}", loader))]));
             let mut command = Command::new(console_java(&java));
             command
                 .current_dir(server_dir)
@@ -102,7 +99,7 @@ pub fn ensure_server_runtime(
             hide_console_window(&mut command);
             let status = command
                 .output()
-                .map_err(|e| format!("Не удалось запустить Quilt installer: {e}"))?;
+                .map_err(|e| crate::locale::formatted("Не удалось запустить Quilt installer: {e}", &[], &[("e", format!("{}", e))]))?;
             if !status.status.success() {
                 return Err(format!(
                     "Quilt installer: {}",
@@ -121,7 +118,7 @@ pub fn ensure_server_runtime(
                 "quilt-server-launch.jar"
             } else {
                 return Err(
-                    "Quilt installer завершился, но quilt-server-launch.jar не найден".into(),
+                    crate::locale::tr("Quilt installer завершился, но quilt-server-launch.jar не найден").into(),
                 );
             };
             Ok(java_jar_spec(java, server_dir, memory_mb, launch_jar))
@@ -130,18 +127,15 @@ pub fn ensure_server_runtime(
             let loader = instance
                 .loader_version
                 .as_deref()
-                .ok_or_else(|| format!("Не указана версия {}", instance.loader.label()))?;
+                .ok_or_else(|| crate::locale::formatted("Не указана версия {}", &[format!("{}", instance.loader.label())], &[]))?;
             let (urls, filename) = installer_urls(instance, loader)?;
             let installer = paths.cache.join("loaders").join(filename);
-            progress(format!("Скачиваем {} installer…", instance.loader.label()));
+            progress(crate::locale::formatted("Скачиваем {} installer…", &[format!("{}", instance.loader.label())], &[]));
             download_retry(&client, &urls, &installer, None)?;
             if instance.loader==LoaderKind::NeoForge {
                 crate::runtime::launcher::prefetch_installer_libraries(&client,&installer,server_dir,progress)?;
             }
-            progress(format!(
-                "Устанавливаем {} server runtime…",
-                instance.loader.label()
-            ));
+            progress(crate::locale::formatted("Устанавливаем {} server runtime…", &[format!("{}", instance.loader.label())], &[]));
             let mut command = Command::new(console_java(&java));
             command
                 .current_dir(server_dir)
@@ -153,7 +147,7 @@ pub fn ensure_server_runtime(
             hide_console_window(&mut command);
             let output = command
                 .output()
-                .map_err(|e| format!("Не удалось запустить installer: {e}"))?;
+                .map_err(|e| crate::locale::formatted("Не удалось запустить installer: {e}", &[], &[("e", format!("{}", e))]))?;
             let combined = format!(
                 "{}\n{}",
                 String::from_utf8_lossy(&output.stdout),
@@ -162,15 +156,12 @@ pub fn ensure_server_runtime(
             fs::write(server_dir.join("loader-installer-last.log"), &combined)
                 .map_err(|e| e.to_string())?;
             if !output.status.success() {
-                return Err(format!(
-                    "{} installer завершился с ошибкой. См. loader-installer-last.log",
-                    instance.loader.label()
-                ));
+                return Err(crate::locale::formatted("{} installer завершился с ошибкой. См. loader-installer-last.log", &[format!("{}", instance.loader.label())], &[]));
             }
             write_user_jvm_args(server_dir, memory_mb)?;
             if cfg!(windows) {
                 if !server_dir.join("run.bat").is_file() {
-                    return Err("Installer не создал run.bat".into());
+                    return Err(crate::locale::tr("Installer не создал run.bat").into());
                 }
                 Ok(ServerLaunchSpec {
                     program: command_shell(),
@@ -184,7 +175,7 @@ pub fn ensure_server_runtime(
                 })
             } else {
                 if !server_dir.join("run.sh").is_file() {
-                    return Err("Installer не создал run.sh".into());
+                    return Err(crate::locale::tr("Installer не создал run.sh").into());
                 }
                 Ok(ServerLaunchSpec {
                     program: command_shell(),
@@ -193,7 +184,7 @@ pub fn ensure_server_runtime(
                 })
             }
         }
-        LoaderKind::Unknown => Err("Нельзя подготовить сервер для неизвестного loader".into()),
+        LoaderKind::Unknown => Err(crate::locale::tr("Нельзя подготовить сервер для неизвестного loader").into()),
     }
 }
 
@@ -226,16 +217,16 @@ fn ensure_vanilla_server(client: &Client, dir: &Path, version: &str) -> Result<(
         })
         .and_then(|v| v.get("url"))
         .and_then(Value::as_str)
-        .ok_or_else(|| format!("Minecraft {version} отсутствует в manifest Mojang"))?;
+        .ok_or_else(|| crate::locale::formatted("Minecraft {version} отсутствует в manifest Mojang", &[], &[("version", format!("{}", version))]))?;
     let meta: Value = get_json_retry(client, url)?;
     let server = meta
         .get("downloads")
         .and_then(|v| v.get("server"))
-        .ok_or_else(|| format!("Для Minecraft {version} нет dedicated server JAR"))?;
+        .ok_or_else(|| crate::locale::formatted("Для Minecraft {version} нет dedicated server JAR", &[], &[("version", format!("{}", version))]))?;
     let server_url = server
         .get("url")
         .and_then(Value::as_str)
-        .ok_or("В metadata нет server URL")?
+        .ok_or(crate::locale::tr("В metadata нет server URL"))?
         .to_string();
     let sha1 = server
         .get("sha1")
@@ -276,10 +267,7 @@ fn resolve_fabric_loader(client: &Client, instance: &Instance) -> Result<String,
         .and_then(Value::as_str)
         .map(str::to_string)
         .ok_or_else(|| {
-            format!(
-                "Не найдена совместимая версия Fabric Loader для {}",
-                instance.minecraft_version
-            )
+            crate::locale::formatted("Не найдена совместимая версия Fabric Loader для {}", &[format!("{}", instance.minecraft_version)], &[])
         })
 }
 
@@ -293,7 +281,7 @@ fn latest_fabric_installer(client: &Client) -> Result<String, String> {
         .and_then(|v| v.get("version"))
         .and_then(Value::as_str)
         .map(str::to_string)
-        .ok_or_else(|| "Fabric Meta не вернул installer version".into())
+        .ok_or_else(|| crate::locale::tr("Fabric Meta не вернул installer version").into())
 }
 
 fn resolve_quilt_loader(client: &Client, instance: &Instance) -> Result<String, String> {
@@ -323,10 +311,7 @@ fn resolve_quilt_loader(client: &Client, instance: &Instance) -> Result<String, 
                 .map(str::to_string)
         })
         .ok_or_else(|| {
-            format!(
-                "Не найдена версия Quilt Loader для {}",
-                instance.minecraft_version
-            )
+            crate::locale::formatted("Не найдена версия Quilt Loader для {}", &[format!("{}", instance.minecraft_version)], &[])
         })
 }
 
@@ -335,7 +320,7 @@ fn latest_quilt_installer(client: &Client) -> Result<(String, String, Option<Str
     let first = json
         .as_array()
         .and_then(|a| a.first())
-        .ok_or("Quilt Meta не вернул installer")?;
+        .ok_or(crate::locale::tr("Quilt Meta не вернул installer"))?;
     let version = first
         .get("version")
         .and_then(Value::as_str)
@@ -468,7 +453,7 @@ fn get_json_retry(_client:&Client,url:&str)->Result<Value,String>{
         crate::downloads::check()?;
         match crate::network::stream::json::<Value>(url,"ImLauncher",&[],None){Ok(value)=>return Ok(value),Err(e)=>{if crate::downloads::is_cancelled_error(&e){return Err(e)}last=e;}}
         if attempt<4{thread::sleep(Duration::from_millis(350*attempt));}
-    }Err(format!("Сеть: {last}"))
+    }Err(crate::locale::formatted("Сеть: {last}", &[], &[("last", format!("{}", last))]))
 }
 
 fn download_retry(
@@ -520,12 +505,12 @@ fn download_retry(
                         .map_err(|e| e.to_string())?
                         .eq_ignore_ascii_case(expected)
                     {
-                        return Err("Контрольная сумма серверного файла не совпадает".into());
+                        return Err(crate::locale::tr("Контрольная сумма серверного файла не совпадает").into());
                     }
                 }
                 if let Some(version)=urls.first().and_then(|url|crate::network::installer::version(url)){crate::network::installer::verify(&part,&version)?;}
                 if !valid_archive(&part) {
-                    return Err("Скачанный файл не является корректным JAR".into());
+                    return Err(crate::locale::tr("Скачанный файл не является корректным JAR").into());
                 }
                 fs::rename(&part, dest).map_err(|e| e.to_string())?;
                 crate::network::installer::record_success(url);
@@ -534,7 +519,7 @@ fn download_retry(
             let _ = fs::remove_file(&part);
             match result {
                 Ok(()) => return Ok(()),
-                Err(e) => {if crate::downloads::is_cancelled_error(&e){return Err(e)}last = format!("{url}, попытка {attempt}/2: {e}");},
+                Err(e) => {if crate::downloads::is_cancelled_error(&e){return Err(e)}last = crate::locale::formatted("{url}, попытка {attempt}/2: {e}", &[], &[("url", format!("{}", url)), ("attempt", format!("{}", attempt)), ("e", format!("{}", e))]);},
             }
         }
     }

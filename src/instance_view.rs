@@ -23,22 +23,22 @@ pub struct Detail {
 }
 pub fn prepare(paths:&AppPaths,id:&str,mut stage:impl FnMut(&str)->bool)->Result<Detail,String> {
     macro_rules! stage {($text:expr)=>{if !stage($text){return Err("Загрузка отменена".into());}}}
-    stage!("Читаем параметры сборки…");
+    stage!(crate::locale::tr(crate::locale::tr("Читаем параметры сборки…")));
     let mut instance=crate::import::metadata::resolve_instance(paths,id)?;
-    stage!("Проверяем моды и их версии…");
+    stage!(crate::locale::tr(crate::locale::tr("Проверяем моды и их версии…")));
     instance.mods=crate::content::scanner::scan_mod_directory_preview_cached(&instance.game_dir.join("mods"),&paths.cache.join("mod-metadata").join(format!("{}-preview.json",instance.id))).map_err(|e|e.to_string())?;
     let launch=crate::performance::effective(paths,&instance);
     let pending=PendingContentQueue::load(&instance.game_dir);
-    stage!("Готовим иконки и обложку…");
+    stage!(crate::locale::tr(crate::locale::tr("Готовим иконки и обложку…")));
     let mut all=instance.mods.clone();all.extend(crate::content::toggle::scan_disabled(&instance.game_dir.join("mods")).unwrap_or_default());
     crate::content::recognition::enrich(&instance.game_dir,&mut all);
     let mods=all.into_iter().map(|item| {
         let path=crate::cache_mod_icon(&instance.game_dir.join("mods").join(&item.file_name),&paths.cache);
         ModRow{item,icon:Pixels::read(path.as_deref(),64)}
     }).collect();
-    let resources=files(&instance.game_dir,&instance.game_dir.join("resourcepacks"),"Ресурспак",&paths.cache,"resourcepack");
-    let shaders=files(&instance.game_dir,&instance.game_dir.join("shaderpacks"),"Шейдер",&paths.cache,"shader");
-    stage!("Читаем сохранённые миры…");
+    let resources=files(&instance.game_dir,&instance.game_dir.join("resourcepacks"),crate::locale::tr("Ресурспак"),&paths.cache,"resourcepack");
+    let shaders=files(&instance.game_dir,&instance.game_dir.join("shaderpacks"),crate::locale::tr("Шейдер"),&paths.cache,"shader");
+    stage!(crate::locale::tr(crate::locale::tr("Читаем сохранённые миры…")));
     let worlds=worlds(&instance.game_dir.join("saves"),&paths.cache);
     let profile_name=crate::cosmetics::ensure_primary_profile(paths,"Player").map_err(|e|e.to_string())?.name;
     let dir=paths.servers.join(instance.id.to_string());
@@ -52,7 +52,7 @@ pub fn files(game_dir:&Path,dir:&Path,kind:&str,cache:&Path,namespace:&str)->Vec
     for entry in entries.flatten() {
         let path=entry.path();let name=entry.file_name().to_string_lossy().to_string();
         if name.starts_with('.')||(namespace=="resourcepack"&&name==crate::cosmetics::VANILLA_SKIN_PACK_DIR){continue}
-        let detail=if path.is_file(){format!("{kind} • {}",crate::format_bytes(entry.metadata().map(|m|m.len()).unwrap_or(0)))}else{format!("{kind} • папка")};
+        let detail=if path.is_file(){format!("{kind} • {}",crate::format_bytes(entry.metadata().map(|m|m.len()).unwrap_or(0)))}else{crate::locale::formatted("{kind} • папка", &[], &[("kind", format!("{}", kind))])};
         let icon=crate::cache_pack_icon(&path,cache,namespace).or_else(||crate::registry_project_icon_for_path(&registry,game_dir,&path,cache));
         rows.push(FileRow{name,detail,icon:Pixels::read(icon.as_deref(),64)});
     }
@@ -65,7 +65,7 @@ pub fn worlds(dir:&Path,cache:&Path)->Vec<FileRow> {
         let name=entry.file_name().to_string_lossy().to_string();
         // Listing worlds must not walk every region/backup file. Operations
         // such as transfer and backup calculate exact sizes when needed.
-        let detail=if entry.path().join("level.dat").is_file(){"Локальный мир"}else{"Папка мира • level.dat не найден"}.to_string();
+        let detail=if entry.path().join("level.dat").is_file(){crate::locale::tr("Локальный мир")}else{crate::locale::tr("Папка мира • level.dat не найден")}.to_string();
         let icon=crate::cache_world_icon(&entry.path(),cache);rows.push(FileRow{name,detail,icon:Pixels::read(icon.as_deref(),64)});
     }
     rows.sort_by_key(|r|r.name.to_lowercase());rows

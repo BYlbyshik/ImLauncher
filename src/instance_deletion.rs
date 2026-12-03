@@ -4,7 +4,7 @@ use crate::core::{config::{INSTANCE_WRITE_LOCK, removed_instance_marker}, models
 /// Resolve the actual library folders by metadata ID, including older layouts.
 /// External game folders from AdoptInPlace are never deletion targets.
 pub fn delete(paths: &AppPaths, raw_id: &str, mut progress: impl FnMut(i32)) -> io::Result<()> {
-    let id = uuid::Uuid::parse_str(raw_id).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "Некорректный ID сборки"))?;
+    let id = uuid::Uuid::parse_str(raw_id).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, crate::locale::tr("Некорректный ID сборки")))?;
     let mut targets: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     let marker = removed_instance_marker(paths, id);
     {
@@ -19,12 +19,12 @@ pub fn delete(paths: &AppPaths, raw_id: &str, mut progress: impl FnMut(i32)) -> 
             if instance.id != id { continue; }
             let resolved = fs::canonicalize(entry.path())?;
             if resolved.parent() != Some(root.as_path()) || entry.file_type()?.is_symlink() {
-                return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Папка сборки находится за пределами библиотеки"));
+                return Err(io::Error::new(io::ErrorKind::PermissionDenied, crate::locale::tr("Папка сборки находится за пределами библиотеки")));
             }
             targets.push((resolved, bytes));
         }
         if targets.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "Сборка не найдена в библиотеке"));
+            return Err(io::Error::new(io::ErrorKind::NotFound, crate::locale::tr("Сборка не найдена в библиотеке")));
         }
         fs::create_dir_all(marker.parent().unwrap())?;
         crate::core::files::atomic_write(&marker, b"Removed by user\n")?;
@@ -34,7 +34,7 @@ pub fn delete(paths: &AppPaths, raw_id: &str, mut progress: impl FnMut(i32)) -> 
             crate::worlds::delete_directory_with_progress(target, |percent| {
                 progress(((index * 100 + percent as usize) / targets.len()) as i32);
             })?;
-            if target.exists() { return Err(io::Error::other("Папка сборки осталась на диске")); }
+            if target.exists() { return Err(io::Error::other(crate::locale::tr("Папка сборки осталась на диске"))); }
         }
         Ok(())
     })();

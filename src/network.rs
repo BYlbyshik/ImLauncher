@@ -67,7 +67,7 @@ pub fn bind_lan_listener(preferred: u16) -> std::io::Result<std::net::TcpListene
             Ok(listener) => return Ok(listener), Err(e) => error = Some(e),
         }
     }
-    Err(error.unwrap_or_else(|| std::io::Error::other("Нет свободного LAN-порта")))
+    Err(error.unwrap_or_else(|| std::io::Error::other(crate::locale::tr("Нет свободного LAN-порта"))))
 }
 
 fn exclusive_listener(port: u16) -> std::io::Result<std::net::TcpListener> {
@@ -136,7 +136,7 @@ pub fn build_client(
         .connect_timeout(connect_timeout)
         .timeout(timeout)
         .build()
-        .map_err(|err| format!("Не удалось создать HTTP-клиент ({}): {err}", transport_label()))
+        .map_err(|err| crate::locale::formatted("Не удалось создать HTTP-клиент ({}): {err}", &[format!("{}", transport_label())], &[("err", format!("{}", err))]))
 }
 
 pub fn tls_backend_label() -> &'static str {
@@ -166,19 +166,19 @@ pub fn transport_label() -> &'static str {
 /// reason one or two sources deeper.
 pub fn describe_reqwest_error(err: &reqwest::Error) -> String {
     let class = if err.is_timeout() {
-        "тайм-аут"
+        crate::locale::tr("тайм-аут")
     } else if err.is_connect() {
-        "ошибка соединения"
+        crate::locale::tr("ошибка соединения")
     } else if err.is_redirect() {
-        "ошибка перенаправления"
+        crate::locale::tr("ошибка перенаправления")
     } else if err.is_status() {
-        "HTTP-ошибка"
+        crate::locale::tr("HTTP-ошибка")
     } else if err.is_body() {
-        "ошибка чтения ответа"
+        crate::locale::tr("ошибка чтения ответа")
     } else if err.is_decode() {
-        "ошибка декодирования ответа"
+        crate::locale::tr("ошибка декодирования ответа")
     } else {
-        "сетевая ошибка"
+        crate::locale::tr("сетевая ошибка")
     };
 
     let mut chain = Vec::new();
@@ -197,11 +197,7 @@ pub fn describe_reqwest_error(err: &reqwest::Error) -> String {
     if chain.is_empty() {
         format!("{class}: {err} [Transport: {}]", transport_label())
     } else {
-        format!(
-            "{class}: {err}; причина: {} [Transport: {}]",
-            chain.join(" -> "),
-            transport_label()
-        )
+        crate::locale::formatted("{class}: {err}; причина: {} [Transport: {}]", &[format!("{}", chain.join(" -> ")), format!("{}", transport_label())], &[("class", format!("{}", class)), ("err", format!("{}", err))])
     }
 }
 
@@ -381,7 +377,7 @@ pub fn diagnose_minecraft_network(paths: &AppPaths) -> NetworkDiagnosticReport {
     let cancellation=std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut pending=Vec::new();
     for target in NETWORK_PROBES.iter().copied() {
-        pending.push((target.label.to_string(),target.host.to_string()));
+        pending.push((crate::locale::display(target.label),target.host.to_string()));
         let sender=sender.clone();let cancellation=cancellation.clone();
         thread::spawn(move||{
             let _scope=crate::downloads::Scope::inherit(Some(cancellation));
@@ -394,12 +390,12 @@ pub fn diagnose_minecraft_network(paths: &AppPaths) -> NetworkDiagnosticReport {
         if base!="https://api.modrinth.com/v2" {
             if let Ok(url)=url::Url::parse(&base) {
                 if let Some(host)=url.host_str().map(str::to_string) {
-                    pending.push(("Настроенный каталог".into(),host.clone()));
+                    pending.push((crate::locale::tr("Настроенный каталог").into(),host.clone()));
                     let url=format!("{base}/tag/game_version");
                     let sender=sender.clone();let cancellation=cancellation.clone();
                     thread::spawn(move||{
                         let _scope=crate::downloads::Scope::inherit(Some(cancellation));
-                        let _=sender.send(probe_target(ProbeTarget{label:"Настроенный каталог",host:&host,url:&url}));
+                        let _=sender.send(probe_target(ProbeTarget{label:crate::locale::tr("Настроенный каталог"),host:&host,url:&url}));
                     });
                 }
             }
@@ -413,9 +409,9 @@ pub fn diagnose_minecraft_network(paths: &AppPaths) -> NetworkDiagnosticReport {
     let mut detail = String::new();
     let failed = results.iter().filter(|r| r.dns_error.is_some() || r.https.is_err())
         .map(|r| format!("• {} — {}", r.host, r.label)).collect::<Vec<_>>();
-    detail.push_str(&format!("Проверено адресов: {}. Недоступно: {}.\n", results.len(), failed.len()));
-    if failed.is_empty() { detail.push_str("Все проверенные адреса доступны.\n\n"); }
-    else { detail.push_str(&format!("Проблемные адреса:\n{}\n\n", failed.join("\n"))); }
+    detail.push_str(&crate::locale::formatted("Проверено адресов: {}. Недоступно: {}.\n", &[format!("{}", results.len()), format!("{}", failed.len())], &[]));
+    if failed.is_empty() { detail.push_str(crate::locale::tr("Все проверенные адреса доступны.\n\n")); }
+    else { detail.push_str(&crate::locale::formatted("Проблемные адреса:\n{}\n\n", &[format!("{}", failed.join("\n"))], &[])); }
     detail.push_str(&format!("Transport: {}\n", transport_label()));
     detail.push_str(&format!("Policy: {}\n\n", protocol_policy_label()));
 
@@ -449,16 +445,16 @@ pub fn diagnose_minecraft_network(paths: &AppPaths) -> NetworkDiagnosticReport {
                 }
             }
         } else {
-            detail.push_str("  TCP/443 IPv4: нет IPv4 адреса\n");
+            detail.push_str(crate::locale::tr("  TCP/443 IPv4: нет IPv4 адреса\n"));
         }
 
         if let Some(tcp) = &result.ipv6_tcp {
             match tcp {
                 Ok(()) => detail.push_str("  TCP/443 IPv6: OK\n"),
-                Err(error) => detail.push_str(&format!("  TCP/443 IPv6: недоступен · {error}\n")),
+                Err(error) => detail.push_str(&crate::locale::formatted("  TCP/443 IPv6: недоступен · {error}\n", &[], &[("error", format!("{}", error))])),
             }
         } else {
-            detail.push_str("  TCP/443 IPv6: адрес не выдан (это нормально, если IPv4 работает)\n");
+            detail.push_str(crate::locale::tr("  TCP/443 IPv6: адрес не выдан (это нормально, если IPv4 работает)\n"));
         }
 
         match &result.https {
@@ -477,28 +473,28 @@ pub fn diagnose_minecraft_network(paths: &AppPaths) -> NetworkDiagnosticReport {
     let all_ok = results.len() == expected && dns_failures == 0 && https_failures == 0;
     let (title, action) = if all_ok {
         (
-            "Сеть Minecraft работает".to_string(),
-            "DNS, TCP/443 и HTTPS-проверки прошли. Если конкретная загрузка всё ещё падает, повтори её и открой launcher.log: проблема уже не похожа на общий доступ к Minecraft-сервисам.".to_string(),
+            crate::locale::tr("Сеть Minecraft работает").to_string(),
+            crate::locale::tr("DNS, TCP/443 и HTTPS-проверки прошли. Если конкретная загрузка всё ещё падает, повтори её и открой launcher.log: проблема уже не похожа на общий доступ к Minecraft-сервисам.").to_string(),
         )
     } else if dns_failures > 0 {
         (
-            "Обнаружена проблема DNS".to_string(),
-            "Проверь системный DNS Windows и роутер. После изменения DNS выполни ipconfig /flushdns и повтори диагностику. Отсутствие IPv6 само по себе не считается ошибкой.".to_string(),
+            crate::locale::tr("Обнаружена проблема DNS").to_string(),
+            crate::locale::tr("Проверь системный DNS Windows и роутер. После изменения DNS выполни ipconfig /flushdns и повтори диагностику. Отсутствие IPv6 само по себе не считается ошибкой.").to_string(),
         )
     } else if tcp_failures > 0 {
         (
-            "Не проходит TCP/443".to_string(),
-            "Проверь брандмауэр, антивирус, VPN/прокси и доступ провайдера. Если используется zapret, запусти его снова после обновления списков ImLauncher.".to_string(),
+            crate::locale::tr("Не проходит TCP/443").to_string(),
+            crate::locale::tr("Проверь брандмауэр, антивирус, VPN/прокси и доступ провайдера. Если используется zapret, запусти его снова после обновления списков ImLauncher.").to_string(),
         )
     } else if reset_detected {
         (
-            "HTTPS-соединение принудительно сбрасывается".to_string(),
-            "TCP работает, но TLS/HTTPS получает reset. Это типичный признак DPI/маршрутизации. ImLauncher использует HTTP/1.1 с проверкой сертификатов; укажи папку zapret в Настройки → Сеть / zapret, добавь Minecraft-домены и перезапусти zapret.".to_string(),
+            crate::locale::tr("HTTPS-соединение принудительно сбрасывается").to_string(),
+            crate::locale::tr("TCP работает, но TLS/HTTPS получает reset. Это типичный признак DPI/маршрутизации. ImLauncher использует HTTP/1.1 с проверкой сертификатов; укажи папку zapret в Настройки → Сеть / zapret, добавь Minecraft-домены и перезапусти zapret.").to_string(),
         )
     } else {
         (
-            "Часть HTTPS-сервисов недоступна".to_string(),
-            "Проверь VPN/прокси/антивирус и zapret. В настройках ImLauncher можно безопасно дополнить hostlist Minecraft-доменами без удаления существующих строк.".to_string(),
+            crate::locale::tr("Часть HTTPS-сервисов недоступна").to_string(),
+            crate::locale::tr("Проверь VPN/прокси/антивирус и zapret. В настройках ImLauncher можно безопасно дополнить hostlist Minecraft-доменами без удаления существующих строк.").to_string(),
         )
     };
 
@@ -508,7 +504,7 @@ pub fn diagnose_minecraft_network(paths: &AppPaths) -> NetworkDiagnosticReport {
     text.push_str(&report.title);
     text.push_str("\n\n");
     text.push_str(&report.detail);
-    text.push_str("\nРекомендация:\n");
+    text.push_str(crate::locale::tr("\nРекомендация:\n"));
     text.push_str(&report.action);
     text.push('\n');
     let _ = fs::write(paths.logs.join("network-diagnostic-last.txt"), text);
@@ -526,7 +522,7 @@ fn collect_probes(receiver:std::sync::mpsc::Receiver<ProbeResult>,mut pending:Ve
     }
     for(label,host)in pending {
         results.push(ProbeResult{label,host,addresses:vec![],dns_error:None,ipv4_tcp:None,ipv6_tcp:None,
-            https:Err("Проверка не завершилась за отведённое время; адрес не ответил вовремя".into())});
+            https:Err(crate::locale::tr("Проверка не завершилась за отведённое время; адрес не ответил вовремя").into())});
     }
     results
 }
@@ -547,27 +543,27 @@ fn probe_target(target: ProbeTarget) -> ProbeResult {
         }
         Err(error) => {
             return ProbeResult {
-                label: target.label.into(),
+                label: crate::locale::display(target.label).into(),
                 host: target.host.into(),
                 addresses: Vec::new(),
                 dns_error: Some(error.to_string()),
                 ipv4_tcp: None,
                 ipv6_tcp: None,
-                https: Err("HTTPS не запускался из-за DNS".into()),
+                https: Err(crate::locale::tr("HTTPS не запускался из-за DNS").into()),
             };
         }
     };
 
     let ipv4_tcp = addresses.iter().find(|address| address.is_ipv4()).map(|address| tcp_probe(*address));
     let ipv6_tcp = addresses.iter().find(|address| address.is_ipv6()).map(|address| tcp_probe(*address));
-    let mut https=Err("Проверка не выполнена".to_string());
+    let mut https=Err(crate::locale::tr("Проверка не выполнена").to_string());
     let mut errors=vec![];
     for route in metadata_sources(target.url) {
         match stream::bytes(&route,"ImLauncher-NetworkDoctor",&[],&[],None,2*1024*1024) {
             Ok(reply) => {
                 let status=reply.status;
                 if (200..300).contains(&status)||(matches!(status,400|404|405)&&url::Url::parse(&route).is_ok_and(|u|u.path()=="/")) {
-                    https=Ok(if route==target.url{status.to_string()}else{format!("{status} · резерв: {route} (основной адрес не ответил)")});break;
+                    https=Ok(if route==target.url{status.to_string()}else{crate::locale::formatted("{status} · резерв: {route} (основной адрес не ответил)", &[], &[("status", format!("{}", status)), ("route", format!("{}", route))])});break;
                 }
                 errors.push(format!("HTTP {status} · {route}"));
             }
@@ -577,7 +573,7 @@ fn probe_target(target: ProbeTarget) -> ProbeResult {
     if https.is_err(){https=Err(errors.join(" | "));}
 
     ProbeResult {
-        label: target.label.into(),
+        label: crate::locale::display(target.label).into(),
         host: target.host.into(),
         addresses,
         dns_error: None,

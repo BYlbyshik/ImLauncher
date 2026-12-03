@@ -114,7 +114,7 @@ impl ModrinthProvider {
         let url=format!("{}/project/{}",self.settings.active_api_base().trim_end_matches('/'),urlencoding::encode(project));let mut errors=vec![];
         for attempt in 1..=3u64 {crate::downloads::check()?;match crate::network::stream::json(&url,&self.settings.user_agent,&[],None){Ok(info)=>return Ok(info),Err(e)=>{if crate::downloads::is_cancelled_error(&e){return Err(e)}errors.push(e);}}
             if attempt<3{thread::sleep(Duration::from_millis(350*attempt));}}
-        Err(format!("Не удалось получить проект: {}",errors.join(" | ")))
+        Err(crate::locale::formatted("Не удалось получить проект: {}", &[format!("{}", errors.join(" | "))], &[]))
     }
 
     pub fn sha512_path(path: &Path) -> Result<String, String> {
@@ -134,7 +134,7 @@ impl ModrinthProvider {
     }
 
     pub fn download_verified_progress(&self,url:&str,sha512:Option<&str>,sha1:Option<&str>,destination:&Path,progress:&mut dyn FnMut(u64,Option<u64>))->Result<(),String>{
-        let _download=crate::downloads::Scope::new("Загрузка файлов");crate::downloads::check()?;
+        let _download=crate::downloads::Scope::new(crate::locale::tr("Загрузка файлов"));crate::downloads::check()?;
         if let Some(parent)=destination.parent(){fs::create_dir_all(parent).map_err(|e|e.to_string())?;}
         let temp=destination.with_extension(format!("{}.part",uuid::Uuid::new_v4()));let mut errors=vec![];
         for attempt in 1..=3u64{
@@ -142,14 +142,14 @@ impl ModrinthProvider {
             let result=(|| -> Result<(),String>{
                 crate::network::stream::download_to_path(url,&self.settings.user_agent,&temp,2*1024*1024*1024,progress)?;
                 crate::downloads::check()?;
-                if let Some(expected)=sha512{if !sha512_file(&temp)?.eq_ignore_ascii_case(expected){return Err("SHA-512 загруженного файла не совпала".into());}}
-                else if let Some(expected)=sha1{if !sha1_file(&temp)?.eq_ignore_ascii_case(expected){return Err("SHA-1 загруженного файла не совпала".into());}}
+                if let Some(expected)=sha512{if !sha512_file(&temp)?.eq_ignore_ascii_case(expected){return Err(crate::locale::tr("SHA-512 загруженного файла не совпала").into());}}
+                else if let Some(expected)=sha1{if !sha1_file(&temp)?.eq_ignore_ascii_case(expected){return Err(crate::locale::tr("SHA-1 загруженного файла не совпала").into());}}
                 crate::downloads::check()?;fs::rename(&temp,destination).map_err(|e|e.to_string())?;Ok(())
             })();
             match result{Ok(())=>return Ok(()),Err(error)=>{let _=fs::remove_file(&temp);if crate::downloads::is_cancelled_error(&error){return Err(error)}errors.push(format!("{attempt}/3: {error}"));}}
             if attempt<3{thread::sleep(Duration::from_millis(300*attempt));}
         }
-        Err(format!("Не удалось скачать {}: {}",destination.display(),errors.join("; ")))
+        Err(crate::locale::formatted("Не удалось скачать {}: {}", &[format!("{}", destination.display()), format!("{}", errors.join("; "))], &[]))
     }
 
     pub fn version_by_id(&self,id:&str)->Result<ProjectVersion,String>{
@@ -163,20 +163,20 @@ impl ModrinthProvider {
     }
 
     pub fn install_selected_version_progress(&self, version: &ProjectVersion, minecraft: &str, loader: &str, mods_dir: &Path, progress: &mut dyn FnMut(String, u64, Option<u64>)) -> Result<Vec<PathBuf>, String> {
-        let _download=crate::downloads::Scope::new("Установка содержимого");crate::downloads::check()?;
+        let _download=crate::downloads::Scope::new(crate::locale::tr("Установка содержимого"));crate::downloads::check()?;
         let plan = self.dependency_plan(version, minecraft, loader)?;
         for version in &plan {
             for conflict in version.dependencies.iter().filter(|d| d.dependency_type == "incompatible") {
                 if plan.iter().any(|v| conflict.version_id.as_deref().is_some_and(|id| v.id == id) || (conflict.version_id.is_none() && conflict.project_id.as_deref() == Some(v.project_id.as_str()))) {
-                    return Err(format!("Несовместимые зависимости у {}", version.version_number));
+                    return Err(crate::locale::formatted("Несовместимые зависимости у {}", &[format!("{}", version.version_number)], &[]));
                 }
             }
         }
         let mut filenames=std::collections::HashMap::new();
         for version in &plan {
-            let file=version.files.iter().find(|f|f.primary).or_else(||version.files.first()).ok_or("У обязательной версии нет файла")?;
+            let file=version.files.iter().find(|f|f.primary).or_else(||version.files.first()).ok_or(crate::locale::tr("У обязательной версии нет файла"))?;
             let key=file.filename.to_ascii_lowercase();
-            if let Some(hash)=filenames.insert(key,file.hashes.sha512.clone()) { if hash!=file.hashes.sha512 {return Err("Зависимости используют одинаковое имя для разных JAR. Установка отменена".into());} }
+            if let Some(hash)=filenames.insert(key,file.hashes.sha512.clone()) { if hash!=file.hashes.sha512 {return Err(crate::locale::tr("Зависимости используют одинаковое имя для разных JAR. Установка отменена").into());} }
         }
         let stage = mods_dir.with_file_name(format!(".download-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&stage).map_err(|e| e.to_string())?;
@@ -200,12 +200,12 @@ impl ModrinthProvider {
     }
 
     fn resolve_tree(&self, version: &ProjectVersion, minecraft: &str, loader: &str, selected: &mut std::collections::HashMap<String, String>, plan: &mut Vec<ProjectVersion>, depth: usize) -> Result<(), String> {
-        if depth > 64 || selected.len() > 512 { return Err("Слишком большой или циклический граф зависимостей".into()); }
+        if depth > 64 || selected.len() > 512 { return Err(crate::locale::tr("Слишком большой или циклический граф зависимостей").into()); }
         if let Some(id) = selected.get(&version.project_id) {
-            return if id == &version.id { Ok(()) } else { Err(format!("Конфликт зависимостей: проект {} требует версии {} и {}", version.project_id, id, version.id)) };
+            return if id == &version.id { Ok(()) } else { Err(crate::locale::formatted("Конфликт зависимостей: проект {} требует версии {} и {}", &[format!("{}", version.project_id), format!("{}", id), format!("{}", version.id)], &[])) };
         }
-        if !version.game_versions.is_empty() && !version.game_versions.iter().any(|v| v == minecraft) { return Err(format!("Версия {} не поддерживает Minecraft {minecraft}", version.version_number)); }
-        if !version.loaders.is_empty() && !version.loaders.iter().any(|v| v == loader) { return Err(format!("Версия {} не поддерживает {loader}", version.version_number)); }
+        if !version.game_versions.is_empty() && !version.game_versions.iter().any(|v| v == minecraft) { return Err(crate::locale::formatted("Версия {} не поддерживает Minecraft {minecraft}", &[format!("{}", version.version_number)], &[("minecraft", format!("{}", minecraft))])); }
+        if !version.loaders.is_empty() && !version.loaders.iter().any(|v| v == loader) { return Err(crate::locale::formatted("Версия {} не поддерживает {loader}", &[format!("{}", version.version_number)], &[("loader", format!("{}", loader))])); }
         selected.insert(version.project_id.clone(), version.id.clone()); plan.push(version.clone());
         for dependency in version.dependencies.iter().filter(|d| d.dependency_type == "required") {
             let child = if let Some(id) = dependency.version_id.as_deref() {
@@ -213,9 +213,9 @@ impl ModrinthProvider {
             } else if let Some(project) = dependency.project_id.as_deref() {
                 // A previously selected exact version takes priority over a floating dependency.
                 if selected.contains_key(project) { continue; }
-                self.newest_compatible_version(project, minecraft, loader)?.ok_or_else(|| format!("Обязательная зависимость {project} недоступна для Minecraft {minecraft} / {loader}"))?
-            } else { return Err("Обязательная зависимость не содержит project_id или version_id".into()); };
-            if dependency.project_id.as_deref().is_some_and(|id| id != child.project_id) { return Err("Версия обязательной зависимости принадлежит другому проекту".into()); }
+                self.newest_compatible_version(project, minecraft, loader)?.ok_or_else(|| crate::locale::formatted("Обязательная зависимость {project} недоступна для Minecraft {minecraft} / {loader}", &[], &[("project", format!("{}", project)), ("minecraft", format!("{}", minecraft)), ("loader", format!("{}", loader))]))?
+            } else { return Err(crate::locale::tr("Обязательная зависимость не содержит project_id или version_id").into()); };
+            if dependency.project_id.as_deref().is_some_and(|id| id != child.project_id) { return Err(crate::locale::tr("Версия обязательной зависимости принадлежит другому проекту").into()); }
             self.resolve_tree(&child, minecraft, loader, selected, plan, depth + 1)?;
         }
         Ok(())
@@ -319,7 +319,7 @@ impl ModrinthProvider {
             let result=crate::network::stream::bytes(&url,&self.settings.user_agent,&[("algorithm".into(),"sha512".into())],&[],None,32*1024*1024);
             match result{Ok(reply)if reply.status==404=>return Ok(None),Ok(reply)if (200..300).contains(&reply.status)=>return serde_json::from_slice(&reply.body).map(Some).map_err(|e|e.to_string()),Ok(reply)=>errors.push(format!("HTTP {}",reply.status)),Err(e)=>{if crate::downloads::is_cancelled_error(&e){return Err(e)}errors.push(e);}}
             if attempt<3{thread::sleep(Duration::from_millis(300*attempt));}
-        }Err(format!("Не удалось определить версию файла: {}",errors.join(" | ")))
+        }Err(crate::locale::formatted("Не удалось определить версию файла: {}", &[format!("{}", errors.join(" | "))], &[]))
     }
 
     pub fn install_primary_file(&self, version: &ProjectVersion, destination_dir: &Path) -> Result<PathBuf, String> {
@@ -333,11 +333,11 @@ impl ModrinthProvider {
         progress: &mut dyn FnMut(u64, Option<u64>),
     ) -> Result<PathBuf, String> {
         let file = version.files.iter().find(|f| f.primary).or_else(|| version.files.first())
-            .ok_or_else(|| "У версии нет файлов".to_string())?;
+            .ok_or_else(|| crate::locale::tr("У версии нет файлов").to_string())?;
         fs::create_dir_all(destination_dir).map_err(|e| e.to_string())?;
         if file.filename.is_empty() || Path::new(&file.filename).components().count() != 1
             || !matches!(Path::new(&file.filename).components().next(), Some(std::path::Component::Normal(_)))
-            || file.filename.contains(['/', '\\', ':']) { return Err("Небезопасное имя загружаемого файла".into()); }
+            || file.filename.contains(['/', '\\', ':']) { return Err(crate::locale::tr("Небезопасное имя загружаемого файла").into()); }
         let destination = destination_dir.join(&file.filename);
         self.download_verified_progress(&file.url, Some(&file.hashes.sha512), None, &destination, progress)?;
         Ok(destination)
@@ -355,7 +355,7 @@ impl ModrinthProvider {
 
     pub fn install_project_with_dependencies(&self, project_id: &str, minecraft: &str, loader: &str, mods_dir: &Path) -> Result<Vec<PathBuf>, String> {
         let Some(version) = self.newest_compatible_version(project_id, minecraft, loader)? else {
-            return Err("Нет совместимой версии проекта для этой сборки".into());
+            return Err(crate::locale::tr("Нет совместимой версии проекта для этой сборки").into());
         };
         let mut seen = HashSet::new();
         let mut installed = Vec::new();
@@ -372,7 +372,7 @@ impl ModrinthProvider {
         progress: &mut dyn FnMut(String, u64, Option<u64>),
     ) -> Result<Vec<PathBuf>, String> {
         let Some(version) = self.newest_compatible_version(project_id, minecraft, loader)? else {
-            return Err("Нет совместимой версии проекта для этой сборки".into());
+            return Err(crate::locale::tr("Нет совместимой версии проекта для этой сборки").into());
         };
         let mut seen = HashSet::new();
         let mut installed = Vec::new();
@@ -388,7 +388,7 @@ impl ModrinthProvider {
         destination_dir: &Path,
     ) -> Result<PathBuf, String> {
         let Some(version) = self.newest_compatible_version_for(project_id, minecraft, loader)? else {
-            return Err("Нет совместимой версии проекта для этой сборки".into());
+            return Err(crate::locale::tr("Нет совместимой версии проекта для этой сборки").into());
         };
         self.install_primary_file(&version, destination_dir)
     }
@@ -401,9 +401,9 @@ impl ModrinthProvider {
         destination_dir: &Path,
         progress: &mut dyn FnMut(String, u64, Option<u64>),
     ) -> Result<PathBuf, String> {
-        let _download=crate::downloads::Scope::new("Установка содержимого");crate::downloads::check()?;
+        let _download=crate::downloads::Scope::new(crate::locale::tr("Установка содержимого"));crate::downloads::check()?;
         let Some(version) = self.newest_compatible_version_for(project_id, minecraft, loader)? else {
-            return Err("Нет совместимой версии проекта для этой сборки".into());
+            return Err(crate::locale::tr("Нет совместимой версии проекта для этой сборки").into());
         };
         let label = version.files.iter().find(|f| f.primary).or_else(|| version.files.first())
             .map(|f| f.filename.clone()).unwrap_or_else(|| project_id.to_string());
@@ -509,7 +509,7 @@ pub fn _io_to_string(err: io::Error) -> String { err.to_string() }
 /// Prepare a complete replacement directory before touching the live mod set.
 /// Old dependencies are identified by mod ID, rather than guessed filenames.
 pub fn apply_downloaded_mods(files: &[PathBuf], destination: &Path) -> Result<Vec<PathBuf>, String> {
-    let parent = destination.parent().ok_or("Папка модов без родительского каталога")?;
+    let parent = destination.parent().ok_or(crate::locale::tr("Папка модов без родительского каталога"))?;
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let stage = parent.join(format!(".mods-{}", uuid::Uuid::new_v4()));
     let previous = parent.join(format!(".previous-mods-{}", uuid::Uuid::new_v4()));
@@ -518,7 +518,7 @@ pub fn apply_downloaded_mods(files: &[PathBuf], destination: &Path) -> Result<Ve
         if destination.exists() {
             for entry in walkdir::WalkDir::new(destination).follow_links(false) {
                 let entry = entry.map_err(|e| e.to_string())?;
-                if entry.file_type().is_symlink() { return Err("Символическая ссылка в папке модов: замена отменена".into()); }
+                if entry.file_type().is_symlink() { return Err(crate::locale::tr("Символическая ссылка в папке модов: замена отменена").into()); }
                 let relative = entry.path().strip_prefix(destination).map_err(|e| e.to_string())?;
                 let target = stage.join(relative);
                 if entry.file_type().is_dir() { fs::create_dir_all(&target).map_err(|e| e.to_string())?; }
@@ -534,14 +534,14 @@ pub fn apply_downloaded_mods(files: &[PathBuf], destination: &Path) -> Result<Ve
         }
         let mut installed = Vec::new();
         for file in files {
-            let name = file.file_name().ok_or("Нет имени JAR")?;
+            let name = file.file_name().ok_or(crate::locale::tr("Нет имени JAR"))?;
             fs::copy(file, stage.join(name)).map_err(|e| e.to_string())?;
             installed.push(destination.join(name));
         }
         if destination.exists() { fs::rename(destination, &previous).map_err(|e| e.to_string())?; }
         if let Err(e) = fs::rename(&stage, destination) {
             if previous.exists() { let _ = fs::rename(&previous, destination); }
-            return Err(format!("Не удалось применить моды, восстановлен предыдущий набор: {e}"));
+            return Err(crate::locale::formatted("Не удалось применить моды, восстановлен предыдущий набор: {e}", &[], &[("e", format!("{}", e))]));
         }
         let _ = fs::remove_dir_all(&previous);
         Ok(installed)

@@ -74,25 +74,20 @@ pub fn resolve_or_install_java(
         .collect::<Vec<_>>();
 
     if let Some((path, major)) = detected.iter().find(|(_, major)| java_is_compatible(compatibility_requirement, *major)) {
-        progress(format!("Java {major} найдена: {}", path.display()));
+        progress(crate::locale::formatted("Java {major} найдена: {}", &[format!("{}", path.display())], &[("major", format!("{}", major))]));
         return Ok(path.clone());
     }
 
     if settings.java_mode == "custom" {
         let detected_text = detected.iter().map(|(_, major)| major.to_string()).collect::<Vec<_>>().join(", ");
-        return Err(format!(
-            "Для Minecraft {} нужна Java {}, а выбранная Java несовместима. Обнаружено: {}.",
-            instance.minecraft_version,
-            recommended,
-            if detected_text.is_empty() { "версию определить не удалось" } else { detected_text.as_str() },
-        ));
+        return Err(crate::locale::formatted("Для Minecraft {} нужна Java {}, а выбранная Java несовместима. Обнаружено: {}.", &[format!("{}", instance.minecraft_version), format!("{}", recommended), format!("{}", if detected_text.is_empty() { "версию определить не удалось" } else { detected_text.as_str() })], &[]));
     }
 
-    progress(format!("Java {recommended} не найдена. Устанавливаем управляемый runtime ImLauncher…"));
+    progress(crate::locale::formatted("Java {recommended} не найдена. Устанавливаем управляемый runtime ImLauncher…", &[], &[("recommended", format!("{}", recommended))]));
     let installed = install_managed_java(paths, recommended, progress)?;
-    let actual = java_major(&installed).ok_or_else(|| format!("Не удалось определить версию установленной Java: {}", installed.display()))?;
+    let actual = java_major(&installed).ok_or_else(|| crate::locale::formatted("Не удалось определить версию установленной Java: {}", &[format!("{}", installed.display())], &[]))?;
     if !java_is_compatible(compatibility_requirement, actual) {
-        return Err(format!("Установлена Java {actual}, но сборке требуется Java {recommended}."));
+        return Err(crate::locale::formatted("Установлена Java {actual}, но сборке требуется Java {recommended}.", &[], &[("actual", format!("{}", actual)), ("recommended", format!("{}", recommended))]));
     }
     Ok(installed)
 }
@@ -114,7 +109,7 @@ fn install_managed_java(
     progress: &mut dyn FnMut(String),
 ) -> Result<PathBuf, String> {
     if !cfg!(windows) {
-        return Err("Автоустановка Java пока реализована для Windows. На этой системе выбери Java вручную.".into());
+        return Err(crate::locale::tr("Автоустановка Java пока реализована для Windows. На этой системе выбери Java вручную.").into());
     }
 
     let root = paths.runtime.join("java").join(major.to_string());
@@ -125,7 +120,7 @@ fn install_managed_java(
     let arch = match env::consts::ARCH {
         "x86_64" => "x64",
         "aarch64" => "aarch64",
-        other => return Err(format!("Автоустановка Java пока не поддерживает архитектуру {other}.")),
+        other => return Err(crate::locale::formatted("Автоустановка Java пока не поддерживает архитектуру {other}.", &[], &[("other", format!("{}", other))])),
     };
     let downloads = paths.cache.join("java");
     fs::create_dir_all(&downloads).map_err(|e| e.to_string())?;
@@ -144,38 +139,38 @@ fn install_managed_java(
     let mut downloaded = false;
     for url in &urls {
         for attempt in 1..=4u64 {
-            progress(format!("Java {major}: загрузка runtime, попытка {attempt}/4…"));
+            progress(crate::locale::formatted("Java {major}: загрузка runtime, попытка {attempt}/4…", &[], &[("major", format!("{}", major)), ("attempt", format!("{}", attempt))]));
             match download_archive(&client, url, &archive) {
                 Ok(()) => { downloaded = true; break; }
-                Err(err) => errors.push(format!("попытка {attempt}: {err}")),
+                Err(err) => errors.push(crate::locale::formatted("попытка {attempt}: {err}", &[], &[("attempt", format!("{}", attempt)), ("err", format!("{}", err))])),
             }
             thread::sleep(Duration::from_millis(500 * attempt));
         }
         if downloaded { break; }
     }
     if !downloaded {
-        return Err(format!("Не удалось автоматически скачать Java {major}. {}", errors.join(" | ")));
+        return Err(crate::locale::formatted("Не удалось автоматически скачать Java {major}. {}", &[format!("{}", errors.join(" | "))], &[("major", format!("{}", major))]));
     }
 
-    progress(format!("Java {major}: распаковываем runtime…"));
+    progress(crate::locale::formatted("Java {major}: распаковываем runtime…", &[], &[("major", format!("{}", major))]));
     let temp = paths.runtime.join("java").join(format!(".{major}-installing"));
     let _ = fs::remove_dir_all(&temp);
     fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
     extract_zip(&archive, &temp)?;
     let java = find_java_under(&temp).into_iter()
         .find(|path| java_major(path) == Some(major))
-        .ok_or_else(|| format!("В архиве Java {major} не найден java.exe/javaw.exe"))?;
+        .ok_or_else(|| crate::locale::formatted("В архиве Java {major} не найден java.exe/javaw.exe", &[], &[("major", format!("{}", major))]))?;
 
     let relative = java.strip_prefix(&temp).map_err(|e| e.to_string())?.to_path_buf();
     let _ = fs::remove_dir_all(&root);
-    fs::rename(&temp, &root).map_err(|e| format!("Не удалось активировать Java {major}: {e}"))?;
+    fs::rename(&temp, &root).map_err(|e| crate::locale::formatted("Не удалось активировать Java {major}: {e}", &[], &[("major", format!("{}", major)), ("e", format!("{}", e))]))?;
     let final_java = root.join(relative);
-    progress(format!("Java {major} установлена и закреплена за совместимыми сборками."));
+    progress(crate::locale::formatted("Java {major} установлена и закреплена за совместимыми сборками.", &[], &[("major", format!("{}", major))]));
     Ok(final_java)
 }
 
 fn download_archive(_client:&Client,url:&str,destination:&Path)->Result<(),String>{
-    let _download=crate::downloads::Scope::new("Загрузка Java");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Загрузка Java"));crate::downloads::check()?;
     let temp=destination.with_extension(format!("{}.zip.part",uuid::Uuid::new_v4()));
     let result=(||->Result<(),String>{
         let mut file=File::create(&temp).map_err(|e|e.to_string())?;

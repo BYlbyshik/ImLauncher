@@ -218,8 +218,8 @@ pub fn detect_source(root: &Path) -> Option<DiscoveredLauncher> {
     let default = match kind {
         LauncherKind::TLauncher => "TLauncher",
         LauncherKind::Prism => "Prism Launcher",
-        LauncherKind::MultiMc => "MultiMC / совместимый",
-        LauncherKind::Minecraft => "Minecraft / совместимый",
+        LauncherKind::MultiMc => crate::locale::tr("MultiMC / совместимый"),
+        LauncherKind::Minecraft => crate::locale::tr("Minecraft / совместимый"),
         LauncherKind::Ftb => "FTB App",
         LauncherKind::GdLauncher => "GDLauncher",
         LauncherKind::Technic => "Technic Launcher",

@@ -39,7 +39,7 @@ impl LoaderKind {
             Self::Quilt => "Quilt",
             Self::Forge => "Forge",
             Self::NeoForge => "NeoForge",
-            Self::Unknown => "Неизвестно",
+            Self::Unknown => crate::locale::tr("Неизвестно"),
         }
     }
 
@@ -90,10 +90,10 @@ pub enum ModEnvironment {
 impl ModEnvironment {
     pub fn label(self) -> &'static str {
         match self {
-            Self::ClientAndServer => "Клиент + сервер",
-            Self::ClientOnly => "Только клиент",
-            Self::ServerOnly => "Только сервер",
-            Self::Unknown => "Среда не указана",
+            Self::ClientAndServer => crate::locale::tr("Клиент + сервер"),
+            Self::ClientOnly => crate::locale::tr("Только клиент"),
+            Self::ServerOnly => crate::locale::tr("Только сервер"),
+            Self::Unknown => crate::locale::tr("Среда не указана"),
         }
     }
 }

@@ -23,7 +23,7 @@ impl ContentRegistry {
     pub fn record_saved(game_dir:&Path,project:&str,kind:&str,title:&str,files:Vec<PathBuf>)->Result<(),String>{
         let _lock=RECORD_LOCK.lock().unwrap_or_else(|e|e.into_inner());
         let mut current=match fs::read(registry_path(game_dir)) {
-            Ok(bytes)=>serde_json::from_slice::<Self>(&bytes).map_err(|e|format!("Список установленного контента повреждён; исходный файл сохранён: {e}"))?,
+            Ok(bytes)=>serde_json::from_slice::<Self>(&bytes).map_err(|e|crate::locale::formatted("Список установленного контента повреждён; исходный файл сохранён: {e}", &[], &[("e", format!("{}", e))]))?,
             Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Self::default(),Err(e)=>return Err(e.to_string())
         };current.record(project,kind,title,files,game_dir);current.save(game_dir)
     }
@@ -106,7 +106,7 @@ fn safe_join(root: &Path, relative: &str) -> Result<PathBuf, String> {
         std::path::Component::Prefix(_) |
         std::path::Component::RootDir
     )) {
-        return Err(format!("Небезопасный путь в content registry: {}", relative.display()));
+        return Err(crate::locale::formatted("Небезопасный путь в content registry: {}", &[format!("{}", relative.display())], &[]));
     }
     Ok(root.join(relative))
 }

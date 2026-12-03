@@ -36,12 +36,12 @@ pub fn runtime_support(version: &str, loader: &LoaderKind) -> RuntimeSupport {
     let Some(family) = runtime_family(version) else {
         return RuntimeSupport {
             supported: false,
-            label: format!("Скины поддерживаются с Minecraft {MIN_MINECRAFT_VERSION}"),
+            label: crate::locale::formatted("Скины поддерживаются с Minecraft {MIN_MINECRAFT_VERSION}", &[], &[("MIN_MINECRAFT_VERSION", format!("{}", MIN_MINECRAFT_VERSION))]),
             adapter: "unsupported".into(),
         };
     };
     if !matches!(loader,LoaderKind::Vanilla)&&!lan_runtime::supports(version,loader){
-        return RuntimeSupport{supported:false,label:format!("{} · Minecraft {version}: автоматический модуль скинов не добавляется для неподтверждённой версии",loader.label()),adapter:"unsupported".into()};
+        return RuntimeSupport{supported:false,label:crate::locale::formatted("{} · Minecraft {version}: автоматический модуль скинов не добавляется для неподтверждённой версии", &[format!("{}", loader.label())], &[("version", format!("{}", version))]),adapter:"unsupported".into()};
     }
     let (loader_id, loader_label) = match loader {
         LoaderKind::Vanilla => ("vanilla-skin-bridge", "Vanilla skin bridge"),
@@ -53,7 +53,7 @@ pub fn runtime_support(version: &str, loader: &LoaderKind) -> RuntimeSupport {
     };
     RuntimeSupport {
         supported: true,
-        label: format!("{loader_label} · ветка {family} · Minecraft {version}"),
+        label: crate::locale::formatted("{loader_label} · ветка {family} · Minecraft {version}", &[], &[("loader_label", format!("{}", loader_label)), ("family", format!("{}", family)), ("version", format!("{}", version))]),
         adapter: format!("{loader_id}/{family}"),
     }
 }
@@ -105,16 +105,16 @@ pub fn save_primary_profile(paths: &AppPaths, profile: &OfflineProfile) -> io::R
 }
 
 pub fn import_skin(paths: &AppPaths, source: &Path) -> Result<String, String> {
-    let bytes = fs::read(source).map_err(|e| format!("Не удалось прочитать скин: {e}"))?;
+    let bytes = fs::read(source).map_err(|e| crate::locale::formatted("Не удалось прочитать скин: {e}", &[], &[("e", format!("{}", e))]))?;
     import_skin_bytes(paths, &bytes)
 }
 
 pub fn import_skin_bytes(paths: &AppPaths, bytes: &[u8]) -> Result<String, String> {
-    if bytes.len()>4*1024*1024 {return Err("PNG скина превышает 4 МБ".into());}
-    let dimensions=image::ImageReader::with_format(std::io::Cursor::new(bytes),ImageFormat::Png).into_dimensions().map_err(|_|"Не удалось прочитать PNG скина")?;
-    if dimensions!=(64,64)&&dimensions!=(64,32){return Err(format!("Нужен Minecraft skin 64x64 PNG (также принимается legacy 64x32), получено {}x{}",dimensions.0,dimensions.1));}
+    if bytes.len()>4*1024*1024 {return Err(crate::locale::tr("PNG скина превышает 4 МБ").into());}
+    let dimensions=image::ImageReader::with_format(std::io::Cursor::new(bytes),ImageFormat::Png).into_dimensions().map_err(|_|crate::locale::tr("Не удалось прочитать PNG скина"))?;
+    if dimensions!=(64,64)&&dimensions!=(64,32){return Err(crate::locale::formatted("Нужен Minecraft skin 64x64 PNG (также принимается legacy 64x32), получено {}x{}", &[format!("{}", dimensions.0), format!("{}", dimensions.1)], &[]));}
     let mut image = image::load_from_memory_with_format(bytes, ImageFormat::Png)
-        .map_err(|_| "Скин должен быть PNG".to_string())?
+        .map_err(|_| crate::locale::tr("Скин должен быть PNG").to_string())?
         .to_rgba8();
     let (w, h) = image.dimensions();
     if (w, h) == (64, 32) {
@@ -131,7 +131,7 @@ pub fn import_skin_bytes(paths: &AppPaths, bytes: &[u8]) -> Result<String, Strin
         }
         image = converted;
     } else if (w, h) != (64, 64) {
-        return Err(format!("Нужен Minecraft skin 64x64 PNG (также принимается legacy 64x32), получено {w}x{h}"));
+        return Err(crate::locale::formatted("Нужен Minecraft skin 64x64 PNG (также принимается legacy 64x32), получено {w}x{h}", &[], &[("w", format!("{}", w)), ("h", format!("{}", h))]));
     }
     let mut encoded = Vec::new();
     DynamicImage::ImageRgba8(image)
@@ -178,9 +178,9 @@ fn store_object(paths: &AppPaths, bytes: &[u8], extension: &str) -> Result<Strin
 }
 
 pub fn generate_skin_preview(paths: &AppPaths, skin_hash: &str, slim: bool) -> Result<PathBuf, String> {
-    let skin_path = find_object(paths, skin_hash).ok_or_else(|| "Файл скина не найден".to_string())?;
+    let skin_path = find_object(paths, skin_hash).ok_or_else(|| crate::locale::tr("Файл скина не найден").to_string())?;
     let skin = image::open(&skin_path).map_err(|e| e.to_string())?.to_rgba8();
-    if skin.dimensions() != (64, 64) { return Err("Скин должен быть 64x64 после импорта".into()); }
+    if skin.dimensions() != (64, 64) { return Err(crate::locale::tr("Скин должен быть 64x64 после импорта").into()); }
 
     let mut tiny = RgbaImage::new(16, 32);
     blit_face(&skin, &mut tiny, 8, 8, 8, 8, 4, 0);        // head
@@ -207,9 +207,9 @@ pub fn generate_skin_preview(paths: &AppPaths, skin_hash: &str, slim: bool) -> R
 
 
 pub fn generate_skin_head_preview(paths: &AppPaths, skin_hash: &str) -> Result<PathBuf, String> {
-    let skin_path = find_object(paths, skin_hash).ok_or_else(|| "Файл скина не найден".to_string())?;
+    let skin_path = find_object(paths, skin_hash).ok_or_else(|| crate::locale::tr("Файл скина не найден").to_string())?;
     let skin = image::open(&skin_path).map_err(|e| e.to_string())?.to_rgba8();
-    if skin.dimensions() != (64, 64) { return Err("Скин должен быть 64x64 после импорта".into()); }
+    if skin.dimensions() != (64, 64) { return Err(crate::locale::tr("Скин должен быть 64x64 после импорта").into()); }
 
     let mut head = RgbaImage::new(8, 8);
     blit_face(&skin, &mut head, 8, 8, 8, 8, 0, 0);
@@ -351,22 +351,22 @@ pub fn prepare_vanilla_skin_bridge(
     }
 
     let skin_path = find_object(paths, &profile.cosmetics.skin_hash)
-        .ok_or_else(|| "Файл выбранного скина не найден в локальном хранилище".to_string())?;
-    let skin_bytes = fs::read(&skin_path).map_err(|e| format!("Не удалось прочитать выбранный скин: {e}"))?;
+        .ok_or_else(|| crate::locale::tr("Файл выбранного скина не найден в локальном хранилище").to_string())?;
+    let skin_bytes = fs::read(&skin_path).map_err(|e| crate::locale::formatted("Не удалось прочитать выбранный скин: {e}", &[], &[("e", format!("{}", e))]))?;
     let profile_uuid = Uuid::parse_str(&profile.minecraft_uuid)
-        .map_err(|_| "Некорректный UUID локального профиля".to_string())?;
+        .map_err(|_| crate::locale::tr("Некорректный UUID локального профиля").to_string())?;
     let texture_rel = vanilla_default_skin_texture(&instance.minecraft_version, profile_uuid)?;
     let format = resource_pack_format(&instance.minecraft_version)
-        .ok_or_else(|| format!("Неизвестный формат ресурсов для Minecraft {}", instance.minecraft_version))?;
+        .ok_or_else(|| crate::locale::formatted("Неизвестный формат ресурсов для Minecraft {}", &[format!("{}", instance.minecraft_version)], &[]))?;
 
     if pack_dir.exists() {
-        fs::remove_dir_all(&pack_dir).map_err(|e| format!("Не удалось обновить локальный skin bridge: {e}"))?;
+        fs::remove_dir_all(&pack_dir).map_err(|e| crate::locale::formatted("Не удалось обновить локальный skin bridge: {e}", &[], &[("e", format!("{}", e))]))?;
     }
     let texture_path = pack_dir.join(&texture_rel);
     if let Some(parent) = texture_path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::write(&texture_path, &skin_bytes).map_err(|e| format!("Не удалось записать skin bridge: {e}"))?;
+    fs::write(&texture_path, &skin_bytes).map_err(|e| crate::locale::formatted("Не удалось записать skin bridge: {e}", &[], &[("e", format!("{}", e))]))?;
 
     let pack_json = if format.0 >= 65 {
         let version = match format.1 {
@@ -391,7 +391,7 @@ pub fn prepare_vanilla_skin_bridge(
     fs::write(
         pack_dir.join("pack.mcmeta"),
         serde_json::to_vec_pretty(&pack_json).map_err(|e| e.to_string())?,
-    ).map_err(|e| format!("Не удалось записать pack.mcmeta: {e}"))?;
+    ).map_err(|e| crate::locale::formatted("Не удалось записать pack.mcmeta: {e}", &[], &[("e", format!("{}", e))]))?;
 
     set_managed_pack_enabled(&instance.game_dir, true)?;
     Ok(Some(texture_path))
@@ -435,12 +435,12 @@ fn set_managed_pack_enabled(game_dir: &Path, enabled: bool) -> Result<(), String
     let mut output = lines.join("\n");
     if !output.is_empty() { output.push('\n'); }
     if let Some(parent) = options.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
-    fs::write(options, output).map_err(|e| format!("Не удалось обновить options.txt для локального скина: {e}"))
+    fs::write(options, output).map_err(|e| crate::locale::formatted("Не удалось обновить options.txt для локального скина: {e}", &[], &[("e", format!("{}", e))]))
 }
 
 fn vanilla_default_skin_texture(version: &str, uuid: Uuid) -> Result<PathBuf, String> {
     let hash = java_uuid_hash(uuid);
-    let parsed = parse_version(version).ok_or_else(|| format!("Некорректная версия Minecraft: {version}"))?;
+    let parsed = parse_version(version).ok_or_else(|| crate::locale::formatted("Некорректная версия Minecraft: {version}", &[], &[("version", format!("{}", version))]))?;
     if parsed < (1, 19, 3) {
         let file = if hash & 1 == 1 { "alex.png" } else { "steve.png" };
         return Ok(PathBuf::from("assets/minecraft/textures/entity").join(file));
@@ -512,7 +512,7 @@ pub fn start_local_texture_session(paths: &AppPaths, profile: &OfflineProfile) -
     };
     let Some(skin) = skin else { return Ok(None); };
 
-    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| format!("Не удалось запустить локальный скин: {e}"))?;
+    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| crate::locale::formatted("Не удалось запустить локальный скин: {e}", &[], &[("e", format!("{}", e))]))?;
     let addr = listener.local_addr().map_err(|e| e.to_string())?;
     let token = Uuid::new_v4().simple().to_string();
     let base_url = format!("http://127.0.0.1:{}/{token}", addr.port());

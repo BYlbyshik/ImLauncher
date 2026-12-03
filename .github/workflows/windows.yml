@@ -40,11 +40,15 @@ jobs:
             target
             tests/client_options/target
           key: windows-rust-v1-${{ hashFiles('Cargo.lock', 'tests/client_options/Cargo.lock') }}
+      - name: Validate bundled language catalogs
+        run: python scripts/check_languages.py
       - name: Run client-settings regression tests
         run: cargo test --locked --manifest-path tests/client_options/Cargo.toml
+      - name: Test translated runtime formatting
+        run: cargo test --locked --manifest-path tests/localization/Cargo.toml
       - name: Build native Windows launcher
         run: cargo build --release --locked
-      - name: Exercise first-run setup in English and Russian
+      - name: Exercise setup and language switching
         shell: pwsh
         run: |
           $probe = Start-Process -FilePath target/release/imlauncher.exe -ArgumentList '--probe-setup', 'setup-probe' -PassThru -WindowStyle Hidden

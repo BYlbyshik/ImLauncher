@@ -27,10 +27,10 @@ fn catalog_url(query:&str,sort:&str,offset:usize,limit:usize)->Result<Url,String
 pub fn fetch_skin_catalog_page(paths:&AppPaths,query:&str,sort:&str,offset:usize,limit:usize,model:&str)->Result<CatalogPage,String>{
  let http=client()?;let cache=paths.cosmetics.join("catalog-cache").join("laby");fs::create_dir_all(&cache).map_err(|e|e.to_string())?;
  let limit=limit.clamp(1,48);let url=catalog_url(query,sort,offset,limit)?;
- let response=http.get(url).send().map_err(|e|format!("Каталог Laby недоступен: {}. Можно повторить загрузку.",crate::network::describe_reqwest_error(&e).replace(crate::network::transport_label(),"Rustls + Mozilla / Windows roots")))?;
- if !response.status().is_success(){return Err(format!("Каталог Laby: HTTP {}. Повтори позже.",response.status()));}
- let mut bytes=Vec::new();response.take(2*1024*1024+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;if bytes.len()>2*1024*1024{return Err("Слишком большой ответ каталога".into());}
- let page:Envelope=serde_json::from_slice(&bytes).map_err(|e|format!("Формат каталога изменился: {e}"))?;
+ let response=http.get(url).send().map_err(|e|crate::locale::formatted("Каталог Laby недоступен: {}. Можно повторить загрузку.", &[format!("{}", crate::network::describe_reqwest_error(&e).replace(crate::network::transport_label(),"Rustls + Mozilla / Windows roots"))], &[]))?;
+ if !response.status().is_success(){return Err(crate::locale::formatted("Каталог Laby: HTTP {}. Повтори позже.", &[format!("{}", response.status())], &[]));}
+ let mut bytes=Vec::new();response.take(2*1024*1024+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;if bytes.len()>2*1024*1024{return Err(crate::locale::tr("Слишком большой ответ каталога").into());}
+ let page:Envelope=serde_json::from_slice(&bytes).map_err(|e|crate::locale::formatted("Формат каталога изменился: {e}", &[], &[("e", format!("{}", e))]))?;
  let count=page.results.len();let next_offset=offset.saturating_add(count);
  let selected=page.results.into_iter().filter(|s|valid_hash(&s.image_hash)&&(model=="all"||(model=="slim")==s.slim)).collect::<Vec<_>>();
  let mut items=Vec::new();
@@ -46,23 +46,23 @@ fn materialize(http:&Client,cache:&PathBuf,skin:Skin)->CatalogItem{
   let bytes=fs::read(&png_path).ok().filter(|b|skin_front_preview_bytes(b,skin.slim).is_ok()).or_else(||download_image(http,&url).ok());
   if let Some(bytes)=bytes{if let Ok(preview)=skin_front_preview_bytes(&bytes,skin.slim){let _=crate::core::files::atomic_write(&png_path,&bytes);let _=crate::core::files::atomic_write(&preview_path,&preview);}}
  }
- let title=if !skin.top_tags.is_empty(){skin.top_tags.join(" · ")}else{skin.tags.filter(|s|!s.trim().is_empty()).unwrap_or_else(||format!("Скин {}",&hash[..8]))};
- CatalogItem{id:format!("laby:{hash}"),name:title.chars().take(64).collect(),detail:format!("{} · {} игроков",if skin.slim{"Alex"}else{"Steve"},skin.use_count),remote_url:url,model:if skin.slim{"slim"}else{"wide"}.into(),preview_path}
+ let title=if !skin.top_tags.is_empty(){skin.top_tags.join(" · ")}else{skin.tags.filter(|s|!s.trim().is_empty()).unwrap_or_else(||crate::locale::formatted("Скин {}", &[format!("{}", &hash[..8])], &[]))};
+ CatalogItem{id:format!("laby:{hash}"),name:title.chars().take(64).collect(),detail:crate::locale::formatted("{} · {} игроков", &[format!("{}", if skin.slim{"Alex"}else{"Steve"}), format!("{}", skin.use_count)], &[]),remote_url:url,model:if skin.slim{"slim"}else{"wide"}.into(),preview_path}
 }
 pub fn apply_skin_catalog_item(paths:&AppPaths,remote_url:&str,model:&str)->Result<(String,String),String>{let bytes=download_image(&client()?,remote_url)?;let hash=super::import_skin_bytes(paths,&bytes)?;Ok((hash,if model=="slim"{"slim"}else{"wide"}.into()))}
-fn validate_remote_url(raw:&str)->Result<(),String>{let url=Url::parse(raw).map_err(|e|e.to_string())?;let name=url.path().strip_prefix("/texture/").and_then(|p|p.strip_suffix(".png")).unwrap_or("");if url.scheme()!="https"||url.host_str()!=Some("laby.net")||!valid_hash(name){return Err("Некорректная ссылка текстуры Laby".into());}Ok(())}
+fn validate_remote_url(raw:&str)->Result<(),String>{let url=Url::parse(raw).map_err(|e|e.to_string())?;let name=url.path().strip_prefix("/texture/").and_then(|p|p.strip_suffix(".png")).unwrap_or("");if url.scheme()!="https"||url.host_str()!=Some("laby.net")||!valid_hash(name){return Err(crate::locale::tr("Некорректная ссылка текстуры Laby").into());}Ok(())}
 fn download_image(http:&Client,url:&str)->Result<Vec<u8>,String>{
  validate_remote_url(url)?;let response=http.get(url).send().map_err(|e|e.to_string())?;if !response.status().is_success(){return Err(format!("PNG: HTTP {}",response.status()));}
- let mut bytes=Vec::new();response.take(MAX_REMOTE_IMAGE_BYTES as u64+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;if bytes.len()>MAX_REMOTE_IMAGE_BYTES{return Err("PNG больше 4 МБ".into());}Ok(bytes)
+ let mut bytes=Vec::new();response.take(MAX_REMOTE_IMAGE_BYTES as u64+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;if bytes.len()>MAX_REMOTE_IMAGE_BYTES{return Err(crate::locale::tr("PNG больше 4 МБ").into());}Ok(bytes)
 }
 fn skin_front_preview_bytes(bytes: &[u8], slim: bool) -> Result<Vec<u8>, String> {
-    let mut skin = image::load_from_memory_with_format(bytes, ImageFormat::Png).map_err(|_| "Некорректный PNG скина".to_string())?.to_rgba8();
+    let mut skin = image::load_from_memory_with_format(bytes, ImageFormat::Png).map_err(|_| crate::locale::tr("Некорректный PNG скина").to_string())?.to_rgba8();
     if skin.dimensions() == (64, 32) {
         let mut modern = RgbaImage::new(64, 64);
         imageops::overlay(&mut modern, &skin, 0, 0);
         skin = modern;
     }
-    if skin.dimensions() != (64, 64) { return Err("Каталог вернул скин не 64x64".into()); }
+    if skin.dimensions() != (64, 64) { return Err(crate::locale::tr("Каталог вернул скин не 64x64").into()); }
     let mut tiny = RgbaImage::new(16, 32);
     blit(&skin, &mut tiny, 8, 8, 8, 8, 4, 0, false);
     blit(&skin, &mut tiny, 40, 8, 8, 8, 4, 0, true);

@@ -126,7 +126,7 @@ fn write_response(stream: &mut TcpStream, ok: bool, bytes: &[u8]) -> io::Result<
 }
 
 pub fn sync_peer(ip: IpAddr, port: u16, paths: &AppPaths) -> Result<CosmeticsManifest, String> {
-    if !is_private_or_local(ip) { return Err("Синхронизация скинов доступна только в LAN".into()); }
+    if !is_private_or_local(ip) { return Err(crate::locale::tr("Синхронизация скинов доступна только в LAN").into()); }
     let manifest_bytes = request(ip, port, &Request::Manifest { protocol: PROTOCOL }, MAX_MANIFEST_BYTES as u64)?;
     let manifest: CosmeticsManifest = serde_json::from_slice(&manifest_bytes).map_err(|e| e.to_string())?;
     validate_manifest(&manifest)?;
@@ -140,7 +140,7 @@ pub fn sync_peer(ip: IpAddr, port: u16, paths: &AppPaths) -> Result<CosmeticsMan
         let target = objects.join(&manifest.skin_hash);
         if !target.is_file() || fs::read(&target).map(|bytes| !cosmetics::sha256_hex(&bytes).eq_ignore_ascii_case(&manifest.skin_hash)).unwrap_or(true) {
             let bytes = request(ip, port, &Request::Object { protocol: PROTOCOL, hash: manifest.skin_hash.clone() }, MAX_OBJECT_BYTES)?;
-            if cosmetics::sha256_hex(&bytes) != manifest.skin_hash { return Err("Хэш LAN-скина не совпал".into()); }
+            if cosmetics::sha256_hex(&bytes) != manifest.skin_hash { return Err(crate::locale::tr("Хэш LAN-скина не совпал").into()); }
             validate_skin_bytes(&bytes)?;
             crate::core::files::atomic_write(&target, &bytes).map_err(|e|e.to_string())?;
         }
@@ -152,10 +152,10 @@ pub fn sync_peer(ip: IpAddr, port: u16, paths: &AppPaths) -> Result<CosmeticsMan
 
 fn validate_skin_bytes(bytes: &[u8]) -> Result<(), String> {
     let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
-        .map_err(|_| "LAN-скин должен быть PNG".to_string())?;
+        .map_err(|_| crate::locale::tr("LAN-скин должен быть PNG").to_string())?;
     let (w, h) = image.dimensions();
     if !matches!((w, h), (64, 64) | (64, 32)) {
-        return Err(format!("Некорректный размер LAN-скина: {w}x{h}"));
+        return Err(crate::locale::formatted("Некорректный размер LAN-скина: {w}x{h}", &[], &[("w", format!("{}", w)), ("h", format!("{}", h))]));
     }
     Ok(())
 }
@@ -173,7 +173,7 @@ fn request(ip: IpAddr, port: u16, request: &Request, max_bytes: u64) -> Result<V
     let mut size = [0u8; 8];
     stream.read_exact(&mut size).map_err(|e| e.to_string())?;
     let size = u64::from_le_bytes(size);
-    if size > max_bytes { return Err("Ответ синхронизации скинов слишком большой".into()); }
+    if size > max_bytes { return Err(crate::locale::tr("Ответ синхронизации скинов слишком большой").into()); }
     let mut bytes = vec![0u8; size as usize];
     stream.read_exact(&mut bytes).map_err(|e| e.to_string())?;
     if status[0] != 1 { return Err(String::from_utf8_lossy(&bytes).to_string()); }
@@ -181,11 +181,11 @@ fn request(ip: IpAddr, port: u16, request: &Request, max_bytes: u64) -> Result<V
 }
 
 fn validate_manifest(m: &CosmeticsManifest) -> Result<(), String> {
-    if m.protocol != PROTOCOL { return Err("Несовместимая версия skin protocol".into()); }
-    if uuid::Uuid::parse_str(&m.profile_id).is_err() { return Err("Некорректный profile id".into()); }
-    if m.nickname.len() > 48 || m.minecraft_uuid.len() > 64 { return Err("Некорректный manifest скина".into()); }
-    if !matches!(m.model.as_str(), "wide" | "slim") { return Err("Некорректная модель рук".into()); }
-    if !m.skin_hash.is_empty() && !valid_hash(&m.skin_hash) { return Err("Некорректный hash скина".into()); }
+    if m.protocol != PROTOCOL { return Err(crate::locale::tr("Несовместимая версия skin protocol").into()); }
+    if uuid::Uuid::parse_str(&m.profile_id).is_err() { return Err(crate::locale::tr("Некорректный profile id").into()); }
+    if m.nickname.len() > 48 || m.minecraft_uuid.len() > 64 { return Err(crate::locale::tr("Некорректный manifest скина").into()); }
+    if !matches!(m.model.as_str(), "wide" | "slim") { return Err(crate::locale::tr("Некорректная модель рук").into()); }
+    if !m.skin_hash.is_empty() && !valid_hash(&m.skin_hash) { return Err(crate::locale::tr("Некорректный hash скина").into()); }
     Ok(())
 }
 

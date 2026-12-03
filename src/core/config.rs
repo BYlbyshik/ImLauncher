@@ -145,7 +145,7 @@ impl ContentSettings {
     }
 
     pub fn active_provider_label(&self) -> &'static str {
-        if self.active_provider == "modrinth_black" { "Каталог модов" } else { "Каталог модов" }
+        if self.active_provider == "modrinth_black" { crate::locale::tr("Каталог модов") } else { crate::locale::tr("Каталог модов") }
     }
 }
 
@@ -292,7 +292,7 @@ pub fn read_instances_report(paths:&AppPaths)->io::Result<InstanceReadReport>{
   let entry=match entry{Ok(v)=>v,Err(e)=>{report.issues.push(InstanceReadIssue{file:paths.instances.clone(),error:e.to_string()});continue}};
   let file=entry.path().join("instance.json");if !file.is_file(){continue}
   let result=(||->Result<Instance,String>{
-   if fs::metadata(&file).map_err(|e|e.to_string())?.len()>16*1024*1024{return Err("Запись сборки больше 16 MiB".into())}
+   if fs::metadata(&file).map_err(|e|e.to_string())?.len()>16*1024*1024{return Err(crate::locale::tr("Запись сборки больше 16 MiB").into())}
    let bytes=fs::read(&file).map_err(|e|e.to_string())?;
    serde_json::from_slice::<Instance>(bytes.strip_prefix(&[239,187,191]).unwrap_or(&bytes)).map_err(|e|e.to_string())
   })();
@@ -305,7 +305,7 @@ pub fn load_instances(paths:&AppPaths)->io::Result<Vec<Instance>>{read_instances
 pub fn save_instance(paths: &AppPaths, instance: &Instance) -> io::Result<PathBuf> {
     let _guard = INSTANCE_WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if removed_instance_marker(paths, instance.id).exists() {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "Сборка удалена; фоновое сохранение отменено"));
+        return Err(io::Error::new(io::ErrorKind::NotFound, crate::locale::tr("Сборка удалена; фоновое сохранение отменено")));
     }
     let root = paths.instances.join(instance.id.to_string());
     fs::create_dir_all(&root)?;
@@ -321,10 +321,10 @@ pub fn save_instance(paths: &AppPaths, instance: &Instance) -> io::Result<PathBu
 pub fn merge_instance_identity(paths: &AppPaths, observed: &Instance, repaired: &Instance) -> io::Result<Instance> {
     let _guard = INSTANCE_WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if observed.id != repaired.id || removed_instance_marker(paths, observed.id).exists() {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "Сборка удалена; восстановление отменено"));
+        return Err(io::Error::new(io::ErrorKind::NotFound, crate::locale::tr("Сборка удалена; восстановление отменено")));
     }
     let file = paths.instances.join(observed.id.to_string()).join("instance.json");
-    if fs::metadata(&file)?.len() > 16*1024*1024 { return Err(io::Error::new(io::ErrorKind::InvalidData,"Слишком большие метаданные сборки")); }
+    if fs::metadata(&file)?.len() > 16*1024*1024 { return Err(io::Error::new(io::ErrorKind::InvalidData,crate::locale::tr("Слишком большие метаданные сборки"))); }
     let bytes=fs::read(&file)?;
     let mut current: Instance = serde_json::from_slice(bytes.strip_prefix(&[239,187,191]).unwrap_or(&bytes)).map_err(|e|io::Error::new(io::ErrorKind::InvalidData,e))?;
     if current.game_dir != observed.game_dir || current.minecraft_version != observed.minecraft_version

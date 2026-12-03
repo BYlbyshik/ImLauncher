@@ -10,10 +10,10 @@ pub fn register(ui:&MainWindow, config:Arc<Mutex<AppConfig>>, paths:AppPaths, en
     let weak=ui.as_weak();
     ui.on_save_all_settings(move || {
         let Some(ui)=weak.upgrade() else{return};
-        if !ui.global::<crate::Studio>().get_live_id().is_empty(){ui.set_status_text("Сначала заверши или отмени примерку оформления".into());return;}
+        if !ui.global::<crate::Studio>().get_live_id().is_empty(){ui.set_status_text(crate::locale::tr("Сначала заверши или отмени примерку оформления").into());return;}
         let appearance=appearance(&ui);
         if [&appearance.primary,&appearance.background,&appearance.panel,&appearance.surface,&appearance.border,&appearance.text,&appearance.muted,&appearance.danger,&appearance.warning,&appearance.cyan,&appearance.violet].iter().any(|c|crate::parse_hex_rgb(c).is_none()) {
-            ui.set_status_text("Проверь цвета: используй формат #RRGGBB. Настройки не изменены.".into());return;
+            ui.set_status_text(crate::locale::tr("Проверь цвета: используй формат #RRGGBB. Настройки не изменены.").into());return;
         }
         let mut guard=config.lock().expect("config lock"); let mut next=guard.clone();
         if ui.get_performance_edit_global() { match crate::enhancements::read_performance_ui(&ui) { Ok(value)=>next.game=value,Err(error)=>{ui.set_status_text(error.into());return;} } }
@@ -30,8 +30,8 @@ pub fn register(ui:&MainWindow, config:Arc<Mutex<AppConfig>>, paths:AppPaths, en
         next.downloads.parallel_downloads=ui.get_setting_parallel_downloads().clamp(1,32) as u8;
         next.downloads.bandwidth_limit_kib=ui.get_setting_bandwidth_kib().max(0) as u32;
         match next.save(&paths) {
-            Ok(())=>{enabled.store(next.imlink.enabled,Ordering::SeqCst);crate::network::set_download_policy(next.downloads.parallel_downloads,next.downloads.bandwidth_limit_kib);*guard=next.clone();drop(guard);crate::apply_config_to_ui(&ui,&next);ui.set_status_text("Все настройки сохранены.".into());},
-            Err(e)=>ui.set_status_text(format!("Не удалось сохранить: {e}").into())
+            Ok(())=>{enabled.store(next.imlink.enabled,Ordering::SeqCst);crate::network::set_download_policy(next.downloads.parallel_downloads,next.downloads.bandwidth_limit_kib);*guard=next.clone();drop(guard);crate::apply_config_to_ui(&ui,&next);ui.set_status_text(crate::locale::tr("Все настройки сохранены.").into());},
+            Err(e)=>ui.set_status_text(crate::locale::formatted("Не удалось сохранить: {e}", &[], &[("e", format!("{}", e))]).into())
         }
     });
     let weak=ui.as_weak();ui.on_preview_custom_theme(move||if let Some(ui)=weak.upgrade(){crate::apply_appearance_to_ui(&ui,&appearance(&ui));});

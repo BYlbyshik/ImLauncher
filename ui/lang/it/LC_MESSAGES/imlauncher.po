@@ -1,0 +1,3064 @@
+msgid ""
+msgstr ""
+"Language: it\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "  •  browse the catalog without entering a search"
+msgstr "  •  sfoglia il catalogo senza inserire una ricerca"
+
+msgid "  •  INSTALLED"
+msgstr "  •  INSTALLATO"
+
+msgid "  •  QUEUED"
+msgstr "  •  IN CODA"
+
+msgid " + version”, install compatible mods and copy settings, scripts, resource packs and shaders. Worlds stay in the original instance."
+msgstr " + installa mod e impostazioni di copia compatibili, script, pacchetti di risorse e shader. I mondi rimangono nell'istanza originale."
+
+msgid " / 6 pairs\n"
+msgstr " / 6 paia\n"
+
+msgid " approved your connection"
+msgstr " approvato il tuo collegamento"
+
+msgid " invited you to a group"
+msgstr " vi ha invitati a un gruppo"
+
+msgid " invited you to a world"
+msgstr " ti ha invitato in un mondo"
+
+msgid " is offering a world"
+msgstr " sta offrendo un mondo"
+
+msgid " MB"
+msgstr " MB"
+
+msgid " moves"
+msgstr " muove"
+
+msgid " of "
+msgstr " di "
+
+msgid " players"
+msgstr " giocatori"
+
+msgid " players on the remote host"
+msgstr " giocatori sull'host remoto"
+
+msgid " points"
+msgstr " punti"
+
+msgid " requested a world"
+msgstr " richiesto un mondo"
+
+msgid " requested to join"
+msgstr " richiesto di aderire"
+
+msgid " sec"
+msgstr " sec"
+
+msgid " servers available"
+msgstr " server disponibili"
+
+msgid " wants to add you as a friend"
+msgstr " vuole aggiungerti come amico"
+
+msgid " · checksums are verified on install"
+msgstr " · checksums sono verificati all'installazione"
+
+msgid " · Click “Search” to retry."
+msgstr " · Fai clic su Cerca per riprovare."
+
+msgid " · remaining "
+msgstr " · rimanente "
+
+msgid " · shown: "
+msgstr " · mostrato: "
+
+msgid " · upgrade for "
+msgstr " · aggiornamento per "
+
+msgid "+ Add server"
+msgstr "+ Aggiungi server"
+
+msgid "+ Create a dedicated instance"
+msgstr "+ Crea un'istanza dedicata"
+
+msgid "+ Create from “"
+msgstr "+ Crea da"
+
+msgid "+ Create group"
+msgstr "+ Crea gruppo"
+
+msgid "+ Instance"
+msgstr "+ Istanza"
+
+msgid ". Local startup is blocked to prevent conflicting world versions."
+msgstr ". L'avvio locale è bloccato per evitare le versioni contrastanti del mondo."
+
+msgid ".impack file"
+msgstr "File .impack"
+
+msgid "0 MB"
+msgstr "0 MB"
+
+msgid "0 means unlimited. 1024 KiB/s ≈ 1 MiB/s."
+msgstr "0 significa illimitato. 1024 KiB/s 1 MiB/s."
+
+msgid "01  /  CONNECT"
+msgstr "01  /  CONNETTI"
+
+msgid "1 · Server and client"
+msgstr "1 · Server e client"
+
+msgid "2 · Resources and rules"
+msgstr "2 · Risorse e regole"
+
+msgid "2D texture"
+msgstr "Trama 2D"
+
+msgid "3 · World and access"
+msgstr "3 · Mondo e accesso"
+
+msgid "3D character"
+msgstr "Carattere 3D"
+
+msgid "4–8 connections work well on most networks."
+msgstr "Su gran parte delle reti bastano 4–8 connessioni."
+
+msgid "\n\nYour original file was preserved. The library and Skin Studio are available."
+msgstr "\n\nIl tuo file originale è stato conservato. La libreria e Skin Studio sono disponibili."
+
+msgid "\nAccept to download the world into the active instance’s saves folder. Every file is checked with SHA-256."
+msgstr "\nAccetta di scaricare il mondo nell'istanza attiva che salva la cartella. Ogni file è controllato con SHA-256."
+
+msgid "\nFilters are saved separately for each tab"
+msgstr "\nI filtri vengono salvati separatamente per ogni scheda"
+
+msgid "A newer world revision is available. Sync before starting."
+msgstr "È disponibile una nuova revisione del mondo. Sincronizza prima di iniziare."
+
+msgid "A separate instance will be created with this release’s dependencies"
+msgstr "Un'istanza separata verrà creata con questo rilascio"
+
+msgid "A world to return to"
+msgstr "Un mondo a cui tornare"
+
+msgid "About ImTrust ↗"
+msgstr "Circa ImTrust ↗"
+
+msgid "ACCENT"
+msgstr "COLORE PRINCIPALE"
+
+msgid "Accept"
+msgstr "Accetta"
+
+msgid "Accept and download"
+msgstr "Accetta e scarica"
+
+msgid "Accept to join the group chat. Each member can separately accept or decline game invitations."
+msgstr "Accetta di partecipare alla chat di gruppo. Ogni membro può accettare o rifiutare separatamente gli inviti di gioco."
+
+msgid "Acceptance required"
+msgstr "Accettazione richiesta"
+
+msgid "Acceptance required on this computer"
+msgstr "Accettazione richiesta su questo computer"
+
+msgid "Accepted by user"
+msgstr "Accettato dall'utente"
+
+msgid "Accepted on this computer"
+msgstr "Accettato su questo computer"
+
+msgid "Accepting checks your instance and starts the ImLink connection."
+msgstr "Accettare controlla la tua istanza e avvia la connessione ImLink."
+
+msgid "Accepting saves the address and nickname locally. Chat, groups and world invitations are available to confirmed friends."
+msgstr "Accettare salva l'indirizzo e il soprannome localmente. Chat, gruppi e inviti al mondo sono disponibili per gli amici confermati."
+
+msgid "Access and Minecraft terms"
+msgstr "Accesso e Minecraft termini"
+
+msgid "Actions  •••"
+msgstr "Azioni  •••"
+
+msgid "Actions •••"
+msgstr "Azioni •••"
+
+msgid "Add"
+msgstr "Aggiungi"
+
+msgid "Add friend"
+msgstr "Aggiungi amico"
+
+msgid "Add your friend, select skins in Profile and launch through ImLauncher. Rejoin the world after changing skins. Mutual skins require a mod loader. Vanilla supports a limited local skin."
+msgstr "Aggiungi il tuo amico, seleziona le skin in Profilo e lanciale attraverso ImLauncher. Raggiungete il mondo dopo aver cambiato le skin. Le skin comuni richiedono una mod loader. La vaniglia supporta una skin locale limitata."
+
+msgid "Additional -XX options and GC logging. A collector specified here overrides the choice above."
+msgstr "Opzioni aggiuntive -XX e registrazione GC. Un collettore specificato qui sovrascrive la scelta di cui sopra."
+
+msgid "Additional JVM arguments. Custom -Xms/-Xmx values override the memory limits above."
+msgstr "Ulteriori argomenti JVM. Valori personalizzati -Xms/-Xmx sovrappongono i limiti di memoria sopra."
+
+msgid "Address and download checks"
+msgstr "Controlli di indirizzo e download"
+
+msgid "Admin panel"
+msgstr "Pannello amministratore"
+
+msgid "Advanced mode"
+msgstr "Modalità avanzata"
+
+msgid "Adventure"
+msgstr "Avventura"
+
+msgid "ADVENTURE COMPASS"
+msgstr "COMPASSIONE D'AVVENTURA"
+
+msgid "Adventure mode"
+msgstr "Modalità avventura"
+
+msgid "Alex model · slim arms"
+msgstr "Alex modello · bracci sottili"
+
+msgid "Alex · slim arms"
+msgstr "Alex · braccia sottili"
+
+msgid "All"
+msgstr "Tutti"
+
+msgid "All categories"
+msgstr "Tutte le categorie"
+
+msgid "All decorations unlocked"
+msgstr "Tutte le decorazioni sbloccate"
+
+msgid "All files"
+msgstr "Tutti i file"
+
+msgid "All formats"
+msgstr "Tutti i formati"
+
+msgid "All models"
+msgstr "Tutti i modelli"
+
+msgid "All releases"
+msgstr "Tutte le versioni"
+
+msgid "All time"
+msgstr "Da sempre"
+
+msgid "All-in-one"
+msgstr "Tutto in uno"
+
+msgid "ALLOCATED RAM"
+msgstr "RAM ALLOCATA"
+
+msgid "Allow flight"
+msgstr "Consentire il volo"
+
+msgid "Allow listed players only"
+msgstr "Permetti solo ai giocatori elencati"
+
+msgid "Allow repeats"
+msgstr "Permetti ripetizioni"
+
+msgid "Allow the request to send your friend a confirmation before they connect."
+msgstr "Permetti alla richiesta di inviare al tuo amico una conferma prima che si colleghino."
+
+msgid "Alpha only"
+msgstr "Solo alfa"
+
+msgid "AlwaysPreTouch may increase startup time and initial RAM usage."
+msgstr "Sempre PreTouch può aumentare il tempo di avvio e l'utilizzo iniziale della RAM."
+
+msgid "Amber"
+msgstr "Ambra"
+
+msgid "Animations"
+msgstr "Animazioni"
+
+msgid "Animations: off"
+msgstr "Animazioni disattivate"
+
+msgid "Animations: on"
+msgstr "Animazioni attive"
+
+msgid "Any"
+msgstr "Qualsiasi"
+
+msgctxt "variant-2"
+msgid "Any"
+msgstr "Qualsiasi"
+
+msgid "Any instance"
+msgstr "Qualsiasi istanza"
+
+msgid "Appearance"
+msgstr "Aspetto"
+
+msgid "Application"
+msgstr "Applicazione"
+
+msgid "Applied on the first launch of a new instance."
+msgstr "Applicato al primo lancio di una nuova istanza."
+
+msgid "Apply"
+msgstr "Applica"
+
+msgid "Apply palette"
+msgstr "Applica palette"
+
+msgid "Apply version"
+msgstr "Applica versione"
+
+msgid "Arcade"
+msgstr "Arcade"
+
+msgctxt "variant-2"
+msgid "Arcade"
+msgstr "Arcade"
+
+msgid "Arcade sounds: off"
+msgstr "Suoni arcade disattivati"
+
+msgid "Arcade sounds: on"
+msgstr "Suoni arcade attivi"
+
+msgid "Archive selected · change"
+msgstr "Archivio selezionato · modifica"
+
+msgid "Arctic"
+msgstr "Artico"
+
+msgid "ARM MODEL"
+msgstr "MODELLO DI ARM"
+
+msgid "Arm model: Alex"
+msgstr "Modello braccio: Alex"
+
+msgid "Arm model: Steve"
+msgstr "Modello braccio: Steve"
+
+msgid "Artifact\nmachine"
+msgstr "Artifatto\nmacchina"
+
+msgid "Artifacts"
+msgstr "Manufatti"
+
+msgid "Astral\nobservatory"
+msgstr "Astrale\nosservatorio"
+
+msgid "auto · latest compatible"
+msgstr "auto · ultima compatibile"
+
+msgid "Auto · use profile above"
+msgstr "Auto · usa il profilo sopra"
+
+msgid "Automatic Java"
+msgstr "Selezione automatica di Java"
+
+msgid "Automatic Java and default JVM options"
+msgstr "Opzioni automatiche Java e JVM predefinite"
+
+msgid "Available in Java 21–22. Java 23+ chooses automatically."
+msgstr "Disponibile in Java 21–22. Da Java 23 la scelta è automatica."
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Back to library"
+msgstr "Torna alla libreria"
+
+msgid "Back view"
+msgstr "Vista posteriore"
+
+msgid "BACKGROUND"
+msgstr "CONTESTO"
+
+msgid "Backup"
+msgstr "Backup"
+
+msgid "Balanced"
+msgstr "Bilanciato"
+
+msgctxt "variant-2"
+msgid "Balanced"
+msgstr "Bilanciato"
+
+msgid "Base"
+msgstr "Base"
+
+msgid "Base arguments: -Xms"
+msgstr "Argomenti base: -Xms"
+
+msgid "Base hidden · show"
+msgstr "Base nascosta · mostra"
+
+msgid "Base visible · hide"
+msgstr "Base visibile · nascondere"
+
+msgid "Beta only"
+msgstr "Solo Beta"
+
+msgid "Black"
+msgstr "Nero"
+
+msgid "Blocks"
+msgstr "Blocchi"
+
+msgid "BORDERS"
+msgstr "FRONTIERI"
+
+msgid "Both launchers must be running on the same LAN or VPN."
+msgstr "Entrambi i launcher devono essere in esecuzione sulla stessa LAN o VPN."
+
+msgid "Browse folders…"
+msgstr "Sfoglia le cartelle…"
+
+msgid "Browse or filter packs. Each .mrpack gets its own instance."
+msgstr "Sfoglia o filtra pacchetti. Ogni .mrpak ottiene la propria istanza."
+
+msgid "Browse popular packs or enter a search."
+msgstr "Sfoglia i pacchetti popolari o inserisci una ricerca."
+
+msgid "Brush"
+msgstr "Pennello"
+
+msgid "By instance"
+msgstr "Per istanza"
+
+msgid "Cancel"
+msgstr "Annulla"
+
+msgctxt "variant-2"
+msgid "Cancel"
+msgstr "Annulla"
+
+msgid "Cancel downloads"
+msgstr "Annulla download"
+
+msgid "Cancel startup"
+msgstr "Annulla avvio"
+
+msgid "Canceling…"
+msgstr "Annullamento…"
+
+msgid "Cards"
+msgstr "Carte"
+
+msgid "Cartoon"
+msgstr "Vignette"
+
+msgid "Catalog"
+msgstr "Catalogo"
+
+msgid "Catalog filters"
+msgstr "Filtri catalogo"
+
+msgid "Catalog source"
+msgstr "Sorgente catalogo"
+
+msgid "Catch your orbit."
+msgstr "Prendi la tua orbita."
+
+msgid "CATEGORY"
+msgstr "CATEGORIA"
+
+msgid "Change the search or reset filters to see your instances again."
+msgstr "Cambiare la ricerca o resettare i filtri per rivedere le istanze."
+
+msgid "Changes"
+msgstr "Modifiche"
+
+msgid "Changes take effect when the server starts again."
+msgstr "Le modifiche hanno effetto quando il server ricomincia."
+
+msgid "Changes · "
+msgstr "Modifiche · "
+
+msgid "CHARACTER"
+msgstr "CARACERE"
+
+msgid "Chat and share worlds on the same network"
+msgstr "Chat e condividere mondi sulla stessa rete"
+
+msgid "Check compatibility"
+msgstr "Verificare la compatibilità"
+
+msgid "Check JARs"
+msgstr "Controlla JAR"
+
+msgid "Check logs"
+msgstr "Controlla registri"
+
+msgid "Checking common folders and portable installations…"
+msgstr "Controllo cartelle comuni e installazioni portatili…"
+
+msgid "Checking Modrinth…"
+msgstr "Controllo Modrinth…"
+
+msgid "Checking versions…"
+msgstr "Verifica delle versioni…"
+
+msgid "Checking…"
+msgstr "Controllo…"
+
+msgid "Cherry blossom"
+msgstr "Fiori di ciliegio"
+
+msgid "Chest"
+msgstr "Torace"
+
+msgid "Choose a compatible Java automatically"
+msgstr "Scegliere un Java compatibile automaticamente"
+
+msgid "Choose a cover image"
+msgstr "Scegliere un'immagine di copertina"
+
+msgid "Choose a detected source or browse for a folder."
+msgstr "Scegliere un sorgente rilevato o sfogliare una cartella."
+
+msgid "Choose a file manually…"
+msgstr "Scegliere un file manualmente…"
+
+msgid "Choose a game to earn virtual emeralds."
+msgstr "Scegli un gioco per guadagnare smeraldi virtuali."
+
+msgid "Choose a local world to offer. Your friend will see the file list and can accept the transfer."
+msgstr "Scegli un mondo locale da offrire. Il tuo amico vedrà l'elenco dei file e potrà accettare il trasferimento."
+
+msgid "Choose a Minecraft version and loader. ImLauncher will set up the rest."
+msgstr "Scegliere una versione Minecraft e caricatore. ImLauncher impostare il resto."
+
+msgid "Choose a version. Required dependencies install automatically."
+msgstr "Scegli una versione. Le dipendenze richieste si installano automaticamente."
+
+msgid "Choose adventure"
+msgstr "Scegli l'avventura"
+
+msgid "Choose cover image"
+msgstr "Scegliere l'immagine di copertina"
+
+msgid "Choose file"
+msgstr "Scegli file"
+
+msgid "Choose folder"
+msgstr "Scegli cartella"
+
+msgid "Choose from the instances in your library"
+msgstr "Scegli tra le istanze nella tua libreria"
+
+msgid "Choose how Java reclaims memory. Set a number to 0 to let Java decide."
+msgstr "Scegliere come Java recupera la memoria. Impostare un numero a 0 per lasciare che Java decida."
+
+msgid "Choose JAR"
+msgstr "Scegli JAR"
+
+msgid "Choose the basics now. You can edit the instance later."
+msgstr "Scegli le basi ora. Puoi modificare l'istanza in seguito."
+
+msgid "Choose the sender’s extra ZIP"
+msgstr "Scegliere il mittente extra ZIP"
+
+msgid "Choose version →"
+msgstr "Scegli versione →"
+
+msgid "Choose which versions appear under Settings → Minecraft versions."
+msgstr "Scegliere quali versioni appaiono in Impostazioni → Minecraft versioni."
+
+msgid "CHOOSING YOUR NEXT WORLD"
+msgstr "SCELTA DEL SUO PROSSIMO MONDO"
+
+msgid "Clear the search to browse popular content."
+msgstr "Cancellare la ricerca per sfogliare i contenuti popolari."
+
+msgid "Click effects: off"
+msgstr "Effetti al clic disattivati"
+
+msgid "Click effects: rings and sparks"
+msgstr "Effetti del clic: anelli e scintille"
+
+msgid "Click effects: soft rings"
+msgstr "Effetti del clic: anelli morbidi"
+
+msgid "Click “Update all mods” to check Modrinth and update compatible projects together."
+msgstr "Clicca su Aggiorna tutti i mods per controllare Modrinth e aggiornare insieme i progetti compatibili."
+
+msgid "Client"
+msgstr "Client"
+
+msgid "Client instance"
+msgstr "Istanza client"
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Close Minecraft before reporting a result. The wizard keeps your JARs and skips mods you already disabled."
+msgstr "Chiudi Minecraft prima di segnalare un risultato. La procedura guidata mantiene i JAR e salta le mod già disabilitate."
+
+msgid "Closed"
+msgstr "Chiuso"
+
+msgid "Clothing"
+msgstr "Vestiti"
+
+msgid "Clouds"
+msgstr "Nuvole"
+
+msgid "CMS works with Java 8–13. Recent versions of Minecraft require another collector."
+msgstr "CMS funziona con Java 8–13. Le versioni recenti di Minecraft richiedono un altro collettore."
+
+msgid "CMS · Java 8–13"
+msgstr "CMS · Java 8–13"
+
+msgid "COLLECTION · 0"
+msgstr "COLLEZIONE · 0"
+
+msgid "Command: list, say, whitelist…"
+msgstr "Comando: lista, diciamo, whitelist…"
+
+msgid "COMMUNITY"
+msgstr "COMMUNITY"
+
+msgid "Compass spinning…"
+msgstr "Compasso spinning…"
+
+msgid "COMPATIBILITY RESULTS"
+msgstr "RISULTATI DELLA COMPATIBILITÀ"
+
+msgid "Compatible only"
+msgstr "Solo compatibili"
+
+msgid "Concurrent asset downloads"
+msgstr "Download di attività concomitanti"
+
+msgid "Concurrent threads"
+msgstr "Filati paralleli"
+
+msgid "Configure lists"
+msgstr "Configura gli elenchi"
+
+msgid "Configured mirror"
+msgstr "Mirror configurato"
+
+msgid "Connect"
+msgstr "Connetti"
+
+msgid "CONNECT"
+msgstr "CONNETTI"
+
+msgid "CONNECT TO HOST"
+msgstr "CONNETTI ALL’HOST"
+
+msgid "Connecting…"
+msgstr "Connessione…"
+
+msgid "Connection help"
+msgstr "Aiuto connessione"
+
+msgid "Constellation\ncatcher"
+msgstr "Costellazione\nCatturatore"
+
+msgid "Constellations"
+msgstr "Costellazioni"
+
+msgid "Contents"
+msgstr "Contenuto"
+
+msgid "Contents →"
+msgstr "Contenuto →"
+
+msgid "Continue on the server"
+msgstr "Continua sul server"
+
+msgid "CONTINUE PLAYING"
+msgstr "RIPRENDI LA PARTITA"
+
+msgid "Copy"
+msgstr "Copia"
+
+msgctxt "variant-2"
+msgid "Copy"
+msgstr "Copia"
+
+msgid "Copy link"
+msgstr "Copia link"
+
+msgid "Copy server mods and configs from the selected instance"
+msgstr "Copia i mod e le config del server dall'istanza selezionata"
+
+msgid "Copying…"
+msgstr "Copia…"
+
+msgid "Could not load catalog"
+msgstr "Impossibile caricare il catalogo"
+
+msgid "Could not open instance"
+msgstr "Impossibile aprire l'istanza"
+
+msgid "Crash Doctor is ready"
+msgstr "Crash Doctor è pronto"
+
+msgid "CREATE"
+msgstr "CREA"
+
+msgid "Create a local server, copy mods from an instance or save an external address. You can link an instance later."
+msgstr "Crea un server locale, copia mod da un'istanza o salva un indirizzo esterno. Puoi collegare un'istanza in seguito."
+
+msgid "Create a new instance"
+msgstr "Crea una nuova istanza"
+
+msgid "Create a shared server from an instance or wait for a friend on the LAN."
+msgstr "Creare un server condiviso da un'istanza o attendere un amico sulla LAN."
+
+msgid "Create an instance or import one from another launcher. Worlds and files are copied separately."
+msgstr "Crea un'istanza o importane una da un altro launcher. Mondi e file vengono copiati separatamente."
+
+msgid "Create exact copy"
+msgstr "Crea copia esatta"
+
+msgid "Create extra ZIP and show in File Explorer"
+msgstr "Crea ZIP extra e mostra in File Explorer"
+
+msgid "Create first server"
+msgstr "Crea il primo server"
+
+msgid "Create instance"
+msgstr "Crea istanza"
+
+msgid "Create instance  →"
+msgstr "Crea istanza  →"
+
+msgid "Create server from this instance"
+msgstr "Crea server da questa istanza"
+
+msgid "Create your first instance"
+msgstr "Crea la prima istanza"
+
+msgid "Create your style"
+msgstr "Crea il tuo stile"
+
+msgid "Create · "
+msgstr "Creata · "
+
+msgid "Created and discovered LAN servers will appear here"
+msgstr "Qui appariranno i server LAN creati e scoperti"
+
+msgid "Creative"
+msgstr "Creativa"
+
+msgid "Crystal mine"
+msgstr "Miniera di cristallo"
+
+msgid "Crystal\nmine"
+msgstr "Cristallo\nmio"
+
+msgid "Current: "
+msgstr "Corrente: "
+
+msgid "Custom GC options"
+msgstr "Opzioni GC personalizzate"
+
+msgid "Custom instance settings · save changes to apply"
+msgstr "Impostazioni di istanza personalizzate · salvare le modifiche da applicare"
+
+msgid "Custom JAR"
+msgstr "JAR personalizzato"
+
+msgid "Custom Java"
+msgstr "Java personalizzato"
+
+msgid "Custom palette"
+msgstr "Tavolozza personalizzata"
+
+msgid "Custom settings for this instance"
+msgstr "Impostazioni personalizzate per questa istanza"
+
+msgid "Customize"
+msgstr "Personalizza"
+
+msgid "Customize instance"
+msgstr "Personalizza istanza"
+
+msgid "CYAN"
+msgstr "CIANO"
+
+msgid "Dashboard"
+msgstr "Panoramica"
+
+msgid "Decline"
+msgstr "Rifiuta"
+
+msgid "Decor +"
+msgstr "Decora +"
+
+msgid "Decoration"
+msgstr "Decorazione"
+
+msgid "Decorations"
+msgstr "Decorazioni"
+
+msgid "Decreased"
+msgstr "Diminuita"
+
+msgid "Deduplicate strings"
+msgstr "Deduplica stringhe"
+
+msgid "Delete from disk"
+msgstr "Elimina dal disco"
+
+msgid "Delete instance?"
+msgstr "Elimina istanza?"
+
+msgid "Delete instance…"
+msgstr "Elimina istanza…"
+
+msgid "Delete local copy"
+msgstr "Elimina copia locale"
+
+msgid "Delete server"
+msgstr "Elimina server"
+
+msgid "Delete server?"
+msgstr "Elimina server?"
+
+msgid "Delete world"
+msgstr "Elimina mondo"
+
+msgid "Delete world “"
+msgstr "Eliminare il mondo"
+
+msgid "Description"
+msgstr "Descrizione"
+
+msgid "Design your ImLauncher"
+msgstr "Progetta il tuo ImLauncher"
+
+msgid "Details and logs"
+msgstr "Dettagli e registri"
+
+msgid "Detect imported version again"
+msgstr "Rileva di nuovo la versione importata"
+
+msgid "Diagnostics"
+msgstr "Diagnostica"
+
+msgid "Different error"
+msgstr "Errore diverso"
+
+msgid "Dimming"
+msgstr "Oscuramento"
+
+msgid "Disable mod"
+msgstr "Disattiva mod"
+
+msgid "Disable selected ("
+msgstr "Disabilita la selezione ("
+
+msgid "DisableExplicitGC ignores System.gc() requests from mods."
+msgstr "DisableExplicitGC ignora le richieste di System.gc() da mods."
+
+msgid "Disabling keeps the JAR. Other mods may require you to enable it again."
+msgstr "La disabilitazione mantiene il JAR. Altre mod potrebbero richiedere l'attivazione di nuovo."
+
+msgid "Discover friends, chat, and share instances and worlds over LAN."
+msgstr "Scopri amici, chiacchiera e condividi istanze e mondi su LAN."
+
+msgid "Discovered on LAN"
+msgstr "Scoperto su LAN"
+
+msgid "DISPLAY"
+msgstr "SCHERMO"
+
+msgid "Download"
+msgstr "Scarica"
+
+msgid "Download and install"
+msgstr "Scaricare e installare"
+
+msgid "Downloads"
+msgstr "Download"
+
+msgid "Downloads & network"
+msgstr "Download e rete"
+
+msgid "Draft"
+msgstr "Bozza"
+
+msgid "Draw on the character · right-drag to rotate · scroll to zoom"
+msgstr "Disegna il carattere · trascinamento a destra per ruotare · scorrere verso lo zoom"
+
+msgid "Draw on the model. Select “Wear skin” to apply this draft to your profile."
+msgstr "Disegna il modello. Seleziona la skin di Abbigliamento per applicare questa bozza al tuo profilo."
+
+msgid "e.g. 1.21.8"
+msgstr "Ad es. 1.21.8"
+
+msgid "e.g. 47.4.0 for Forge 1.20.1"
+msgstr "ad esempio 47.4.0 per Forge 1.20.1"
+
+msgid "Early Minecraft alpha releases."
+msgstr "Prime versioni alpha di Minecraft."
+
+msgid "Easy"
+msgstr "Facile"
+
+msgid "Edit skin"
+msgstr "Modifica skin"
+
+msgid "Enable ImLink"
+msgstr "Abilita ImLink"
+
+msgid "Enable ImLink in Settings to use this feature"
+msgstr "Abilita ImLink nelle impostazioni per utilizzare questa funzione"
+
+msgid "Enable mod"
+msgstr "Attiva mod"
+
+msgid "Enable to edit Java arguments manually."
+msgstr "Abilita la modifica manuale degli argomenti Java."
+
+msgid "End of results"
+msgstr "Fine dei risultati"
+
+msgid "End round"
+msgstr "Fine giro"
+
+msgid "Enjoy the game!"
+msgstr "Godetevi il gioco!"
+
+msgid "Entity distance"
+msgstr "Distanza delle entità"
+
+msgid "Entity shadows"
+msgstr "Ombre delle entità"
+
+msgid "Equip"
+msgstr "Equipaggiamento"
+
+msgid "Equipment"
+msgstr "Attrezzature"
+
+msgid "Equipped"
+msgstr "Equipaggiato"
+
+msgid "Eraser"
+msgstr "Gomma"
+
+msgid "ERRORS"
+msgstr "ERRORI"
+
+msgid "Every card is an instance from your library"
+msgstr "Ogni carta è un'istanza dalla tua libreria"
+
+msgid "Every decoration will be available immediately. Ready to retire from the treasure hunt? :)\nYou keep your balance and everything you have earned."
+msgstr "Ogni decorazione sarà immediatamente disponibile. Pronto a ritirarsi dalla caccia al tesoro? :)\nMantenete l'equilibrio e tutto quello che vi siete guadagnati."
+
+msgid "Experimental releases with new features."
+msgstr "Sperimental releases con nuove funzionalità."
+
+msgid "EXPLORER’S FILE"
+msgstr "FILE DI ESPLORATORE"
+
+msgid "Export"
+msgstr "Esporta"
+
+msgid "Export PNG"
+msgstr "Esporta PNG"
+
+msgid "Export report"
+msgstr "Rapporto sull'esportazione"
+
+msgid "Export style"
+msgstr "Stile esportazione"
+
+msgid "External · connect by address"
+msgstr "Esterno · Connetti per indirizzo"
+
+msgid "Eyedropper"
+msgstr "Contagocce"
+
+msgid "Face"
+msgstr "Faccia"
+
+msgid "Fancy graphics"
+msgstr "Grafica dettagliata"
+
+msgid "Fantasy"
+msgstr "Fantasia"
+
+msgid "File"
+msgstr "File"
+
+msgid "Files listed: "
+msgstr "File elencati: "
+
+msgid "Fill"
+msgstr "Riempi"
+
+msgctxt "variant-2"
+msgid "Fill"
+msgstr "Riempi"
+
+msgid "Find a decoration"
+msgstr "Trova una decorazione"
+
+msgid "Find a mod, version or file…"
+msgstr "Trova una modifica, una versione o un file…"
+
+msgid "Find a screenshot or instance"
+msgstr "Trova una schermata o un'istanza"
+
+msgid "Find an instance"
+msgstr "Cerca un’istanza"
+
+msgid "Find each artifact’s matching pair."
+msgstr "Trova ogni manufatto corrispondente coppia."
+
+msgid "Find launchers"
+msgstr "Rileva launcher"
+
+msgid "Find mod conflicts"
+msgstr "Trova i conflitti di mod"
+
+msgid "Find the latest compatible versions on Modrinth and update them together. A backup is available for seven days."
+msgstr "Trova le ultime versioni compatibili su Modrinth e aggiornale insieme. Un backup è disponibile per sette giorni."
+
+msgid "Fit"
+msgstr "Adatta"
+
+msgid "For a different Minecraft version or loader"
+msgstr "Per una versione o un caricatore diversi Minecraft"
+
+msgid "For an instance imported in place, only the launcher entry is removed. The source folder is kept."
+msgstr "Per un istanza importato in luogo, viene rimossa solo la voce del launcher. La cartella sorgente è conservata."
+
+msgid "Forest"
+msgstr "Foreste"
+
+msgid "FOUND ON THIS COMPUTER"
+msgstr "L'HO TROVATO SU QUESTO COMPUTER"
+
+msgid "FPS limit · 260 = unlimited"
+msgstr "Limite FPS · 260 = illimitato"
+
+msgid "Free mode"
+msgstr "Modalità libera"
+
+msgid "Friends"
+msgstr "Amici"
+
+msgid "Friends & LAN"
+msgstr "Amici e LAN"
+
+msgid "Friends & skins"
+msgstr "Amici e skin"
+
+msgid "Friend’s LAN / VPN address"
+msgstr "Indirizzo LAN / VPN dell'amico"
+
+msgid "From link or file"
+msgstr "Dal link o dal file"
+
+msgid "Front"
+msgstr "Davanti"
+
+msgid "Full path to javaw.exe / java.exe"
+msgstr "Percorso completo di javaw.exe / java.exe"
+
+msgid "Full texture"
+msgstr "Trama completa"
+
+msgid "Fullscreen"
+msgstr "Schermo intero"
+
+msgid "G1 can share storage for identical strings to save memory."
+msgstr "G1 può condividere lo storage per le stringhe identiche per salvare la memoria."
+
+msgid "G1 · general purpose"
+msgstr "G1 · finalità generale"
+
+msgid "Game & performance"
+msgstr "Gioco & prestazioni"
+
+msgid "Game crashed"
+msgstr "Il gioco si è arrestato"
+
+msgid "Game performance"
+msgstr "Prestazioni di gioco"
+
+msgid "GAME PORT"
+msgstr "PORTO DI GIOCO"
+
+msgid "GAME PROFILE"
+msgstr "PROFILO DI GIOCO"
+
+msgid "Game rules"
+msgstr "Regole del gioco"
+
+msgid "Game window"
+msgstr "Finestra di gioco"
+
+msgid "Garbage collector · GC"
+msgstr "Collettore di rifiuti · GC"
+
+msgid "Generational ZGC"
+msgstr "ZGC generazionale"
+
+msgid "Get friend’s instance"
+msgstr "Scarica l’istanza di un amico"
+
+msgid "Get latest revision"
+msgstr "Ottieni l'ultima revisione"
+
+msgid "Gift · 75 ◆"
+msgstr "Regalo · 75"
+
+msgid "Give the game more CPU time."
+msgstr "Dare al gioco più tempo CPU."
+
+msgid "Got it"
+msgstr "Capito"
+
+msgid "Graphics & performance"
+msgstr "Grafica e prestazioni"
+
+msgid "Graphite"
+msgstr "Grafite"
+
+msgid "Grid: off"
+msgstr "Griglia disattivata"
+
+msgid "Grid: on"
+msgstr "Griglia attiva"
+
+msgid "Group chat"
+msgstr "Chat di gruppo"
+
+msgid "Group name"
+msgstr "Nome del gruppo"
+
+msgid "Groups"
+msgstr "Gruppi"
+
+msgid "Guide ↗"
+msgstr "Guida ↗"
+
+msgid "Hard"
+msgstr "Difficile"
+
+msgid "Hardcore"
+msgstr "Hardcore"
+
+msgid "Hat · all faces"
+msgstr "Cappello · tutti i volti"
+
+msgid "Hat · face"
+msgstr "Cappello · faccia"
+
+msgid "Head"
+msgstr "Testa"
+
+msgid "Head · all faces"
+msgstr "Testa · tutti i volti"
+
+msgid "Hide games and currency"
+msgstr "Nascondi giochi e valuta"
+
+msgid "Hide launcher after launch"
+msgstr "Nascondi il launcher all’avvio del gioco"
+
+msgid "Historical Minecraft beta releases."
+msgstr "Storico Minecraft beta releases."
+
+msgid "History"
+msgstr "Storia"
+
+msgid "Hits: "
+msgstr "Colpi: "
+
+msgid "HOST"
+msgstr "HOST"
+
+msgid "Host"
+msgstr "Host"
+
+msgid "HOST CONTROLS"
+msgstr "CONTROLLO DELL'OST"
+
+msgid "Host the server on this computer for live console access."
+msgstr "Host il server su questo computer per l'accesso in diretta console."
+
+msgid "Host your own world"
+msgstr "Ospita il tuo mondo"
+
+msgid "How to see each other’s skins"
+msgstr "Come vedere le skin degli amici"
+
+msgid "I accept the Minecraft EULA"
+msgstr "Accetto l'EULA Minecraft"
+
+msgid "I have read and accept the Minecraft EULA"
+msgstr "Ho letto e accetto il Minecraft EULA"
+
+msgid "I understand"
+msgstr "Capisco"
+
+msgid "Identify JAR files using Modrinth hashes"
+msgstr "Identificare i file JAR utilizzando Modrinth hashes"
+
+msgid "Identify with Modrinth"
+msgstr "Identificarsi con Modrinth"
+
+msgid "Ignore explicit GC requests"
+msgstr "Ignora richieste GC esplicite"
+
+msgid "Image · click to open"
+msgstr "Immagine · clicca per aprire"
+
+msgid "ImCraft website ↗"
+msgstr "Sito web di ImCraft ↗"
+
+msgid "ImLauncher automatically selects a compatible Java runtime."
+msgstr "ImLauncher seleziona automaticamente un runtime Java compatibile."
+
+msgid "ImLauncher checks each mod on Modrinth and lists compatible versions. Confirm to create a separate instance named “"
+msgstr "ImLauncher controlla ogni mod su Modrinth ed elenca le versioni compatibili. Confermare di creare un'istanza separata denominata Hoppenstedt"
+
+msgid "ImLauncher checks your Java installation before launch. Instances inherit compatible settings."
+msgstr "ImLauncher controlla l'installazione Java prima del lancio. I casi ereditano impostazioni compatibili."
+
+msgid "ImLauncher is running in the background"
+msgstr "ImLauncher è in esecuzione sullo sfondo"
+
+msgid "ImLauncher normally reserves at least 20% of physical RAM for Windows. Using the red zone lets Minecraft take nearly all available memory and may cause paging, freezes or a crash."
+msgstr "ImLauncher normalmente riserva almeno il 20% della RAM fisica per Windows. Utilizzando la zona rossa permette Minecraft prendere quasi tutta la memoria disponibile e può causare l'avviso di chiamata, blocchi o un crash."
+
+msgid "ImLauncher players on your LAN appear here."
+msgstr "Qui appariranno i giocatori ImLauncher della tua rete locale."
+
+msgid "ImLauncher selects a compatible loader and checks your combination before creating the instance."
+msgstr "ImLauncher seleziona un caricatore compatibile e controlla la combinazione prima di creare l'istanza."
+
+msgid "ImLauncher skins in game"
+msgstr "Skin di ImLauncher nel gioco"
+
+msgid "ImLauncher • Minecraft is running"
+msgstr "ImLauncher • Minecraft è in esecuzione"
+
+msgid "ImLauncher • running in the background"
+msgstr "ImLauncher • attivo in background"
+
+msgid "ImLink is off"
+msgstr "ImLink è spento"
+
+msgid "ImLink request"
+msgstr "ImLink richiesta"
+
+msgid "Import"
+msgstr "Importa"
+
+msgid "Import from link"
+msgstr "Importa dal link"
+
+msgid "Import PNG"
+msgstr "Importa PNG"
+
+msgid "Import style"
+msgstr "Stile importazione"
+
+msgid "Import · "
+msgstr "Importa · "
+
+msgid "Imported instance settings"
+msgstr "Impostazioni di istanza importate"
+
+msgid "Importing…"
+msgstr "Importazione…"
+
+msgid "IN PROGRESS"
+msgstr "IN CORSO"
+
+msgid "Include the current instance name in your status."
+msgstr "Includi il nome attuale dell'istanza nel tuo stato."
+
+msgid "Install"
+msgstr "Installa"
+
+msgid "Install into instance"
+msgstr "Installa nell’istanza"
+
+msgid "Install this release"
+msgstr "Installa questa release"
+
+msgid "INSTALLATION / LAUNCH PROGRESS"
+msgstr "INSTALLAZIONE / PROGRESSO DI LANCIO"
+
+msgid "Installed"
+msgstr "Installato"
+
+msgid "Installed and queued items are on the left. Add content in the center."
+msgstr "Gli elementi installati e in coda sono sulla sinistra. Aggiungi contenuto al centro."
+
+msgid "INSTALLED MODS"
+msgstr "MODI INSTALLATI"
+
+msgid "Installing…"
+msgstr "Installazione…"
+
+msgctxt "variant-2"
+msgid "Installing…"
+msgstr "Installazione…"
+
+msgid "INSTANCE & SYNC"
+msgstr "ISTANZA E SINCRONIZZAZIONE"
+
+msgid "Instance folder"
+msgstr "Cartella dell’istanza"
+
+msgid "Instance menu"
+msgstr "Menu dell’istanza"
+
+msgid "Instance to play with · optional"
+msgstr "Istanza da avviare · facoltativa"
+
+msgid "Instance worlds"
+msgstr "Mondi dell’istanza"
+
+msgid "INSTANCES TO IMPORT"
+msgstr "ISTANZE DA IMPORTARE"
+
+msgid "Interface"
+msgstr "Interfaccia"
+
+msgid "Invite to my world"
+msgstr "Invita il mio mondo"
+
+msgid "Invite to world"
+msgstr "Invita al mondo"
+
+msgid "Items"
+msgstr "Elementi"
+
+msgid "Jacket · chest"
+msgstr "Giacca · petto"
+
+msgid "Java & garbage collection"
+msgstr "Collezione & rifiuti Java"
+
+msgid "Java is running · Minecraft is starting"
+msgstr "Java è in esecuzione · Minecraft sta iniziando"
+
+msgid "Java is running · waiting for Minecraft to finish starting"
+msgstr "Java è in esecuzione · aspettando Minecraft per finire di iniziare"
+
+msgid "JAVA PROCESS CPU"
+msgstr "UTILIZZO CPU DI JAVA"
+
+msgid "JAVA PROCESS RAM"
+msgstr "JAVA PROCESSO RAM"
+
+msgid "Java process stopped"
+msgstr "Processo Java interrotto"
+
+msgid "Java, memory & GC →"
+msgstr "Java, memoria & GC →"
+
+msgid "Keep ImLauncher in the tray and stay connected to friends."
+msgstr "Tenere ImLauncher nel vassoio e rimanere connessi con gli amici."
+
+msgid "Keep ImLauncher open until the operation finishes."
+msgstr "Mantenere aperta ImLauncher fino a quando l'operazione non si conclude."
+
+msgid "Keep limit"
+msgstr "Mantieni il limite"
+
+msgid "Keep progression"
+msgstr "Mantenere la progressione"
+
+msgid "KiB/s"
+msgstr "KiB/s"
+
+msgid "Laby catalog · search by tag"
+msgstr "catalogo Laby · ricerca per tag"
+
+msgid "LAN and privacy"
+msgstr "LAN e privacy"
+
+msgid "LAN REVISION"
+msgstr "REVISIONE DELLA LAN"
+
+msgid "LAN sync"
+msgstr "Sincronizzazione LAN"
+
+msgid "LAST / CURRENT HOST"
+msgstr "ULTIMO / ATTUALE OST"
+
+msgid "Later"
+msgstr "Più tardi"
+
+msgid "Latest"
+msgstr "Ultima versione"
+
+msgid "Latest log analysis and quick actions."
+msgstr "Ultima analisi dei log e azioni rapide."
+
+msgid "Launch"
+msgstr "Avvia"
+
+msgid "Launch diagnostics"
+msgstr "Diagnostica di lancio"
+
+msgid "LAUNCH PROFILE"
+msgstr "PROFILO DEL LANCIO"
+
+msgid "Launch settings"
+msgstr "Impostazioni di lancio"
+
+msgid "Launch with launcher settings"
+msgstr "Avvia con le impostazioni del launcher"
+
+msgid "Launcher settings"
+msgstr "Impostazioni del launcher"
+
+msgid "Lavender"
+msgstr "Lavanda"
+
+msgid "LAYERS & PARTS"
+msgstr "I LAYERS & PARTS"
+
+msgid "Leave the version empty to see all compatible packs."
+msgstr "Lasciare la versione vuota per vedere tutti i pacchetti compatibili."
+
+msgid "Left"
+msgstr "Sinistra"
+
+msgid "Left arm"
+msgstr "Braccio sinistro"
+
+msgid "Left leg"
+msgstr "gamba sinistra"
+
+msgid "Left-drag to rotate · scroll to zoom"
+msgstr "Trascinare a sinistra per ruotare · scorrere verso lo zoom"
+
+msgid "Let friends request to join a world opened to LAN."
+msgstr "Lasciate che gli amici chiedano di unirsi a un mondo aperto alla LAN."
+
+msgid "Let friends see your game status."
+msgstr "Lascia che gli amici vedano il tuo stato di gioco."
+
+msgid "Library"
+msgstr "Libreria"
+
+msgid "Lightweight"
+msgstr "Leggero"
+
+msgctxt "variant-2"
+msgid "Lightweight"
+msgstr "Leggero"
+
+msgid "Link file"
+msgstr "File collegamento"
+
+msgid "LIVE CONSOLE · HOSTED ON THIS PC"
+msgstr "CONSOLO VIVO · OSTRO SU QUESTO PC"
+
+msgid "LOADER"
+msgstr "CARRELLO"
+
+msgid "LOADER VERSION"
+msgstr "VERSIONE DI CARICO"
+
+msgid "Loader version · leave blank for automatic selection"
+msgstr "Versione caricatore · lasciare vuoto per la selezione automatica"
+
+msgid "Loading catalog…"
+msgstr "Caricamento catalogo…"
+
+msgid "Loading character…"
+msgstr "Caricamento carattere…"
+
+msgid "Loading description…"
+msgstr "Descrizione di carico…"
+
+msgid "Loading modpacks…"
+msgstr "Caricamento dei pacchetti…"
+
+msgid "Loading more…"
+msgstr "Caricamento di più…"
+
+msgid "Loading next page…"
+msgstr "Caricamento pagina successiva…"
+
+msgid "Loading screenshots…"
+msgstr "Caricamento degli screenshot…"
+
+msgid "Loading versions…"
+msgstr "Caricamento versioni…"
+
+msgid "Loading…"
+msgstr "Caricamento…"
+
+msgctxt "variant-2"
+msgid "Loading…"
+msgstr "Caricamento…"
+
+msgid "local #"
+msgstr "locale #"
+
+msgid "LOCAL & LAN SERVERS"
+msgstr "SERVER LOCALI E LAN"
+
+msgid "Local copy · rev. "
+msgstr "Copia locale · rev. "
+
+msgid "LOCAL HOST TPS"
+msgstr "TPS LOCALI"
+
+msgid "LOCAL REVISION"
+msgstr "REVISIONE LOCALE"
+
+msgid "Local saves for this instance."
+msgstr "Salvataggio locale per questo istanza."
+
+msgid "Local selection: "
+msgstr "Selezione locale: "
+
+msgid "Local servers, saved addresses and shared worlds"
+msgstr "Server locali, indirizzi salvati e mondi condivisi"
+
+msgid "Local · hosted on this PC"
+msgstr "Locale · ospitato su questo PC"
+
+msgid "Looking for installed launchers…"
+msgstr "Alla ricerca di launcher installati…"
+
+msgid "Lower launcher priority"
+msgstr "Abbassa la priorità del launcher"
+
+msgid "LUCKY TIMING"
+msgstr "AL MOMENTO GIUSTO"
+
+msgid "Magic"
+msgstr "Magia"
+
+msgid "Make ImLauncher yours"
+msgstr "Fai ImLauncher tuo"
+
+msgid "Manage"
+msgstr "Gestisci"
+
+msgid "Manage local worlds, backups, ZIP exports and LAN transfers. Online maps require a provider with a dedicated world category."
+msgstr "Gestire mondi locali, backup, esportazioni ZIP e trasferimenti LAN. Le mappe online richiedono un provider con una categoria mondiale dedicata."
+
+msgid "Maximum"
+msgstr "Massimo"
+
+msgid "MB"
+msgstr "MB"
+
+msgid "mc.im-craft.ru  ·  copy"
+msgstr "mc.im-craft.ru · copia"
+
+msgid "Memory, Java and garbage collection"
+msgstr "Raccolta di memoria, Java e rifiuti"
+
+msgid "Migrate to a new Minecraft version"
+msgstr "Migrare a una nuova versione Minecraft"
+
+msgid "Migration report"
+msgstr "Relazione sulla migrazione"
+
+msgid "Minecraft and mods are always free to launch. Hide games and currency to unlock all decorations while keeping your earned progress."
+msgstr "Minecraft e mod sono sempre liberi di lanciare. Nascondere giochi e valuta per sbloccare tutte le decorazioni mantenendo il vostro progresso guadagnato."
+
+msgid "Minecraft is ready for connections"
+msgstr "Minecraft è pronto per i collegamenti"
+
+msgid "Minecraft is ready to accept connections"
+msgstr "Minecraft è pronto ad accettare connessioni"
+
+msgid "Minecraft is running"
+msgstr "Minecraft è in esecuzione"
+
+msgid "Minecraft memory"
+msgstr "Minecraft memoria"
+
+msgid "MINECRAFT VERSION"
+msgstr "VERSIONE MINECRAFT"
+
+msgid "Minecraft, e.g. 1.21.1"
+msgstr "Minecraft, ad esempio 1.21.1"
+
+msgid "Minimize wizard and test launch"
+msgstr "Minimizza la procedura guidata e testa il lancio"
+
+msgid "Minimum"
+msgstr "Minimo"
+
+msgid "Mirror: off"
+msgstr "Mirror disattivato"
+
+msgid "Mirror: on"
+msgstr "Mirror attivo"
+
+msgid "Mix library layouts, cards, menus and profile decorations in the Studio. Change colors and backgrounds in Settings."
+msgstr "Mescolare i layout, le carte, i menu e le decorazioni dei profili nello Studio. Cambiare colori e sfondi in Impostazioni."
+
+msgid "Mobs"
+msgstr "Mafie"
+
+msgid "Mod"
+msgstr "Mod"
+
+msgid "Mod conflict wizard"
+msgstr "Wizard di conflitto Mod"
+
+msgid "Model: Alex"
+msgstr "Modello: Alex"
+
+msgid "Model: Steve"
+msgstr "Modello: Steve"
+
+msgid "Models"
+msgstr "Modelli"
+
+msgid "Modpack catalog"
+msgstr "Catalogo Modpack"
+
+msgid "Modrinth modpacks"
+msgstr "Modpack di Modrinth"
+
+msgid "Mods"
+msgstr "Mod"
+
+msgid "Mods with their own graphics options may override these settings."
+msgstr "Mods con le proprie opzioni grafiche possono sovrascrivere queste impostazioni."
+
+msgid "More skins / retry"
+msgstr "Più skin / riprova"
+
+msgid "Multiplayer"
+msgstr "Multigiocatore"
+
+msgid "MUTUAL CONSENT"
+msgstr "CONSENSO MUTUALE"
+
+msgid "My instance"
+msgstr "La mia istanza"
+
+msgid "n/a"
+msgstr "n.d"
+
+msgid "NAME"
+msgstr "NOME"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "Names come from join and leave events."
+msgstr "I nomi provengono da partecipare e lasciare eventi."
+
+msgid "Network diagnostics"
+msgstr "Diagnostica di rete"
+
+msgid "NEW ADVENTURE"
+msgstr "NUOVA AVVENTURA"
+
+msgid "New game"
+msgstr "Nuova partita"
+
+msgid "New group"
+msgstr "Nuovo gruppo"
+
+msgid "New instance"
+msgstr "Nuova istanza"
+
+msgid "NEW VERSION"
+msgstr "NUOVA VERSIONE"
+
+msgid "Newest"
+msgstr "Più recente"
+
+msgid "Newest first"
+msgstr "Nuovo primo"
+
+msgid "Next"
+msgstr "Avanti"
+
+msgid "No active host · start this server on your computer"
+msgstr "Nessun host attivo · avvia questo server sul tuo computer"
+
+msgid "No file selected"
+msgstr "Nessun file selezionato"
+
+msgid "No file selected · download automatically"
+msgstr "Nessun file selezionato · scarica automaticamente"
+
+msgid "no instance"
+msgstr "nessuna istanza"
+
+msgid "No instance selected"
+msgstr "Nessuna istanza selezionata"
+
+msgid "No instances match these filters"
+msgstr "Nessuna istanza corrisponde a questi filtri"
+
+msgid "No launchers found. Select a launcher folder manually."
+msgstr "Non sono stati trovati launcher. Selezionare una cartella di lancio manualmente."
+
+msgid "No logs analyzed yet."
+msgstr "Nessun registro ancora analizzato."
+
+msgid "No matches found."
+msgstr "Nessun riscontro trovato."
+
+msgid "No matching screenshots yet"
+msgstr "Ancora nessuna schermata corrispondente"
+
+msgid "No matching versions. Change your search or release type, or turn off the compatibility filter."
+msgstr "Nessuna versione corrispondente. Modificare il tipo di ricerca o rilascio, oppure disattivare il filtro compatibilità."
+
+msgid "No mods yet."
+msgstr "Ancora nessuna modifica."
+
+msgid "No players"
+msgstr "Nessun giocatore"
+
+msgid "No repeats"
+msgstr "Nessuna ripetizione"
+
+msgid "No resource packs yet."
+msgstr "Ancora nessun pacchetto di risorse."
+
+msgid "No rollback available yet"
+msgstr "Nessun rollback ancora disponibile"
+
+msgid "No server has been prepared for this instance yet"
+msgstr "Nessun server è stato ancora preparato per questo istanza"
+
+msgid "No servers found yet"
+msgstr "Nessun server trovato ancora"
+
+msgid "No shaders yet."
+msgstr "Ancora niente shader."
+
+msgid "No skin selected"
+msgstr "Nessuna skin selezionata"
+
+msgid "No worlds yet."
+msgstr "Non ci sono ancora mondi."
+
+msgid "No zapret folder selected."
+msgstr "Nessuna cartella zapret selezionata."
+
+msgid "nobody"
+msgstr "nessuno"
+
+msgid "Nobody online"
+msgstr "Nessuno online"
+
+msgid "Normal"
+msgstr "Normale"
+
+msgid "Nothing found"
+msgstr "Nulla trovato"
+
+msgid "Observatory"
+msgstr "Osservatorio"
+
+msgid "Ocean"
+msgstr "Oceano"
+
+msgid "Offer world"
+msgstr "Mondo d'offerta"
+
+msgid "Official Modrinth"
+msgstr "Ufficiale Modrinth"
+
+msgid "Old alphas"
+msgstr "Vecchi alfa"
+
+msgid "Old betas"
+msgstr "Vecchie beta"
+
+msgid "Oldest first"
+msgstr "Il più vecchio per primo"
+
+msgid "One current world revision · one active host · direct sync with ImLink"
+msgstr "Una revisione del mondo attuale · un host attivo · sincronizzazione diretta con ImLink"
+
+msgid "Only the local host can run commands"
+msgstr "Solo l'host locale può eseguire comandi"
+
+msgid "Open"
+msgstr "Apri"
+
+msgid "Open catalog"
+msgstr "Apri catalogo"
+
+msgid "Open file"
+msgstr "Apri file"
+
+msgid "Open folder"
+msgstr "Apri cartella"
+
+msgid "Open ImLauncher"
+msgstr "Apri ImLauncher"
+
+msgid "Open instance"
+msgstr "Apri istanza"
+
+msgid "Open log"
+msgstr "Apri registro"
+
+msgid "Open saves folder"
+msgstr "Apri salva la cartella"
+
+msgid "Open the catalog and select a skin"
+msgstr "Apri il catalogo e scegli una skin"
+
+msgid "Open the library when Minecraft closes."
+msgstr "Aprire la libreria quando Minecraft chiude."
+
+msgid "Open this section to get available loader versions."
+msgstr "Aprire questa sezione per ottenere le versioni disponibili del caricatore."
+
+msgid "Open world · trading · community projects"
+msgstr "Mondo aperto · trading · progetti comunitari"
+
+msgid "Open zapret folder"
+msgstr "Apri cartella zapret"
+
+msgid "Opening instance"
+msgstr "Apertura dell’istanza"
+
+msgid "Opening…"
+msgstr "Apertura…"
+
+msgid "Optimization"
+msgstr "Ottimizzazione"
+
+msgid "ORBIT"
+msgstr "ORBITA"
+
+msgid "Original crash happened again"
+msgstr "Crash originale è successo di nuovo"
+
+msgid "Original crash is gone"
+msgstr "L'incidente originale è andato"
+
+msgid "Other"
+msgstr "Altri"
+
+msgid "Out of stock"
+msgstr "Non disponibile"
+
+msgid "Outer layer hidden · show"
+msgstr "Livello esterno nascosto · mostra"
+
+msgid "Outer layer visible · hide"
+msgstr "Strato esterno visibile · nascondere"
+
+msgid "Output updates live. Forge installers do not report the time remaining."
+msgstr "Aggiornamenti di output live. Forge installatori non segnalano il tempo rimanente."
+
+msgid "Panel transparency"
+msgstr "Trasparenza del pannello"
+
+msgid "PANELS"
+msgstr "PANNELLI"
+
+msgid "Paper, Purpur and Folia use plugins. Folia requires compatible plugins."
+msgstr "Paper, Purpur e Folia utilizzano plugin. Folia richiede plugin compatibili."
+
+msgid "Parallel threads"
+msgstr "Fili paralleli"
+
+msgid "Parallel · throughput"
+msgstr "Produzione parallela"
+
+msgid "Particles"
+msgstr "Particelle"
+
+msgid "Past month"
+msgstr "Il mese scorso"
+
+msgid "Past week"
+msgstr "Settimana scorsa"
+
+msgid "Past year"
+msgstr "L'anno scorso"
+
+msgid "Paste"
+msgstr "Incolla"
+
+msgid "Paste a link or select an .impack file."
+msgstr "Incolla un link o seleziona un file .impack."
+
+msgid "Path to zapret folder"
+msgstr "Percorso alla cartella zapret"
+
+msgid "Pause background scans"
+msgstr "Pausa scansioni di sfondo"
+
+msgid "Peaceful"
+msgstr "Tranquillo"
+
+msgid "Pick an instance"
+msgstr "Scegli un’istanza"
+
+msgid "Pickaxe "
+msgstr "Piccone "
+
+msgid "Pickaxe returning…"
+msgstr "Pickaxe ritorno…"
+
+msgid "Pickaxe V · max level"
+msgstr "Pickaxe V · livello massimo"
+
+msgid "PLAY"
+msgstr "GIOCA"
+
+msgid "Play"
+msgstr "Gioca"
+
+msgid "Play  →"
+msgstr "Gioca  →"
+
+msgid "Play on ImCraft  →"
+msgstr "Gioca il ImCraft  →"
+
+msgid "Play on server"
+msgstr "Gioca sul server"
+
+msgid "Player limit"
+msgstr "Limite del giocatore"
+
+msgid "PLAYERS"
+msgstr "GIOCATORI"
+
+msgid "Players"
+msgstr "Giocatori"
+
+msgid "PLAYERS ONLINE"
+msgstr "GIOCHI ONLINE"
+
+msgid "PNG, JPG or WebP. Images retain their proportions."
+msgstr "PNG, JPG o WebP. Le immagini mantengono le loro proporzioni."
+
+msgid "Point at the character to pick a pixel"
+msgstr "Punta al carattere per scegliere un pixel"
+
+msgid "Popular"
+msgstr "Popolare"
+
+msgid "Port"
+msgstr "Porta"
+
+msgid "Portals"
+msgstr "Portali"
+
+msgid "Preallocate memory at startup"
+msgstr "Prealloca memoria all'avvio"
+
+msgid "PREPARE SERVER"
+msgstr "PREPARA SERVER"
+
+msgid "Prepare test"
+msgstr "Prova di preparazione"
+
+msgid "Preparing…"
+msgstr "Preparazione…"
+
+msgid "Preview"
+msgstr "Anteprima"
+
+msgctxt "variant-2"
+msgid "Preview"
+msgstr "Anteprima"
+
+msgid "Preview contents"
+msgstr "Anteprima dei contenuti"
+
+msgid "Preview in interface"
+msgstr "Anteprima nell'interfaccia"
+
+msgid "Preview · balance and saved style are unchanged"
+msgstr "Anteprima · il bilanciamento e lo stile salvato sono immutati"
+
+msgid "Process started · waiting for ready signal"
+msgstr "Processo avviato · in attesa del segnale pronto"
+
+msgid "Process stopped"
+msgstr "Processo interrotto"
+
+msgid "Profile"
+msgstr "Profilo"
+
+msgid "Profile & skin →"
+msgstr "Profilo e skin →"
+
+msgid "Profile and gift"
+msgstr "Profilo e regalo"
+
+msgid "Profile title"
+msgstr "Titolo del profilo"
+
+msgid "Progress unavailable"
+msgstr "Progressi non disponibili"
+
+msgid "Progression and free customization"
+msgstr "Progressione e personalizzazione gratuita"
+
+msgid "Quality"
+msgstr "Qualità"
+
+msgid "Quests"
+msgstr "Missioni"
+
+msgid "QUEUED"
+msgstr "IN CODA"
+
+msgid "Quit"
+msgstr "Esci"
+
+msgid "RAM ON THIS PC"
+msgstr "RAM SU QUESTO PC"
+
+msgid "Read Minecraft EULA ↗"
+msgstr "Leggi Minecraft EULA ↗"
+
+msgid "Reading archive and identifying versions…"
+msgstr "Leggere l'archivio e identificare le versioni…"
+
+msgid "Reading dependencies and checking files…"
+msgstr "Lettura delle dipendenze e controllo dei file…"
+
+msgid "Reading instance settings…"
+msgstr "Lettura delle impostazioni dell’istanza…"
+
+msgid "Reading instances… You can keep using this window."
+msgstr "Lettura dei casi... Puoi continuare a usare questa finestra."
+
+msgid "Reading Minecraft and loader versions…"
+msgstr "Lettura delle versioni Minecraft e loader…"
+
+msgid "Ready"
+msgstr "Pronto"
+
+msgid "Ready only"
+msgstr "Solo pronto"
+
+msgid "Realistic"
+msgstr "Realistico"
+
+msgid "Recently updated"
+msgstr "Aggiornato recentemente"
+
+msgid "Recipient: "
+msgstr "Destinatario: "
+
+msgid "Red"
+msgstr "Rosso"
+
+msgid "Redo"
+msgstr "Ripeti"
+
+msgid "Reduce background activity while Minecraft is running."
+msgstr "Ridurre l'attività di background mentre Minecraft è in esecuzione."
+
+msgid "Reduce disk usage while playing."
+msgstr "Ridurre l'utilizzo del disco durante la riproduzione."
+
+msgid "Refresh list"
+msgstr "Aggiorna elenco"
+
+msgid "Refresh status"
+msgstr "Aggiorna stato"
+
+msgid "Release"
+msgstr "Rilascio"
+
+msgid "Releases"
+msgstr "Rilasci"
+
+msgid "Relevance"
+msgstr "Rilevanza"
+
+msgid "Relic archive"
+msgstr "Archivio reliquia"
+
+msgid "Relic\narchive"
+msgstr "Reliquia\narchivio"
+
+msgid "Remote Java is running · server is starting"
+msgstr "Java remota è in esecuzione · il server sta iniziando"
+
+msgid "Remote server ready for connections"
+msgstr "Server remoto pronto per le connessioni"
+
+msgid "REMOTE SERVER · HOSTED BY "
+msgstr "SERVIZIO DI RIMOZIONE · OSTATO DA "
+
+msgid "Remove"
+msgstr "Rimuovi"
+
+msgctxt "variant-2"
+msgid "Remove"
+msgstr "Rimuovi"
+
+msgid "Remove the memory limit?"
+msgstr "Rimuove il limite di memoria?"
+
+msgid "Remove “"
+msgstr "Rimuovi l'impalcatura"
+
+msgid "Render distance · chunks"
+msgstr "Distanza di rendering · pezzi"
+
+msgid "REPORTED TPS"
+msgstr "TPS RAPPORTATI"
+
+msgid "Request a friend’s world"
+msgstr "Richiedi un amico"
+
+msgid "Request to join world"
+msgstr "Richiesta di unirsi al mondo"
+
+msgid "Requests · "
+msgstr "Richieste · "
+
+msgid "Reset"
+msgstr "Reimposta"
+
+msgid "Reset camera"
+msgstr "Azzera fotocamera"
+
+msgid "Reset filters"
+msgstr "Azzera filtri"
+
+msgid "Reset shapes"
+msgstr "Reimposta le forme"
+
+msgid "Resource pack"
+msgstr "Pacchetto di risorse"
+
+msgid "Resource packs"
+msgstr "Pacchetti di risorse"
+
+msgid "RESOURCE PACKS"
+msgstr "PACCHETTI DI RISORSE"
+
+msgid "Restart"
+msgstr "Riavvia"
+
+msgid "Restart zapret as usual to apply the updated domain list."
+msgstr "Riavviare zapret come al solito per applicare l'elenco di dominio aggiornato."
+
+msgid "Restore all"
+msgstr "Ripristina tutto"
+
+msgid "Restore default cover"
+msgstr "Ripristina la copertina predefinita"
+
+msgid "Resume progression"
+msgstr "Riprendere la progressione"
+
+msgid "Retry"
+msgstr "Riprova"
+
+msgid "Retry launch"
+msgstr "Riprova l’avvio"
+
+msgid "Review the detected values and correct any details before importing."
+msgstr "Esaminare i valori rilevati e correggere eventuali dettagli prima di importare."
+
+msgid "Revisions"
+msgstr "Revisioni"
+
+msgid "Right"
+msgstr "Destra"
+
+msgid "Right arm"
+msgstr "Braccio destro"
+
+msgid "Right leg"
+msgstr "Gamba destra"
+
+msgid "Roll back update"
+msgstr "Aggiornamento roll back"
+
+msgid "ROLLBACK"
+msgstr "RIPRISTINO"
+
+msgid "ROLLBACK AVAILABLE"
+msgstr "ROLLBACK DISPONIBILE"
+
+msgid "Rose"
+msgstr "Rosa"
+
+msgid "Rotate model"
+msgstr "Ruota modello"
+
+msgid "Rules and rewards"
+msgstr "Regole e ricompense"
+
+msgid "Run network diagnostics to test DNS, TCP/443 and HTTPS for Minecraft services."
+msgstr "Eseguire diagnostica di rete per testare DNS, TCP/443 e HTTPS per Minecraft servizi."
+
+msgid "Save"
+msgstr "Salva"
+
+msgid "Save all"
+msgstr "Salva tutto"
+
+msgid "Save RAM"
+msgstr "Salva RAM"
+
+msgid "Save resources"
+msgstr "Salva risorse"
+
+msgid "Save server"
+msgstr "Salva server"
+
+msgid "Save settings"
+msgstr "Salva impostazioni"
+
+msgid "Save title"
+msgstr "Salva titolo"
+
+msgid "Saving…"
+msgstr "Salvataggio…"
+
+msgid "Screenshots"
+msgstr "Screenshot"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Search installed mods…"
+msgstr "Mod installati di ricerca…"
+
+msgid "Search modpacks… or leave blank"
+msgstr "Cerca modpack... o lascia vuoto"
+
+msgid "Search mods…"
+msgstr "Cerca mod…"
+
+msgid "Search resource packs…"
+msgstr "Cerca pacchetti di risorse…"
+
+msgid "Search shaders…"
+msgstr "Cerca shader…"
+
+msgid "Searching…"
+msgstr "Ricerca…"
+
+msgid "SECONDARY TEXT"
+msgstr "TESTO SECONDARIO"
+
+msgid "SECTOR"
+msgstr "SETTORE"
+
+msgid "See your own and friends’ skins. A client component is installed on first launch."
+msgstr "Vedere il proprio e gli amici skin di felpa. Un componente client è installato al primo lancio."
+
+msgid "Select a friend or add their local IP address. Chat becomes available once they accept."
+msgstr "Selezionare un amico o aggiungere il proprio indirizzo IP locale. La chat diventa disponibile una volta accettato."
+
+msgid "Select a log and click “Preview” to read it in Crash Doctor."
+msgstr "Selezionare un registro e fare clic su Anteprima per leggerlo in Crash Doctor."
+
+msgid "Select a Minecraft version and check compatibility first."
+msgstr "Selezionare una versione Minecraft e controllare la compatibilità prima."
+
+msgid "Select a player"
+msgstr "Seleziona un giocatore"
+
+msgid "Select a preset and customize its colors."
+msgstr "Selezionare un preset e personalizzarne i colori."
+
+msgid "Select a release to preview its mods, resources, shaders and bundled worlds."
+msgstr "Selezionare una release per visualizzare in anteprima le sue mod, risorse, shader e mondi in bundle."
+
+msgid "Select a screenshot to use as this instance’s cover"
+msgstr "Seleziona uno screenshot da usare come copertura di questa istanza"
+
+msgid "Select a server or create one"
+msgstr "Seleziona un server o creane uno"
+
+msgid "Select a shared server"
+msgstr "Seleziona un server condiviso"
+
+msgid "Select an instance and set up your server."
+msgstr "Selezionare un'istanza e impostare il server."
+
+msgid "Select an instance first"
+msgstr "Seleziona prima un'istanza"
+
+msgid "Select an instance or create one for the server"
+msgstr "Selezionare un'istanza o crearne una per il server"
+
+msgid "Select an instance to find its ImTrust download"
+msgstr "Selezionare un'istanza per trovare il suo ImTrust scaricare"
+
+msgid "Select the instance where you want to save the world."
+msgstr "Selezionare l'istanza in cui si desidera salvare il mondo."
+
+msgid "Select the instances to import. Their format is detected automatically."
+msgstr "Selezionare le istanze da importare. Il loro formato viene rilevato automaticamente."
+
+msgid "Select your zapret installation if Minecraft services are unavailable."
+msgstr "Selezionare l'installazione di zapret se i servizi Minecraft non sono disponibili."
+
+msgid "Selected"
+msgstr "Selezionato"
+
+msgid "Semi-realistic"
+msgstr "Semirealistico"
+
+msgid "Send"
+msgstr "Invia"
+
+msgid "Send selected world"
+msgstr "Invia il mondo selezionato"
+
+msgid "Send to friend"
+msgstr "Invia ad un amico"
+
+msgid "Serial · small modpacks"
+msgstr "Seriale · piccoli pacchetti"
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Server address"
+msgstr "Indirizzo del server"
+
+msgid "Server companion"
+msgstr "Compagno del server"
+
+msgid "Server console command…"
+msgstr "Comando console server…"
+
+msgid "SERVER CONTROLS"
+msgstr "CONTROLLO DEL SERVIZIO"
+
+msgid "Server folder"
+msgstr "Cartella server"
+
+msgid "Server hosted by "
+msgstr "Server ospitato da "
+
+msgid "Server JAR · manual installation or download override"
+msgstr "Server JAR · installazione manuale o scarica l'override"
+
+msgid "Server on another computer"
+msgstr "Server su un altro computer"
+
+msgid "SERVER ONLINE"
+msgstr "SERVER ATTIVO"
+
+msgid "Server output appears here after startup."
+msgstr "L'output del server appare qui dopo l'avvio."
+
+msgctxt "variant-2"
+msgid "Server output appears here after startup."
+msgstr "L'output del server appare qui dopo l'avvio."
+
+msgid "Server ready"
+msgstr "Server pronto"
+
+msgid "Server resources"
+msgstr "Risorse del server"
+
+msgid "Server settings"
+msgstr "Impostazioni del server"
+
+msgid "Server setup"
+msgstr "Configurazione del server"
+
+msgid "Server software and Minecraft version"
+msgstr "Software server e versione Minecraft"
+
+msgid "SERVER STARTING"
+msgstr "AVVIO DEL SERVER"
+
+msgid "Server stopped"
+msgstr "Server fermato"
+
+msgid "SERVER STOPPED"
+msgstr "SERVER ARRESTATO"
+
+msgid "Servers"
+msgstr "Server"
+
+msgid "Set each color using #RRGGBB."
+msgstr "Imposta ogni colore usando #RRGGBB."
+
+msgid "Set the starting amount and the maximum memory Minecraft can use."
+msgstr "Impostare la quantità iniziale e la memoria massima Minecraft può utilizzare."
+
+msgid "Settings"
+msgstr "Impostazioni"
+
+msgctxt "variant-2"
+msgid "Settings"
+msgstr "Impostazioni"
+
+msgid "Shader"
+msgstr "Shader"
+
+msgid "Shaders"
+msgstr "Shader"
+
+msgid "SHADERS"
+msgstr "SHADER"
+
+msgid "Share instance"
+msgstr "Condividi istanza"
+
+msgid "Share link…"
+msgstr "Collegamento di condivisione…"
+
+msgid "Shared servers"
+msgstr "Server condivisi"
+
+msgid "Shared worlds / Multi"
+msgstr "Mondi condivisi / Multi"
+
+msgid "Sharing is on. A friend can get a copy."
+msgstr "Un amico puo' averne una copia."
+
+msgid "Shenandoah support depends on your Java distribution. ImLauncher checks it before launch."
+msgstr "Il supporto di Shenandoah dipende dalla distribuzione Java. ImLauncher lo controlla prima del lancio."
+
+msgid "Shenandoah · low latency"
+msgstr "Shenandoah · bassa latenza"
+
+msgid "Show arcade"
+msgstr "Mostra galleria"
+
+msgid "Show full body"
+msgstr "Mostra tutto il corpo"
+
+msgid "Show instance name"
+msgstr "Mostra il nome dell'istanza"
+
+msgid "Show joinable session"
+msgstr "Mostra la sessione unificabile"
+
+msgid "Show launcher after the game"
+msgstr "Mostra il launcher dopo la partita"
+
+msgid "Show more screenshots"
+msgstr "Mostra altre immagini"
+
+msgid "Show when I’m playing"
+msgstr "Mostra quando sto giocando"
+
+msgid "Showing "
+msgstr "Mostra "
+
+msgid "SIDE"
+msgstr "LATO"
+
+msgid "Simple"
+msgstr "Semplice"
+
+msgid "Simulation distance · chunks"
+msgstr "Distanza di simulazione · pezzi"
+
+msgid "Singleplayer worlds appear here. Copy a world, export it as a ZIP, or send it to a friend through ImLink after they accept."
+msgstr "Qui appaiono mondi singleplayer. Copiare un mondo, esportarlo come ZIP o inviarlo ad un amico attraverso ImLink dopo aver accettato."
+
+msgid "SKIN"
+msgstr "SKIN"
+
+msgid "Skin catalog"
+msgstr "Catalogo skin"
+
+msgid "Skin preview"
+msgstr "Anteprima della skin"
+
+msgid "Smooth"
+msgstr "Fluido"
+
+msgid "Snapshots"
+msgstr "Istantanee"
+
+msgid "Some instance records need attention"
+msgstr "Alcune istanze richiedono una verifica"
+
+msgid "SORT BY"
+msgstr "ORDINA PER"
+
+msgid "Sounds"
+msgstr "Suoni"
+
+msgid "Spectator"
+msgstr "Spettatore"
+
+msgid "SPINNING · waiting for the result"
+msgstr "SPINNING · in attesa del risultato"
+
+msgid "Spinning…"
+msgstr "Ruota in movimento…"
+
+msgid "Stable Minecraft releases for everyday play."
+msgstr "Stabile Minecraft uscite per il gioco quotidiano."
+
+msgid "Stable only"
+msgstr "Solo stabile"
+
+msgid "Start / open"
+msgstr "Avvia / apri"
+
+msgid "Start a conversation. Your messages will still be here after restarting."
+msgstr "Avvia una conversazione. I tuoi messaggi saranno ancora qui dopo il riavvio."
+
+msgid "Start and play"
+msgstr "Avvia e gioca"
+
+msgid "START HOSTING"
+msgstr "AVVIA HOSTING"
+
+msgid "START SERVER"
+msgstr "AVVIA SERVER"
+
+msgid "Start server"
+msgstr "Avvia server"
+
+msgid "Start · 30 seconds"
+msgstr "Inizio · 30 secondi"
+
+msgid "STATUS"
+msgstr "STATO"
+
+msgid "Steve model · wide arms"
+msgstr "Modello Steve · braccia larghe"
+
+msgid "Steve · wide arms"
+msgstr "Steve · braccia larghe"
+
+msgid "Stop"
+msgstr "Ferma"
+
+msgid "Stop gracefully"
+msgstr "Arresta in modo sicuro"
+
+msgid "Stop server"
+msgstr "Arresta server"
+
+msgid "Storage"
+msgstr "Conservazione"
+
+msgid "Strike the ore"
+msgstr "Colpisci il minerale"
+
+msgid "Studio"
+msgstr "Studio"
+
+msgid "Studio & arcade"
+msgstr "Studio e sala giochi"
+
+msgid "Studio: library layouts, profile decorations, menus and more →"
+msgstr "Studio: layout bibliotecari, decorazioni di profili, menù e altro ancora →"
+
+msgid "Sunset"
+msgstr "Tramonto"
+
+msgid "SURFACES"
+msgstr "SUPERFICIE"
+
+msgid "Survival"
+msgstr "Sopravvivenza"
+
+msgid "Suspected mods · select one to disable"
+msgstr "Mod sospetti · selezionarne uno da disabilitare"
+
+msgid "SYNC FIRST"
+msgstr "PRIMA SINCRONIZZA"
+
+msgid "Sync local copy"
+msgstr "Sincronizza la copia locale"
+
+msgid "SYNC REQUIRED"
+msgstr "SINCRONIZZAZIONE NECESSARIA"
+
+msgid "Take a screenshot with F2 in Minecraft or change the filters."
+msgstr "Fai una schermata con F2 in Minecraft o cambia i filtri."
+
+msgid "Target pause, ms"
+msgstr "Messaggio di destinazione, ms"
+
+msgid "Technology"
+msgstr "Tecnologia"
+
+msgid "Terminal"
+msgstr "Terminale"
+
+msgid "Test all services"
+msgstr "Prova tutti i servizi"
+
+msgid "Test the catalog, Minecraft, loaders, Java, skins and ImCraft. Libraries and assets can fall back to BMCLAPI with hash verification."
+msgstr "Testa il catalogo, Minecraft, caricatori, Java, skin e ImCraft. Biblioteche e asset possono ripiegare su BMCLAPI con verifica hash."
+
+msgid "TEXT"
+msgstr "TESTO"
+
+msgid "The address is saved in Minecraft. Supported versions connect automatically using Quick Play."
+msgstr "L'indirizzo viene salvato in Minecraft. Versioni supportate si connettono automaticamente utilizzando Quick Play."
+
+msgid "The host can run commands. This view shows server status, players and the current world revision."
+msgstr "L'host può eseguire comandi. Questa vista mostra lo stato del server, i giocatori e l'attuale revisione mondiale."
+
+msgid "The log does not identify a specific mod to disable."
+msgstr "Il registro non identifica una specifica modifica da disabilitare."
+
+msgid "The mod reports client and mod information. Moderators can request a detailed check."
+msgstr "Il mod riporta le informazioni client e mod. I moderatori possono richiedere un controllo dettagliato."
+
+msgid "The new loader downloads on the next launch. You can select the previous version again."
+msgstr "I nuovi download del loader al prossimo lancio. È possibile selezionare nuovamente la versione precedente."
+
+msgid "The owner approved your request. Click “Connect” to sync your instance and join."
+msgstr "Il proprietario ha approvato la vostra richiesta. Cliccare su Connect per sincronizzare l'istanza e unirsi."
+
+msgid "The red area marks the range that can leave too little memory for Windows."
+msgstr "L'area rossa segna la gamma che può lasciare troppo poca memoria per Windows."
+
+msgid "The remaining memory is available to Windows and background apps."
+msgstr "La memoria rimanente è disponibile per Windows e applicazioni di sfondo."
+
+msgid "The server is available. ImLauncher checks for a newer world revision before startup."
+msgstr "Il server è disponibile. ImLauncher verifica una revisione del mondo più recente prima dell'avvio."
+
+msgid "The wizard temporarily disables groups of mods to narrow down the cause. Shared libraries stay enabled. Report a different error separately."
+msgstr "La procedura guidata disabilita temporaneamente i gruppi di mod per restringere la causa. Le librerie condivise rimangono attivate. Segnala un errore diverso separatamente."
+
+msgid "Themed"
+msgstr "Tema"
+
+msgid "Themes"
+msgstr "Temi"
+
+msgctxt "variant-2"
+msgid "Themes"
+msgstr "Temi"
+
+msgid "These are possible causes. Disable selected mods to test them. Other mods may depend on shared libraries."
+msgstr "Queste sono possibili cause. Disabilita le mod selezionate per testarle. Altre mod possono dipendere dalle librerie condivise."
+
+msgid "These selections override the detected Minecraft and loader versions. Java and RAM settings are imported when available."
+msgstr "Queste selezioni annullano le versioni rilevate Minecraft e loader. Le impostazioni Java e RAM vengono importate quando disponibili."
+
+msgid "These settings apply to this instance."
+msgstr "Queste impostazioni si applicano a questa istanza."
+
+msgid "This computer is hosting. Shut down the server gracefully to publish a new world revision."
+msgstr "Questo computer sta ospitando. Spegnere il server con grazia per pubblicare una nuova revisione mondiale."
+
+msgid "This deletes the stopped server’s runtime, worlds, settings and local backups. Your client instance is kept."
+msgstr "Questo elimina il runtime fermato dei server, mondi, impostazioni e backup locali. L'istanza del client viene mantenuta."
+
+msgid "This entry stores the address and selected instance. The owner manages the server itself."
+msgstr "Questa voce memorizza l'indirizzo e l'istanza selezionata. Il proprietario gestisce il server stesso."
+
+msgid "This JAR will be removed from this instance. You can reinstall it from the catalog."
+msgstr "Questo JAR verrà rimosso da questa istanza. Puoi reinstallarlo dal catalogo."
+
+msgid "This permanently deletes the world from this instance’s saves folder. Make a copy or export a ZIP first if you want to keep it."
+msgstr "Questo elimina definitivamente il mondo da questa istanza che salva la cartella. Fai una copia o esporta uno ZIP prima se vuoi mantenerlo."
+
+msgid "This permanently removes the instance folder, including its mods, worlds and screenshots."
+msgstr "Questo rimuove definitivamente la cartella di istanza, comprese le sue mod, mondi e screenshot."
+
+msgid "This resource pack will be removed from the instance."
+msgstr "Questo pacchetto di risorse verrà rimosso dall'istanza."
+
+msgid "This shader pack will be removed from the instance."
+msgstr "Questo shader pack verrà rimosso dall'istanza."
+
+msgid "Three symbols. One moment."
+msgstr "Tre simboli, un momento."
+
+msgid "Today"
+msgstr "Oggi"
+
+msgid "TOOLS"
+msgstr "UTENSILI"
+
+msgid "Torso"
+msgstr "Torso"
+
+msgid "Total bandwidth limit"
+msgstr "Limite di banda totale"
+
+msgid "Total instances: "
+msgstr "Istanze totali: "
+
+msgid "Touch the stars before they fade."
+msgstr "Tocca le stelle prima che svanisca."
+
+msgid "Traveler"
+msgstr "Viaggiatore"
+
+msgid "TRAVELER’S PASSPORT"
+msgstr "PASSAPORTO DEI VIAGGIORI"
+
+msgid "Traveler’s shelf"
+msgstr "Scaffale dei travelers"
+
+msgid "Try another tag, such as Cat, Anime or Hoodie."
+msgstr "Prova un'altra etichetta, come Cat, Anime o Felpa."
+
+msgid "Try on"
+msgstr "Prova"
+
+msgid "Try your luck"
+msgstr "Prova la tua fortuna"
+
+msgid "Uncover the light in the stone."
+msgstr "Scopri la luce nella pietra."
+
+msgid "Undo mod disabling"
+msgstr "Annulla modifica disabilitazione"
+
+msgid "Unlock all decorations"
+msgstr "Sblocca tutte le decorazioni"
+
+msgid "Unlock and equip"
+msgstr "Sblocca e attrezza"
+
+msgid "Unlock everything"
+msgstr "Sblocca tutto"
+
+msgid "Unlock everything?"
+msgstr "Sblocca tutto?"
+
+msgid "Unusual"
+msgstr "Insolito"
+
+msgid "Update"
+msgstr "Aggiorna"
+
+msgid "Update all mods"
+msgstr "Aggiorna tutte le mod"
+
+msgid "UPDATE CENTER"
+msgstr "CENTRO DI AGGIORNAMENTO"
+
+msgid "Update instance loader"
+msgstr "Aggiorna il mod loader dell’istanza"
+
+msgid "Update mods, roll back for seven days, or migrate to another Minecraft version."
+msgstr "Aggiornare mod, rotolare indietro per sette giorni, o migrare ad un'altra versione Minecraft."
+
+msgid "Updates"
+msgstr "Aggiornamenti"
+
+msgid "Updating…"
+msgstr "Aggiornamento…"
+
+msgid "Upload PNG"
+msgstr "Carica PNG"
+
+msgid "Use an instance screenshot"
+msgstr "Usa uno screenshot dell’istanza"
+
+msgid "Use as instance cover"
+msgstr "Usa come copertina dell’istanza"
+
+msgid "Username"
+msgstr "Nome giocatore"
+
+msgid "Using launcher defaults"
+msgstr "Usare i valori predefiniti del launcher"
+
+msgid "Utilities"
+msgstr "Utilità"
+
+msgid "Vanilla style"
+msgstr "Stile vaniglia"
+
+msgid "Verify official accounts (online-mode)"
+msgstr "Verifica degli account ufficiali (online-mode)"
+
+msgid "VERSION"
+msgstr "VERSIONE"
+
+msgid "Version number, Minecraft version, loader, file…"
+msgstr "Numero di versione, versione Minecraft, caricatore, file…"
+
+msgid "Versions"
+msgstr "Versioni"
+
+msgid "Versions to show"
+msgstr "Versioni da mostrare"
+
+msgid "Versions · "
+msgstr "Versioni · "
+
+msgid "View"
+msgstr "Vista"
+
+msgid "VIOLET"
+msgstr "VIOLA"
+
+msgid "WARNINGS"
+msgstr "AVVISI"
+
+msgid "Wear skin"
+msgstr "Applica skin"
+
+msgid "Where shall we go today?"
+msgstr "Dove andremo oggi??"
+
+msgid "Where to next?"
+msgstr "Dove andare?"
+
+msgid "Which kind of server?"
+msgstr "Che tipo di server?"
+
+msgid "While playing"
+msgstr "Durante la riproduzione"
+
+msgid "WORKSPACE"
+msgstr "AREA DI LAVORO"
+
+msgid "World"
+msgstr "Mondo"
+
+msgid "World collection"
+msgstr "Collezione di mondi"
+
+msgid "World files transfer directly between computers."
+msgstr "I file del mondo si trasferiscono direttamente tra computer."
+
+msgid "World folder name"
+msgstr "Nome cartella mondiale"
+
+msgid "World gallery"
+msgstr "Galleria dei mondi"
+
+msgid "World generation"
+msgstr "Generazione mondiale"
+
+msgid "World map ↗"
+msgstr "Mappa del mondo ↗"
+
+msgid "WORLD REVISION"
+msgstr "REVISIONE MONDIALE"
+
+msgid "World revisions sync directly between ImLauncher clients on your LAN."
+msgstr "Le revisioni mondiali sincronizzano direttamente tra ImLauncher client sulla tua LAN."
+
+msgid "World seed · leave blank for a random seed"
+msgstr "Seme mondiale · lasciare vuoto per un seme casuale"
+
+msgid "Worlds"
+msgstr "Mondi"
+
+msgid "WORLDS"
+msgstr "MONDI"
+
+msgid "Worlds are shared separately and require confirmation."
+msgstr "I mondi sono condivisi separatamente e richiedono conferma."
+
+msgid "Worlds · collections · adventures"
+msgstr "Mondi · collezioni · avventure"
+
+msgid "Write a message…"
+msgstr "Scrivi un messaggio…"
+
+msgid "You can create a local server without linking a client instance."
+msgstr "È possibile creare un server locale senza collegare un'istanza client."
+
+msgid "You choose which changes to apply."
+msgstr "Scegliete quali modifiche applicare."
+
+msgid "Your background"
+msgstr "Il tuo passato"
+
+msgid "Your ImLauncher"
+msgstr "Il tuo ImLauncher"
+
+msgid "Your instances"
+msgstr "Le tue istanze"
+
+msgid "Your instances will appear here"
+msgstr "Le tue istanze appariranno qui"
+
+msgid "Your Minecraft stories · "
+msgstr "Le tue Minecraft storie · "
+
+msgid "Your server. Your stories."
+msgstr "Il tuo server, le tue storie."
+
+msgid "zapret lists updated"
+msgstr "Aggiornato l'elenco zapret"
+
+msgid "Zero"
+msgstr "Zero"
+
+msgid "ZGC requires Java 17+. Generational mode is optional in Java 21–22 and automatic in newer releases."
+msgstr "ZGC richiede Java 17 o successivo. La modalità generazionale è facoltativa in Java 21–22 e automatica nelle versioni successive."
+
+msgid "ZGC · low latency"
+msgstr "ZGC · bassa latenza"
+
+msgid "Zoom +"
+msgstr "Ingrandimento +"
+
+msgid "←  Back"
+msgstr "←  Indietro"
+
+msgid "− Decor"
+msgstr "− Decora"
+
+msgid "− Zoom"
+msgstr "− Ingrandimento"
+
+msgid "◆ ×12   ✦ ×8\nAny pair ×2"
+msgstr "* ×12 **** ×8 *\nQualsiasi coppia ×2"
+
+msgid "● Server online · "
+msgstr "● Server online · "
+
+msgid "★ Favorites only"
+msgstr "★ Solo preferiti"
+
+msgid "☆ All screenshots"
+msgstr "☆ Tutte le schermate"
+
+msgid "✓ Compatible with the selected instance"
+msgstr "✓ Compatibile con l'istanza selezionata"
+
+msgid "✧\nPick an instance from your library with the compass"
+msgstr "✧\nScegli un'istanza dalla tua libreria con la bussola"
+
+msgctxt "setup"
+msgid "Initial setup"
+msgstr "Configurazione iniziale"
+
+msgctxt "setup"
+msgid "Choose your language"
+msgstr "Scegli la lingua"
+
+msgctxt "setup"
+msgid "Select your interface language."
+msgstr "Seleziona la lingua dell’interfaccia."
+
+msgctxt "setup"
+msgid "Your local account"
+msgstr "Il tuo account locale"
+
+msgctxt "setup"
+msgid "Game performance"
+msgstr "Prestazioni di gioco"
+
+msgctxt "setup"
+msgid "Choose the nickname you will use in Minecraft and with launcher friends."
+msgstr "Scegli il nome da usare in Minecraft e con gli amici nel launcher."
+
+msgctxt "setup"
+msgid "Choose default memory and graphics settings for your game."
+msgstr "Scegli le impostazioni predefinite di memoria e grafica per il gioco."
+
+msgctxt "setup"
+msgid "Minecraft nickname"
+msgstr "Nome in Minecraft"
+
+msgctxt "setup"
+msgid "3–16 characters: A–Z, a–z, 0–9 or underscore."
+msgstr "Da 3 a 16 caratteri: A–Z, a–z, 0–9 o trattino basso."
+
+msgctxt "setup"
+msgid "Keep current settings"
+msgstr "Mantieni le impostazioni attuali"
+
+msgctxt "setup"
+msgid "Use your existing launcher configuration"
+msgstr "Usa la configurazione attuale del launcher"
+
+msgctxt "setup"
+msgid "Light"
+msgstr "Risparmio"
+
+msgctxt "setup"
+msgid "Balanced"
+msgstr "Bilanciato"
+
+msgctxt "setup"
+msgid "Quality"
+msgstr "Qualità"
+
+msgctxt "setup"
+msgid "Back"
+msgstr "Indietro"
+
+msgctxt "setup"
+msgid "Continue"
+msgstr "Continua"
+
+msgctxt "setup"
+msgid "Finish setup"
+msgstr "Completa"
+
+msgctxt "setup"
+msgid "Language & initial setup"
+msgstr "Lingua e configurazione"
+
+msgctxt "setup"
+msgid "Cut"
+msgstr "Taglia"
+
+msgctxt "setup"
+msgid "Copy"
+msgstr "Copia"
+
+msgctxt "setup"
+msgid "Paste"
+msgstr "Incolla"
+
+msgctxt "setup"
+msgid "Undo"
+msgstr "Annulla"
+
+msgctxt "setup"
+msgid "Redo"
+msgstr "Ripeti"
+
+msgctxt "setup"
+msgid "Select all"
+msgstr "Seleziona tutto"
+
+msgctxt "setup"
+msgid "Use 3–16 letters (A–Z), digits, or underscores."
+msgstr "Usa da 3 a 16 caratteri: lettere latine, cifre o trattini bassi."
+
+msgctxt "setup"
+msgid "Could not save your settings"
+msgstr "Impossibile salvare le impostazioni"
+
+msgctxt "setup"
+msgid "Ready to play."
+msgstr "Pronto per giocare."
+
+msgctxt "setup"
+msgid "Up to 3 GB · 8 chunks · 60 FPS"
+msgstr "Fino a 3 GB · 8 chunk · 60 FPS"
+
+msgctxt "setup"
+msgid "Up to 4 GB · 12 chunks · 120 FPS"
+msgstr "Fino a 4 GB · 12 chunk · 120 FPS"
+
+msgctxt "setup"
+msgid "Up to 6 GB · 20 chunks · 144 FPS"
+msgstr "Fino a 6 GB · 20 chunk · 144 FPS"

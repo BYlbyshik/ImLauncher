@@ -83,7 +83,7 @@ fn outer_pixel(x: u32, y: u32) -> bool {
 impl Document {
     pub fn replace(&mut self, pixels: RgbaImage) -> Result<(), String> {
         if pixels.dimensions() != (64, 64) {
-            return Err("Редактор принимает нормализованный скин 64×64".into());
+            return Err(crate::locale::tr("Редактор принимает нормализованный скин 64×64").into());
         }
         self.begin();
         self.pixels = pixels;
@@ -250,15 +250,15 @@ impl Document {
             return Ok(());
         }
         let next = match command {
-            "paste" => self.clipboard.clone().ok_or("Сначала скопируй область")?,
+            "paste" => self.clipboard.clone().ok_or(crate::locale::tr("Сначала скопируй область"))?,
             "flip-h" => image::imageops::flip_horizontal(&source),
             "flip-v" => image::imageops::flip_vertical(&source),
             "rotate" => image::imageops::rotate90(&source),
-            _ => return Err("Неизвестная операция".into()),
+            _ => return Err(crate::locale::tr("Неизвестная операция").into()),
         };
         if next.dimensions() != (w, h) {
             return Err(
-                "Размер области не совпадает. Для поворота выбери квадратную грань.".into(),
+                crate::locale::tr("Размер области не совпадает. Для поворота выбери квадратную грань.").into(),
             );
         }
         self.begin();

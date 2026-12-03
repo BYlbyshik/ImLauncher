@@ -52,7 +52,7 @@ pub fn set_enabled(dir: &Path, names: &[String], enabled: bool) -> io::Result<()
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "Некорректное имя мода",
+                crate::locale::tr("Некорректное имя мода"),
             ));
         }
         let target = if enabled && is_disabled(name) {
@@ -62,7 +62,7 @@ pub fn set_enabled(dir: &Path, names: &[String], enabled: bool) -> io::Result<()
         } else {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "Состояние мода уже изменилось. Обнови список.",
+                crate::locale::tr("Состояние мода уже изменилось. Обнови список."),
             ));
         };
         let from = dir.join(name);
@@ -70,7 +70,7 @@ pub fn set_enabled(dir: &Path, names: &[String], enabled: bool) -> io::Result<()
         if fs::symlink_metadata(&from)?.file_type().is_symlink() || !from.is_file() || to.exists() {
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
-                "Файл недоступен либо другая версия уже занимает его имя",
+                crate::locale::tr("Файл недоступен либо другая версия уже занимает его имя"),
             ));
         }
         if !plan.iter().any(|(f, _)| f == &from) {

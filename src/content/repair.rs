@@ -75,17 +75,17 @@ pub fn update_single_mod(
     file_name: &str,
     provider: &ModrinthProvider,
 ) -> Result<SingleModUpdate, String> {
-    let _download=crate::downloads::Scope::new("Обновление содержимого");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Обновление содержимого"));crate::downloads::check()?;
     let loader = instance.loader.modrinth_slug()
-        .ok_or_else(|| "Для этой сборки не определён поддерживаемый mod loader".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Для этой сборки не определён поддерживаемый mod loader").to_string())?;
     let mods_dir = instance.game_dir.join("mods");
     let installed = scan_mod_directory(&mods_dir).map_err(|e| e.to_string())?;
     let current = installed.into_iter()
         .find(|m| m.file_name == file_name)
-        .ok_or_else(|| "Мод больше не найден в папке сборки".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Мод больше не найден в папке сборки").to_string())?;
     let old_path = mods_dir.join(&current.file_name);
     if !old_path.is_file() {
-        return Err("JAR выбранного мода отсутствует".into());
+        return Err(crate::locale::tr("JAR выбранного мода отсутствует").into());
     }
 
     let remote_current = if let Some(hash) = current.sha512.as_deref() {
@@ -98,15 +98,15 @@ pub fn update_single_mod(
         version.project_id.clone()
     } else {
         resolve_project_id(provider, instance, &current.display_name)?
-            .ok_or_else(|| "Не удалось однозначно сопоставить этот JAR с проектом Modrinth. Обновление отменено.".to_string())?
+            .ok_or_else(|| crate::locale::tr("Не удалось однозначно сопоставить этот JAR с проектом Modrinth. Обновление отменено.").to_string())?
     };
 
     let newest = provider.newest_compatible_version(&project_id, &instance.minecraft_version, loader)?
-        .ok_or_else(|| "Для этой версии Minecraft нет совместимого обновления".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Для этой версии Minecraft нет совместимого обновления").to_string())?;
     let previous_version = remote_current.as_ref()
         .map(|v| v.version_number.clone())
         .or_else(|| current.display_version.clone())
-        .unwrap_or_else(|| "неизвестно".into());
+        .unwrap_or_else(|| crate::locale::tr("неизвестно").into());
 
     if remote_current.as_ref().is_some_and(|v| v.id == newest.id) {
         return Ok(SingleModUpdate {
@@ -144,7 +144,7 @@ pub fn update_single_mod(
     let newest_main_name = newest.files.iter().find(|f| f.primary).or_else(|| newest.files.first())
         .map(|f| f.filename.clone());
     if old_path.is_file() && newest_main_name.as_deref() != Some(current.file_name.as_str()) {
-        fs::remove_file(&old_path).map_err(|e| format!("Новая версия установлена, но старый JAR не удалось убрать: {e}"))?;
+        fs::remove_file(&old_path).map_err(|e| crate::locale::formatted("Новая версия установлена, но старый JAR не удалось убрать: {e}", &[], &[("e", format!("{}", e))]))?;
     }
     let _ = fs::remove_dir_all(&staging);
 
@@ -168,9 +168,9 @@ pub fn update_all_mods(
     provider: &ModrinthProvider,
     mut progress: impl FnMut(i32, String),
 ) -> Result<BulkUpdateReport, String> {
-    let _download=crate::downloads::Scope::new("Обновление содержимого");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Обновление содержимого"));crate::downloads::check()?;
     let loader = instance.loader.modrinth_slug()
-        .ok_or_else(|| "Массовое обновление доступно только для Fabric / Quilt / Forge / NeoForge".to_string())?;
+        .ok_or_else(|| crate::locale::tr("Массовое обновление доступно только для Fabric / Quilt / Forge / NeoForge").to_string())?;
     let mods_dir = instance.game_dir.join("mods");
     fs::create_dir_all(&mods_dir).map_err(|e| e.to_string())?;
     prune_expired_update_backups(instance)?;
@@ -178,7 +178,7 @@ pub fn update_all_mods(
     let installed = scan_mod_directory(&mods_dir).map_err(|e| e.to_string())?;
     let mut report = BulkUpdateReport { scanned: installed.len(), ..Default::default() };
     if installed.is_empty() {
-        progress(100, "В сборке нет модов для обновления".into());
+        progress(100, crate::locale::tr("В сборке нет модов для обновления").into());
         return Ok(report);
     }
 
@@ -187,13 +187,13 @@ pub fn update_all_mods(
 
     let staging_root = instance.game_dir.join(".imlauncher-staging").join(format!("bulk-{}", Uuid::new_v4()));
     let staging_mods = staging_root.join("mods");
-    copy_dir_contents(&mods_dir, &staging_mods).map_err(|e| format!("Не удалось подготовить staging: {e}"))?;
+    copy_dir_contents(&mods_dir, &staging_mods).map_err(|e| crate::locale::formatted("Не удалось подготовить staging: {e}", &[], &[("e", format!("{}", e))]))?;
 
     let total = installed.len().max(1);
     let mut planned_versions = std::collections::HashMap::<String,String>::new();
     for (index, current) in installed.iter().enumerate() {
         let percent = ((index * 90) / total) as i32;
-        progress(percent, format!("Проверяем {}", current.display_name));
+        progress(percent, crate::locale::formatted("Проверяем {}", &[format!("{}", current.display_name)], &[]));
 
         let remote_current = if let Some(hash) = current.sha512.as_deref() {
             match provider.version_from_sha512(hash) {
@@ -225,7 +225,7 @@ pub fn update_all_mods(
         let newest = match provider.newest_compatible_version(&project_id, &instance.minecraft_version, loader) {
             Ok(Some(version)) => version,
             Ok(None) => {
-                report.unresolved.push(format!("{} — нет совместимой версии", current.display_name));
+                report.unresolved.push(crate::locale::formatted("{} — нет совместимой версии", &[format!("{}", current.display_name)], &[]));
                 continue;
             }
             Err(err) => {
@@ -242,7 +242,7 @@ pub fn update_all_mods(
         for version in &dependency_plan {
             if planned_versions.get(&version.project_id).is_some_and(|selected| selected != &version.id) {
                 let _ = fs::remove_dir_all(&staging_root);
-                return Err(format!("Конфликт обязательных версий проекта {}. Сборка не изменена; обнови моды по отдельности или выбери совместимые версии.",version.project_id));
+                return Err(crate::locale::formatted("Конфликт обязательных версий проекта {}. Сборка не изменена; обнови моды по отдельности или выбери совместимые версии.", &[format!("{}", version.project_id)], &[]));
             }
         }
         let one_stage = staging_root.join(format!("project-{}", index));
@@ -268,13 +268,13 @@ pub fn update_all_mods(
         report.updated += 1;
     }
 
-    progress(94, "Применяем обновлённый набор модов".into());
+    progress(94, crate::locale::tr("Применяем обновлённый набор модов").into());
     if report.updated > 0 {
         let old_swap = staging_root.join("old-mods");
-        fs::rename(&mods_dir, &old_swap).map_err(|e| format!("Не удалось временно переместить старые моды: {e}"))?;
+        fs::rename(&mods_dir, &old_swap).map_err(|e| crate::locale::formatted("Не удалось временно переместить старые моды: {e}", &[], &[("e", format!("{}", e))]))?;
         if let Err(err) = fs::rename(&staging_mods, &mods_dir) {
             let _ = fs::rename(&old_swap, &mods_dir);
-            return Err(format!("Не удалось применить обновления: {err}"));
+            return Err(crate::locale::formatted("Не удалось применить обновления: {err}", &[], &[("err", format!("{}", err))]));
         }
         let _ = fs::remove_dir_all(&old_swap);
     } else {
@@ -282,27 +282,27 @@ pub fn update_all_mods(
         report.backup_path = None;
     }
     let _ = fs::remove_dir_all(&staging_root);
-    progress(100, "Обновление завершено".into());
+    progress(100, crate::locale::tr("Обновление завершено").into());
     Ok(report)
 }
 
 pub fn rollback_latest_update(instance: &Instance) -> Result<PathBuf, String> {
     let Some(backup) = latest_valid_update_backup(instance)? else {
-        return Err("Откат не найден или срок хранения 7 дней уже истёк".into());
+        return Err(crate::locale::tr("Откат не найден или срок хранения 7 дней уже истёк").into());
     };
     let backup_mods = backup.join("mods");
     if !backup_mods.is_dir() {
-        return Err("Backup модов повреждён".into());
+        return Err(crate::locale::tr("Backup модов повреждён").into());
     }
     let mods_dir = instance.game_dir.join("mods");
     let swap = instance.game_dir.join(".imlauncher-staging").join(format!("rollback-current-{}", Uuid::new_v4()));
     if mods_dir.exists() {
         if let Some(parent) = swap.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
-        fs::rename(&mods_dir, &swap).map_err(|e| format!("Не удалось подготовить откат: {e}"))?;
+        fs::rename(&mods_dir, &swap).map_err(|e| crate::locale::formatted("Не удалось подготовить откат: {e}", &[], &[("e", format!("{}", e))]))?;
     }
     if let Err(err) = fs::rename(&backup_mods, &mods_dir) {
         if swap.exists() { let _ = fs::rename(&swap, &mods_dir); }
-        return Err(format!("Не удалось восстановить backup: {err}"));
+        return Err(crate::locale::formatted("Не удалось восстановить backup: {err}", &[], &[("err", format!("{}", err))]));
     }
     let _ = fs::remove_dir_all(&swap);
     let _ = fs::remove_dir_all(&backup);
@@ -315,9 +315,9 @@ pub fn latest_rollback_description(instance: &Instance) -> Option<String> {
     let age = now_unix().saturating_sub(created);
     let hours = age / 3600;
     Some(if hours < 1 {
-        "Откат доступен · создан менее часа назад".into()
+        crate::locale::tr("Откат доступен · создан менее часа назад").into()
     } else {
-        format!("Откат доступен · backup создан {hours} ч назад · хранится 7 дней")
+        crate::locale::formatted("Откат доступен · backup создан {hours} ч назад · хранится 7 дней", &[], &[("hours", format!("{}", hours))])
     })
 }
 
@@ -327,28 +327,28 @@ pub fn analyze_migration(
     provider: &ModrinthProvider,
     mut progress: impl FnMut(i32, String),
 ) -> Result<MigrationAnalysis, String> {
-    let _download=crate::downloads::Scope::new("Обновление содержимого");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Обновление содержимого"));crate::downloads::check()?;
     let loader = instance.loader.modrinth_slug();
     let mods = scan_mod_directory(&instance.game_dir.join("mods")).map_err(|e| e.to_string())?;
     if loader.is_none() && instance.loader != crate::core::models::LoaderKind::Vanilla {
-        return Err("Не удалось определить загрузчик сборки. Укажи его вручную перед переносом.".into());
+        return Err(crate::locale::tr("Не удалось определить загрузчик сборки. Укажи его вручную перед переносом.").into());
     }
     if loader.is_none() && mods.is_empty() {
-        progress(100, "Vanilla-сборка готова к переносу".into());
+        progress(100, crate::locale::tr("Vanilla-сборка готова к переносу").into());
         return Ok(MigrationAnalysis::default());
     }
-    let loader = loader.ok_or_else(|| "В Vanilla-сборке обнаружены моды без определённого загрузчика".to_string())?;
+    let loader = loader.ok_or_else(|| crate::locale::tr("В Vanilla-сборке обнаружены моды без определённого загрузчика").to_string())?;
     let mut analysis = MigrationAnalysis::default();
     let total = mods.len().max(1);
     for (index, current) in mods.iter().enumerate() {
-        progress(((index * 100) / total) as i32, format!("Проверяем {}", current.display_name));
+        progress(((index * 100) / total) as i32, crate::locale::formatted("Проверяем {}", &[format!("{}", current.display_name)], &[]));
         let by_hash = if let Some(hash) = current.sha512.as_deref() {
             match provider.version_from_sha512(hash) {
                 Ok(value) => value.map(|version| version.project_id),
                 Err(err) => {
                     analysis.items.push(MigrationItem {
                         name: current.display_name.clone(), project_id: None, target_version: None, compatible: false,
-                        reason: format!("ошибка Modrinth: {err}"),
+                        reason: crate::locale::formatted("ошибка Modrinth: {err}", &[], &[("err", format!("{}", err))]),
                     });
                     continue;
                 }
@@ -364,7 +364,7 @@ pub fn analyze_migration(
                 Err(err) => {
                     analysis.items.push(MigrationItem {
                         name: current.display_name.clone(), project_id: None, target_version: None, compatible: false,
-                        reason: format!("ошибка поиска: {err}"),
+                        reason: crate::locale::formatted("ошибка поиска: {err}", &[], &[("err", format!("{}", err))]),
                     });
                     continue;
                 }
@@ -374,7 +374,7 @@ pub fn analyze_migration(
         let Some(project_id) = project_id else {
             analysis.items.push(MigrationItem {
                 name: current.display_name.clone(), project_id: None, target_version: None, compatible: false,
-                reason: "не удалось однозначно найти проект на Modrinth".into(),
+                reason: crate::locale::tr("не удалось однозначно найти проект на Modrinth").into(),
             });
             continue;
         };
@@ -382,19 +382,19 @@ pub fn analyze_migration(
             Ok(Some(version)) => analysis.items.push(MigrationItem {
                 name: current.display_name.clone(), project_id: Some(project_id),
                 target_version: Some(version.version_number), compatible: true,
-                reason: "совместим".into(),
+                reason: crate::locale::tr("совместим").into(),
             }),
             Ok(None) => analysis.items.push(MigrationItem {
                 name: current.display_name.clone(), project_id: Some(project_id), target_version: None, compatible: false,
-                reason: format!("нет версии для Minecraft {target_minecraft} + {}", instance.loader.label()),
+                reason: crate::locale::formatted("нет версии для Minecraft {target_minecraft} + {}", &[format!("{}", instance.loader.label())], &[("target_minecraft", format!("{}", target_minecraft))]),
             }),
             Err(err) => analysis.items.push(MigrationItem {
                 name: current.display_name.clone(), project_id: Some(project_id), target_version: None, compatible: false,
-                reason: format!("ошибка проверки: {err}"),
+                reason: crate::locale::formatted("ошибка проверки: {err}", &[], &[("err", format!("{}", err))]),
             }),
         }
     }
-    progress(100, "Проверка совместимости завершена".into());
+    progress(100, crate::locale::tr("Проверка совместимости завершена").into());
     Ok(analysis)
 }
 
@@ -405,7 +405,7 @@ pub fn migrate_instance(
     provider: &ModrinthProvider,
     mut progress: impl FnMut(i32, String),
 ) -> Result<MigrationResult, String> {
-    let _download=crate::downloads::Scope::new("Обновление содержимого");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Обновление содержимого"));crate::downloads::check()?;
     let analysis = analyze_migration(source, target_minecraft, provider, |percent, stage| {
         progress((percent * 35) / 100, stage);
     })?;
@@ -418,7 +418,7 @@ pub fn migrate_instance(
         let source_path = source.game_dir.join(name);
         let destination = game_dir.join(name);
         if source_path.is_dir() {
-            progress(36 + index as i32 * 2, format!("Копируем {name}"));
+            progress(36 + index as i32 * 2, crate::locale::formatted("Копируем {name}", &[], &[("name", format!("{}", name))]));
             copy_dir_contents(&source_path, &destination).map_err(|e| format!("{name}: {e}"))?;
         }
     }
@@ -440,7 +440,7 @@ pub fn migrate_instance(
         for (index, item) in transferable.iter().enumerate() {
             let Some(project_id) = item.project_id.as_deref() else { continue; };
             if !seen.insert(project_id.to_string()) { continue; }
-            progress(54 + ((index * 42) / total) as i32, format!("Устанавливаем {}", item.name));
+            progress(54 + ((index * 42) / total) as i32, crate::locale::formatted("Устанавливаем {}", &[format!("{}", item.name)], &[]));
             provider.install_project_with_dependencies(project_id, target_minecraft, loader, &mods_dir)
                 .map_err(|e| format!("{}: {e}", item.name))?;
             installed_projects += 1;
@@ -465,7 +465,7 @@ pub fn migrate_instance(
         mods,
     };
     save_instance(paths, &instance).map_err(|e| e.to_string())?;
-    progress(100, "Новая сборка создана".into());
+    progress(100, crate::locale::tr("Новая сборка создана").into());
     Ok(MigrationResult {
         instance,
         installed_projects,
@@ -530,7 +530,7 @@ fn latest_valid_update_backup(instance: &Instance) -> Result<Option<PathBuf>, St
 fn read_backup_created(path: &Path) -> Result<u64, String> {
     let bytes = fs::read(path.join("manifest.json")).map_err(|e| e.to_string())?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    value.get("created_unix").and_then(serde_json::Value::as_u64).ok_or_else(|| "manifest без created_unix".into())
+    value.get("created_unix").and_then(serde_json::Value::as_u64).ok_or_else(|| crate::locale::tr("manifest без created_unix").into())
 }
 
 fn now_unix() -> u64 {
@@ -563,7 +563,7 @@ fn unique_migration_name(paths: &AppPaths, base: &str, target: &str) -> String {
         let candidate = format!("{} {} ({index})", base.trim(), target.trim());
         if !used.contains(&candidate.to_ascii_lowercase()) { return candidate; }
     }
-    format!("{} {} (копия)", base.trim(), target.trim())
+    crate::locale::formatted("{} {} (копия)", &[format!("{}", base.trim()), format!("{}", target.trim())], &[])
 }
 
 fn copy_migration_icon(source: Option<&Path>, root: &Path) -> io::Result<Option<PathBuf>> {

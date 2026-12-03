@@ -68,41 +68,42 @@ pub fn download_to_path(url:&str,user_agent:&str,path:&std::path::Path,limit:u64
             }
             let result=async {
                 let mut response=send(client,url,user_agent,&[],&headers,None).await?;
-                if response.status().as_u16()==416 {done=0;validator=None;return Err("Сервер отклонил продолжение загрузки; скачиваем файл заново".to_string());}
+                if response.status().as_u16()==416 {done=0;validator=None;return Err(crate::locale::tr("Сервер отклонил продолжение загрузки; скачиваем файл заново").to_string());}
                 response=response.error_for_status().map_err(|e|e.to_string())?;
                 let partial=response.status().as_u16()==206;
                 if partial {
                     let range=response.headers().get("content-range").and_then(|v|v.to_str().ok()).unwrap_or("");
                     let start=range.strip_prefix("bytes ").and_then(|v|v.split_once('-')).and_then(|(v,_)|v.parse::<u64>().ok());
-                    if start!=Some(done) {done=0;validator=None;return Err("Некорректный диапазон продолжения загрузки".into());}
+                    if start!=Some(done) {done=0;validator=None;return Err(crate::locale::tr("Некорректный диапазон продолжения загрузки").into());}
                     if let Some(old)=validator.as_deref() {
                         let current=response.headers().get("etag").or_else(||response.headers().get("last-modified")).and_then(|v|v.to_str().ok());
-                        if current.is_some_and(|value|value!=old) {done=0;validator=None;return Err("Файл на сервере изменился; скачиваем заново".into());}
+                        if current.is_some_and(|value|value!=old) {done=0;validator=None;return Err(crate::locale::tr("Файл на сервере изменился; скачиваем заново").into());}
                     }
                 } else {done=0;}
                 validator=response.headers().get("etag").filter(|v|!v.as_bytes().starts_with(b"W/"))
                     .or_else(||response.headers().get("last-modified")).and_then(|v|v.to_str().ok()).map(str::to_string);
                 let total=response.content_length().and_then(|n|done.checked_add(n));
-                if total.is_some_and(|n|n>limit) {return Err("Превышен допустимый размер загрузки".into());}
+                if total.is_some_and(|n|n>limit) {return Err(crate::locale::tr("Превышен допустимый размер загрузки").into());}
                 let mut file=std::fs::OpenOptions::new().create(true).write(true).truncate(done==0).open(path).map_err(|e|e.to_string())?;
-                if done>0 {use std::io::{Seek,SeekFrom};if file.metadata().map_err(|e|e.to_string())?.len()!=done {done=0;validator=None;return Err("Локальная часть файла изменилась".into());}file.seek(SeekFrom::Start(done)).map_err(|e|e.to_string())?;}
+                if done>0 {use std::io::{Seek,SeekFrom};if file.metadata().map_err(|e|e.to_string())?.len()!=done {done=0;validator=None;return Err(crate::locale::tr("Локальная часть файла изменилась").into());}file.seek(SeekFrom::Start(done)).map_err(|e|e.to_string())?;}
                 progress(done,total);
                 while let Some(chunk)=wait(response.chunk()).await?.map_err(|e|super::describe_reqwest_error(&e))? {
                     crate::downloads::check()?;
-                    if done.saturating_add(chunk.len() as u64)>limit {return Err("Превышен допустимый размер загрузки".into());}
+                    if done.saturating_add(chunk.len() as u64)>limit {return Err(crate::locale::tr("Превышен допустимый размер загрузки").into());}
                     file.write_all(&chunk).map_err(|e|e.to_string())?;done+=chunk.len() as u64;
                     super::throttle_download(chunk.len());progress(done,total);
                 }
                 file.sync_all().map_err(|e|e.to_string())?;
-                if total.is_some_and(|n|n!=done) {return Err("Получен неполный файл".into());}
+                if total.is_some_and(|n|n!=done) {return Err(crate::locale::tr("Получен неполный файл").into());}
                 Ok(done)
             }.await;
             match result {
                 Ok(done)=>return Ok(done),
                 Err(error)=>{
-                    if crate::downloads::is_cancelled_error(&error)||error.contains("допустимый размер") {return Err(error);}
-                    if done==0&&validator.is_none()&&(error.contains("сетевая ошибка")||error.contains("ошибка соединения")||error.contains("тайм-аут")||error.contains("404")||error.contains("403")) {return Err(error);}
-                    errors.push(format!("попытка {}/4: {error}",attempt+1));
+                    let canonical_error = crate::locale::classification_text(&error);
+                    if crate::downloads::is_cancelled_error(&error)||canonical_error.contains("допустимый размер") {return Err(error);}
+                    if done==0&&validator.is_none()&&(canonical_error.contains("сетевая ошибка")||canonical_error.contains("ошибка соединения")||canonical_error.contains("тайм-аут")||error.contains("404")||error.contains("403")) {return Err(error);}
+                    errors.push(crate::locale::formatted("попытка {}/4: {error}", &[format!("{}", attempt+1)], &[("error", format!("{}", error))]));
                 }
             }
             wait(tokio::time::sleep(Duration::from_millis(400*(attempt+1)))).await?;
@@ -115,12 +116,12 @@ pub fn download(url:&str,user_agent:&str,writer:&mut impl Write,progress:&mut dy
 pub fn download_limited(url:&str,user_agent:&str,writer:&mut impl Write,limit:u64,progress:&mut dyn FnMut(u64,Option<u64>))->Result<u64,String>{
     with_http(|runtime,client|runtime.block_on(async{
         let mut response=send(client,url,user_agent,&[],&[],None).await?.error_for_status().map_err(|e|e.to_string())?;
-        let total=response.content_length();if total.is_some_and(|n|n>limit){return Err("Превышен допустимый размер загрузки".into());}let mut done=0u64;progress(done,total);
+        let total=response.content_length();if total.is_some_and(|n|n>limit){return Err(crate::locale::tr("Превышен допустимый размер загрузки").into());}let mut done=0u64;progress(done,total);
         while let Some(chunk)=wait(response.chunk()).await?.map_err(|e|super::describe_reqwest_error(&e))?{
-            crate::downloads::check()?;if done.saturating_add(chunk.len()as u64)>limit{return Err("Превышен допустимый размер загрузки".into());}
+            crate::downloads::check()?;if done.saturating_add(chunk.len()as u64)>limit{return Err(crate::locale::tr("Превышен допустимый размер загрузки").into());}
             writer.write_all(&chunk).map_err(|e|e.to_string())?;done+=chunk.len()as u64;super::throttle_download(chunk.len());progress(done,total);
         }
-        crate::downloads::check()?;if total.is_some_and(|v|v!=done){return Err("Получен неполный файл".into());}Ok(done)
+        crate::downloads::check()?;if total.is_some_and(|v|v!=done){return Err(crate::locale::tr("Получен неполный файл").into());}Ok(done)
     }))
 }
 pub struct Reply{pub status:u16,pub headers:reqwest::header::HeaderMap,pub body:Vec<u8>}
@@ -129,17 +130,17 @@ pub fn bytes(url:&str,user_agent:&str,query:&[(String,String)],headers:&[(String
         let mut response=send(client,url,user_agent,query,headers,body).await?;
         let status=response.status().as_u16();let headers=response.headers().clone();
         if !(200..300).contains(&status){return Ok(Reply{status,headers,body:vec![]})}
-        let total=response.content_length();if total.is_some_and(|n|n>limit as u64){return Err("Ответ сервера больше лимита предпросмотра".into());}
+        let total=response.content_length();if total.is_some_and(|n|n>limit as u64){return Err(crate::locale::tr("Ответ сервера больше лимита предпросмотра").into());}
         let mut data=Vec::new();while let Some(chunk)=wait(response.chunk()).await?.map_err(|e|super::describe_reqwest_error(&e))?{
-            if data.len().saturating_add(chunk.len())>limit{return Err("Ответ сервера больше лимита предпросмотра".into());}data.extend_from_slice(&chunk);
+            if data.len().saturating_add(chunk.len())>limit{return Err(crate::locale::tr("Ответ сервера больше лимита предпросмотра").into());}data.extend_from_slice(&chunk);
         }
-        crate::downloads::check()?;if total.is_some_and(|v|v!=data.len()as u64){return Err("Получен неполный ответ сервера".into());}Ok(Reply{status,headers,body:data})
+        crate::downloads::check()?;if total.is_some_and(|v|v!=data.len()as u64){return Err(crate::locale::tr("Получен неполный ответ сервера").into());}Ok(Reply{status,headers,body:data})
     }))
 }
 pub fn json<T:serde::de::DeserializeOwned>(url:&str,user_agent:&str,query:&[(String,String)],body:Option<&serde_json::Value>)->Result<T,String>{
     let reply=bytes(url,user_agent,query,&[],body,32*1024*1024)?;
-    if !(200..300).contains(&reply.status){return Err(format!("HTTP {} при запросе каталога",reply.status));}
-    serde_json::from_slice(&reply.body).map_err(|e|format!("Некорректный ответ каталога: {e}"))
+    if !(200..300).contains(&reply.status){return Err(crate::locale::formatted("HTTP {} при запросе каталога", &[format!("{}", reply.status)], &[]));}
+    serde_json::from_slice(&reply.body).map_err(|e|crate::locale::formatted("Некорректный ответ каталога: {e}", &[], &[("e", format!("{}", e))]))
 }
 
 #[cfg(test)]

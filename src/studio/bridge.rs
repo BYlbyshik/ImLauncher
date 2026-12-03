@@ -33,15 +33,15 @@ pub fn sync(ui: &MainWindow, s: &State) {
     g.set_palette(style.palette as i32);
     g.set_motion(style.motion);
     g.set_intensity(style.intensity as i32);
-    g.set_profile_title(s.profile_title.clone().into());
+    g.set_profile_title(crate::locale::display(&s.profile_title).into());
     g.set_sounds(style.sounds);g.set_effects(style.effects.min(2) as i32);let fx=ui.global::<crate::VisualFX>();fx.set_theme(style.palette as i32);fx.set_motion(style.motion);fx.set_effects(style.effects.min(2)as i32);
     let rank = match s.earned {
-        0..=499 => "Путешественник",
-        500..=1999 => "Исследователь",
-        2000..=4999 => "Мастер",
-        5000..=9999 => "Архитектор",
-        10000..=19999 => "Хранитель",
-        _ => "Легенда",
+        0..=499 => crate::locale::tr("Путешественник"),
+        500..=1999 => crate::locale::tr("Исследователь"),
+        2000..=4999 => crate::locale::tr("Мастер"),
+        5000..=9999 => crate::locale::tr("Архитектор"),
+        10000..=19999 => crate::locale::tr("Хранитель"),
+        _ => crate::locale::tr("Легенда"),
     };
     g.set_rank(rank.into());
     let query = g.get_query().to_lowercase();
@@ -52,15 +52,15 @@ pub fn sync(ui: &MainWindow, s: &State) {
             .filter(|i| {
                 (category == "Все" || i.category == category)
                     && (query.is_empty()
-                        || format!("{} {}", i.name, i.description)
+                        || format!("{} {}", crate::locale::display(i.name), crate::locale::display(i.description))
                             .to_lowercase()
                             .contains(&query))
             })
             .map(|i| AtelierItem {
                 id: i.id.into(),
-                title: i.name.into(),
-                category: i.category.into(),
-                description: i.description.into(),
+                title: crate::locale::display(i.name).into(),
+                category: crate::locale::display(i.category).into(),
+                description: crate::locale::display(i.description).into(),
                 price: i.price.to_string().into(),
                 owned: s.owns(i)||(i.slot<5&&style.value(i.slot)==i.value),
                 active: style.value(i.slot)==i.value,
@@ -70,12 +70,12 @@ pub fn sync(ui: &MainWindow, s: &State) {
             .collect::<Vec<_>>(),
     )));
     let achievements = [
-        ("Первая покупка", !s.unlocked.is_empty()),
-        ("Шахтёр · 25 блоков", s.mined >= 25),
-        ("Меткий глаз · 100 очков", s.reaction_best >= 100),
-        ("Все пары найдены", s.memory_best > 0),
-        ("Первый ежедневный подарок", s.daily_day > 0),
-        ("Коллекционер · 8 предметов", s.unlocked.len() >= 8),
+        (crate::locale::tr("Первая покупка"), !s.unlocked.is_empty()),
+        (crate::locale::tr("Шахтёр · 25 блоков"), s.mined >= 25),
+        (crate::locale::tr("Меткий глаз · 100 очков"), s.reaction_best >= 100),
+        (crate::locale::tr("Все пары найдены"), s.memory_best > 0),
+        (crate::locale::tr("Первый ежедневный подарок"), s.daily_day > 0),
+        (crate::locale::tr("Коллекционер · 8 предметов"), s.unlocked.len() >= 8),
     ];
     let trophies = achievements
         .iter()
@@ -86,10 +86,10 @@ pub fn sync(ui: &MainWindow, s: &State) {
         .history
         .iter()
         .rev()
-        .map(|h| format!("{}  {:+} ◆  · баланс {}", h.label, h.delta, h.balance))
+        .map(|h| crate::locale::formatted("{}  {:+} ◆  · баланс {}", &[format!("{}", h.label), format!("{:+}", h.delta), format!("{}", h.balance)], &[]))
         .collect::<Vec<_>>()
         .join("\n\n");
-    g.set_history(format!("РАНГ · {rank}\nПолучено за всё время: {} ◆\n\nДОСТИЖЕНИЯ\n{trophies}\n\nИСТОРИЯ ОПЕРАЦИЙ\n{transactions}",s.earned).into());
+    g.set_history(crate::locale::formatted("РАНГ · {rank}\nПолучено за всё время: {} ◆\n\nДОСТИЖЕНИЯ\n{trophies}\n\nИСТОРИЯ ОПЕРАЦИЙ\n{transactions}", &[format!("{}", s.earned)], &[("rank", format!("{}", rank)), ("trophies", format!("{}", trophies)), ("transactions", format!("{}", transactions))]).into());
 }
 
 fn palette(ui: &MainWindow, index: u8) {
@@ -236,35 +236,35 @@ pub fn register(ui: &MainWindow, paths: AppPaths, config: Arc<Mutex<AppConfig>>)
     ui.global::<Studio>().on_command(move|command,arg|{let Some(ui)=weak.upgrade()else{return};let g=ui.global::<Studio>();let cmd=command.as_str();let arg=arg.as_str();let mut store=st.borrow_mut();let mut s=se.borrow_mut();
         let outcome:Result<String,String>=(||{match cmd{
             "filter"=>Ok(String::new()),
-            "buy"|"equip"|"buy-equip"=>{let item=ITEMS.iter().find(|i|i.id==arg).ok_or("Предмет не найден")?;store.change(|state|{if cmd!="equip"{state.buy(arg)?;}if cmd!="buy"{state.equip(arg)?;}Ok(())})?;if let Some(old)=s.preview.take(){crate::apply_appearance_to_ui(&ui,&old);}g.set_live_id("".into());if item.slot==5&&cmd!="buy"{palette(&ui,item.value);let mut guard=cfg.lock().map_err(|_|"Настройки заняты")?;let mut next=guard.clone();next.appearance=crate::settings::appearance(&ui);next.save(&p).map_err(|e|e.to_string())?;*guard=next;}g.set_preview_id("".into());Ok(if cmd=="buy"{"Предмет открыт. Теперь его можно надеть."}else{"Стиль применён и сохранён."}.into())},
-            "preview"=>{let item=ITEMS.iter().find(|i|i.id==arg).ok_or("Предмет не найден")?;g.set_preview_slot(item.slot as i32);g.set_preview_value(item.value as i32);g.set_preview_id(arg.into());Ok("Примерка не меняет баланс и сохранённое оформление".into())},
-            "preview-live"=>{let item=ITEMS.iter().find(|i|i.id==arg).ok_or("Предмет не найден")?;if s.preview.is_none(){s.preview=Some(crate::settings::appearance(&ui));}g.set_live_id(arg.into());g.set_preview_id("".into());ui.set_page(match item.slot{2=>if ui.get_active_instance_id().is_empty(){0}else{1},3=>10,_=>0});Ok("Примерка: изменения временные".into())},"cancel-preview"=>{g.set_live_id("".into());g.set_preview_id("".into());if let Some(old)=s.preview.take(){crate::apply_appearance_to_ui(&ui,&old);}Ok("Примерка отменена".into())},
-            "free"=>{store.change(|state|{state.all_open=arg=="on";Ok(())})?;Ok("Режим оформления сохранён. Заработанные предметы остались у тебя.".into())},
-            "hidden"=>{store.change(|state|{state.hidden=arg=="on";Ok(())})?;Ok("Видимость аркады сохранена. Вернуть её можно в настройках оформления.".into())},
-            "effects"=>{store.change(|state|{state.style.effects=arg.parse::<u8>().unwrap_or(2).min(2);Ok(())})?;Ok("Эффекты нажатия настроены".into())},
-            "sounds"=>{store.change(|state|{state.style.sounds=arg=="on";Ok(())})?;Ok("Звуки аркады настроены".into())},"intensity"=>{store.change(|state|{state.style.intensity=arg.parse::<u8>().unwrap_or(55).min(100);Ok(())})?;Ok(String::new())},
-            "motion"=>{store.change(|state|{state.style.motion=arg=="on";Ok(())})?;Ok("Настройка движения сохранена".into())},
-            "reset-style"=>{store.change(|state|{state.style=Style::default();Ok(())})?;Ok("Формы сброшены. Покупки и цвета сохранены.".into())},
-            "title"=>{let title=arg.chars().filter(|c|!c.is_control()).take(36).collect::<String>();store.change(|state|{state.profile_title=title;Ok(())})?;Ok("Титул сохранён".into())},
-            "daily"=>{let day=chrono::Local::now().format("%Y%m%d").to_string().parse().unwrap_or(0);store.change(|state|state.daily(day))?;Ok("Подарок: +75 изумрудов".into())},
-            "export"=>{if let Some(file)=rfd::FileDialog::new().add_filter("Стиль ImLauncher",&["json"]).set_file_name("ImLauncher-style.json").save_file(){let bytes=serde_json::to_vec_pretty(&store.state.style).map_err(|e|e.to_string())?;crate::core::files::atomic_write(&file,&bytes).map_err(|e|e.to_string())?;}Ok("Экспорт содержит только оформление, без профиля и валюты".into())},
-            "import"=>{if let Some(file)=rfd::FileDialog::new().add_filter("Стиль ImLauncher",&["json"]).pick_file(){if fs::metadata(&file).map_err(|e|e.to_string())?.len()>65536{return Err("Файл стиля слишком большой".into())}let mut style:Style=serde_json::from_slice(&fs::read(&file).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;for slot in 0..6{style.set(slot,style.value(slot));}style.intensity=style.intensity.min(100);store.change(|state|{state.style=style;Ok(())})?;}Ok("Стиль импортирован. Закрытые предметы доступны после открытия.".into())},
-            "select-game"=>{if g.get_spin()>0||s.reaction.is_some(){return Err("Сначала закончи текущий раунд".into())}g.set_game(arg.parse::<i32>().unwrap_or(0).clamp(0,4));ui.global::<crate::VisualFX>().set_kind(0);g.set_result("Нажми «Правила», чтобы посмотреть награды.".into());Ok(String::new())},
+            "buy"|"equip"|"buy-equip"=>{let item=ITEMS.iter().find(|i|i.id==arg).ok_or(crate::locale::tr("Предмет не найден"))?;store.change(|state|{if cmd!="equip"{state.buy(arg)?;}if cmd!="buy"{state.equip(arg)?;}Ok(())})?;if let Some(old)=s.preview.take(){crate::apply_appearance_to_ui(&ui,&old);}g.set_live_id("".into());if item.slot==5&&cmd!="buy"{palette(&ui,item.value);let mut guard=cfg.lock().map_err(|_|crate::locale::tr("Настройки заняты"))?;let mut next=guard.clone();next.appearance=crate::settings::appearance(&ui);next.save(&p).map_err(|e|e.to_string())?;*guard=next;}g.set_preview_id("".into());Ok(if cmd=="buy"{crate::locale::tr("Предмет открыт. Теперь его можно надеть.")}else{crate::locale::tr("Стиль применён и сохранён.")}.into())},
+            "preview"=>{let item=ITEMS.iter().find(|i|i.id==arg).ok_or(crate::locale::tr("Предмет не найден"))?;g.set_preview_slot(item.slot as i32);g.set_preview_value(item.value as i32);g.set_preview_id(arg.into());Ok(crate::locale::tr("Примерка не меняет баланс и сохранённое оформление").into())},
+            "preview-live"=>{let item=ITEMS.iter().find(|i|i.id==arg).ok_or(crate::locale::tr("Предмет не найден"))?;if s.preview.is_none(){s.preview=Some(crate::settings::appearance(&ui));}g.set_live_id(arg.into());g.set_preview_id("".into());ui.set_page(match item.slot{2=>if ui.get_active_instance_id().is_empty(){0}else{1},3=>10,_=>0});Ok(crate::locale::tr("Примерка: изменения временные").into())},"cancel-preview"=>{g.set_live_id("".into());g.set_preview_id("".into());if let Some(old)=s.preview.take(){crate::apply_appearance_to_ui(&ui,&old);}Ok(crate::locale::tr("Примерка отменена").into())},
+            "free"=>{store.change(|state|{state.all_open=arg=="on";Ok(())})?;Ok(crate::locale::tr("Режим оформления сохранён. Заработанные предметы остались у тебя.").into())},
+            "hidden"=>{store.change(|state|{state.hidden=arg=="on";Ok(())})?;Ok(crate::locale::tr("Видимость аркады сохранена. Вернуть её можно в настройках оформления.").into())},
+            "effects"=>{store.change(|state|{state.style.effects=arg.parse::<u8>().unwrap_or(2).min(2);Ok(())})?;Ok(crate::locale::tr("Эффекты нажатия настроены").into())},
+            "sounds"=>{store.change(|state|{state.style.sounds=arg=="on";Ok(())})?;Ok(crate::locale::tr("Звуки аркады настроены").into())},"intensity"=>{store.change(|state|{state.style.intensity=arg.parse::<u8>().unwrap_or(55).min(100);Ok(())})?;Ok(String::new())},
+            "motion"=>{store.change(|state|{state.style.motion=arg=="on";Ok(())})?;Ok(crate::locale::tr("Настройка движения сохранена").into())},
+            "reset-style"=>{store.change(|state|{state.style=Style::default();Ok(())})?;Ok(crate::locale::tr("Формы сброшены. Покупки и цвета сохранены.").into())},
+            "title"=>{let title=arg.chars().filter(|c|!c.is_control()).take(36).collect::<String>();store.change(|state|{state.profile_title=title;Ok(())})?;Ok(crate::locale::tr("Титул сохранён").into())},
+            "daily"=>{let day=chrono::Local::now().format("%Y%m%d").to_string().parse().unwrap_or(0);store.change(|state|state.daily(day))?;Ok(crate::locale::tr("Подарок: +75 изумрудов").into())},
+            "export"=>{if let Some(file)=rfd::FileDialog::new().add_filter(crate::locale::tr("Стиль ImLauncher"),&["json"]).set_file_name("ImLauncher-style.json").save_file(){let bytes=serde_json::to_vec_pretty(&store.state.style).map_err(|e|e.to_string())?;crate::core::files::atomic_write(&file,&bytes).map_err(|e|e.to_string())?;}Ok(crate::locale::tr("Экспорт содержит только оформление, без профиля и валюты").into())},
+            "import"=>{if let Some(file)=rfd::FileDialog::new().add_filter(crate::locale::tr("Стиль ImLauncher"),&["json"]).pick_file(){if fs::metadata(&file).map_err(|e|e.to_string())?.len()>65536{return Err(crate::locale::tr("Файл стиля слишком большой").into())}let mut style:Style=serde_json::from_slice(&fs::read(&file).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;for slot in 0..6{style.set(slot,style.value(slot));}style.intensity=style.intensity.min(100);store.change(|state|{state.style=style;Ok(())})?;}Ok(crate::locale::tr("Стиль импортирован. Закрытые предметы доступны после открытия.").into())},
+            "select-game"=>{if g.get_spin()>0||s.reaction.is_some(){return Err(crate::locale::tr("Сначала закончи текущий раунд").into())}g.set_game(arg.parse::<i32>().unwrap_or(0).clamp(0,4));ui.global::<crate::VisualFX>().set_kind(0);g.set_result(crate::locale::tr("Нажми «Правила», чтобы посмотреть награды.").into());Ok(String::new())},
             "bet"=>{if g.get_spin()==0{g.set_bet(match arg.parse::<i32>().unwrap_or(25){50=>50,100=>100,250=>250,_=>25});}Ok(String::new())},
             "choice"=>{if g.get_spin()==0{s.choice=match arg{"Чёрное"=>1,"Ноль"=>2,_=>0};g.set_choice(s.choice as i32);}Ok(String::new())},
-            "rules"=>{g.set_rules_text(match g.get_game(){0=>"15 секторов: 7 красных, 7 чёрных, 1 ноль. Выплата: цвет ×2, ноль ×14 (включая ставку).",1=>"6 равновероятных символов. Тройка ◆ ×12, ✦ ×8, остальных ×5; ровно пара ×2. Шанс тройки 1/36, ровно пары 15/36.",2=>"Руда раскалывается за 4 удара, с киркой от уровня 3 — за 3. Между ударами 0,7 секунды. За руду 2–4 ◆ плюс до 2 за кирку. Дневной запас: 150 ◆, сохраняется после перезапуска. Улучшение: 250 × уровень². Вход бесплатный.",3=>"30 секунд: попади в светящуюся цель. Каждое попадание даёт 5 очков и 2 изумруда в конце раунда.",_=>"Найди 6 пар. За завершение 50 изумрудов. Два несовпавших символа закрываются через 0,8 секунды."}.into());Ok(String::new())},
-            "upgrade"=>{if store.state.pick_level>=5{return Err("Кирка уже максимального уровня".into())}let cost=mine_upgrade_cost(store.state.pick_level);store.change(|state|{if state.balance<cost{return Err("Не хватает изумрудов".into())}state.balance-=cost;state.pick_level+=1;state.record(uuid::Uuid::new_v4().to_string(),"Улучшение кирки".into(),-(cost as i64));Ok(())})?;Ok(format!("Кирка: уровень {}",store.state.pick_level))},
-            "mine"=>{if g.get_running(){return Err("Мини-игры приостановлены на время Minecraft".into())}let id=uuid::Uuid::new_v4().to_string();let result=store.change(|state|state.mine(&id,today(),now_ms(),random(3)as u8))?;g.set_mine_amount(if result.reward>0{format!("+{} ◆",result.reward)}else{format!("{} / {}",result.progress,result.required)}.into());g.set_mine_strike(g.get_mine_strike()+1);g.set_result(if result.reward>0{format!("Руда расколота · +{} ◆ · запас {}/{}",result.reward,store.state.mine_daily,MINE_DAILY_LIMIT)}else{format!("Скол {}/{} · награда после раскалывания руды",result.progress,result.required)}.into());Ok(String::new())},
-            "play"=>{if g.get_running(){return Err("Мини-игры приостановлены на время Minecraft".into())}if g.get_spin()>0||s.reaction.is_some(){return Err("Текущий раунд ещё идёт".into())}ui.global::<crate::VisualFX>().set_kind(0);g.set_balance_before(g.get_balance());let bet=g.get_bet().clamp(25,250)as u64;let id=uuid::Uuid::new_v4().to_string();match g.get_game(){
-                0=>{let pocket=random(15);let won=(s.choice==2&&pocket==0)||(s.choice==0&&pocket%2==1)||(s.choice==1&&pocket>0&&pocket%2==0);let payout=if won{bet*if s.choice==2{14}else{2}}else{0};store.change(|state|state.settle(&id,"Рулетка",bet,payout))?;g.set_result_a(pocket as i32);g.set_ball_angle(g.get_ball_angle()-1800.0);let old=g.get_wheel_angle();g.set_wheel_angle(old+1080.0+(-(pocket as f32)*24.0-old).rem_euclid(360.0));g.set_result(format!("Сектор {pocket} · выплата {payout} ◆ (со ставкой) · итог {:+}",payout as i64-bet as i64).into());s.won=payout>bet;s.profit=payout as i64-bet as i64;s.spin_kind=0;s.spin_started=Some(Instant::now());s.spin_duration=Duration::from_millis(2350);g.set_spin(30);g.set_spin_tick(0);},
-                1=>{let a=[random(6),random(6),random(6)];let payout=slot_payout(a,bet);store.change(|state|state.settle(&id,"Барабаны",bet,payout))?;g.set_result_a(a[0]as i32);g.set_result_b(a[1]as i32);g.set_result_c(a[2]as i32);g.set_result(format!("Выплата {payout} ◆ (со ставкой) · итог {:+}",payout as i64-bet as i64).into());s.won=payout>bet;s.profit=payout as i64-bet as i64;s.spin_kind=1;s.spin_started=Some(Instant::now());s.spin_duration=Duration::from_millis(2900);g.set_spin(37);g.set_spin_round(g.get_spin_round()+1);g.set_spin_tick(0);},
+            "rules"=>{g.set_rules_text(match g.get_game(){0=>crate::locale::tr("15 секторов: 7 красных, 7 чёрных, 1 ноль. Выплата: цвет ×2, ноль ×14 (включая ставку)."),1=>crate::locale::tr("6 равновероятных символов. Тройка ◆ ×12, ✦ ×8, остальных ×5; ровно пара ×2. Шанс тройки 1/36, ровно пары 15/36."),2=>crate::locale::tr("Руда раскалывается за 4 удара, с киркой от уровня 3 — за 3. Между ударами 0,7 секунды. За руду 2–4 ◆ плюс до 2 за кирку. Дневной запас: 150 ◆, сохраняется после перезапуска. Улучшение: 250 × уровень². Вход бесплатный."),3=>crate::locale::tr("30 секунд: попади в светящуюся цель. Каждое попадание даёт 5 очков и 2 изумруда в конце раунда."),_=>crate::locale::tr("Найди 6 пар. За завершение 50 изумрудов. Два несовпавших символа закрываются через 0,8 секунды.")}.into());Ok(String::new())},
+            "upgrade"=>{if store.state.pick_level>=5{return Err(crate::locale::tr("Кирка уже максимального уровня").into())}let cost=mine_upgrade_cost(store.state.pick_level);store.change(|state|{if state.balance<cost{return Err(crate::locale::tr("Не хватает изумрудов").into())}state.balance-=cost;state.pick_level+=1;state.record(uuid::Uuid::new_v4().to_string(),crate::locale::tr("Улучшение кирки").into(),-(cost as i64));Ok(())})?;Ok(crate::locale::formatted("Кирка: уровень {}", &[format!("{}", store.state.pick_level)], &[]))},
+            "mine"=>{if g.get_running(){return Err(crate::locale::tr("Мини-игры приостановлены на время Minecraft").into())}let id=uuid::Uuid::new_v4().to_string();let result=store.change(|state|state.mine(&id,today(),now_ms(),random(3)as u8))?;g.set_mine_amount(if result.reward>0{format!("+{} ◆",result.reward)}else{format!("{} / {}",result.progress,result.required)}.into());g.set_mine_strike(g.get_mine_strike()+1);g.set_result(if result.reward>0{crate::locale::formatted("Руда расколота · +{} ◆ · запас {}/{}", &[format!("{}", result.reward), format!("{}", store.state.mine_daily), format!("{}", MINE_DAILY_LIMIT)], &[])}else{crate::locale::formatted("Скол {}/{} · награда после раскалывания руды", &[format!("{}", result.progress), format!("{}", result.required)], &[])}.into());Ok(String::new())},
+            "play"=>{if g.get_running(){return Err(crate::locale::tr("Мини-игры приостановлены на время Minecraft").into())}if g.get_spin()>0||s.reaction.is_some(){return Err(crate::locale::tr("Текущий раунд ещё идёт").into())}ui.global::<crate::VisualFX>().set_kind(0);g.set_balance_before(g.get_balance());let bet=g.get_bet().clamp(25,250)as u64;let id=uuid::Uuid::new_v4().to_string();match g.get_game(){
+                0=>{let pocket=random(15);let won=(s.choice==2&&pocket==0)||(s.choice==0&&pocket%2==1)||(s.choice==1&&pocket>0&&pocket%2==0);let payout=if won{bet*if s.choice==2{14}else{2}}else{0};store.change(|state|state.settle(&id,crate::locale::tr("Рулетка"),bet,payout))?;g.set_result_a(pocket as i32);g.set_ball_angle(g.get_ball_angle()-1800.0);let old=g.get_wheel_angle();g.set_wheel_angle(old+1080.0+(-(pocket as f32)*24.0-old).rem_euclid(360.0));g.set_result(crate::locale::formatted("Сектор {pocket} · выплата {payout} ◆ (со ставкой) · итог {:+}", &[format!("{:+}", payout as i64-bet as i64)], &[("pocket", format!("{}", pocket)), ("payout", format!("{}", payout))]).into());s.won=payout>bet;s.profit=payout as i64-bet as i64;s.spin_kind=0;s.spin_started=Some(Instant::now());s.spin_duration=Duration::from_millis(2350);g.set_spin(30);g.set_spin_tick(0);},
+                1=>{let a=[random(6),random(6),random(6)];let payout=slot_payout(a,bet);store.change(|state|state.settle(&id,crate::locale::tr("Барабаны"),bet,payout))?;g.set_result_a(a[0]as i32);g.set_result_b(a[1]as i32);g.set_result_c(a[2]as i32);g.set_result(crate::locale::formatted("Выплата {payout} ◆ (со ставкой) · итог {:+}", &[format!("{:+}", payout as i64-bet as i64)], &[("payout", format!("{}", payout))]).into());s.won=payout>bet;s.profit=payout as i64-bet as i64;s.spin_kind=1;s.spin_started=Some(Instant::now());s.spin_duration=Duration::from_millis(2900);g.set_spin(37);g.set_spin_round(g.get_spin_round()+1);g.set_spin_tick(0);},
                 3=>{s.reaction=Some(Instant::now());s.next_target=Instant::now()+Duration::from_millis(700);s.hits=0;s.cell=random(9);s.id=id;g.set_reaction_time(30);g.set_reaction_cell(s.cell as i32);g.set_score("0".into());},
-                4=>{s.memory=(0..6).flat_map(|i|[i,i]).collect();shuffle(&mut s.memory);s.matched=[false;12];s.opened.clear();s.hide_at=None;s.moves=0;s.id=id;memory(&ui,&s);g.set_result("Найди все пары. Награда: 50 ◆".into());},_=>{},}Ok(String::new())},
-            "finish-reaction"=>{if s.reaction.is_some(){let id=s.id.clone();let hits=s.hits;store.change(|state|{state.settle(&id,"Реакция",0,(hits*2)as u64)?;state.reaction_best=state.reaction_best.max(hits*5);Ok(())})?;s.reaction=None;g.set_reaction_time(0);g.set_reaction_cell(-1);g.set_result(format!("Раунд завершён: {} очков · +{} ◆",hits*5,hits*2).into());reward_fx(&ui,(hits*2)as i64);}Ok(String::new())},
+                4=>{s.memory=(0..6).flat_map(|i|[i,i]).collect();shuffle(&mut s.memory);s.matched=[false;12];s.opened.clear();s.hide_at=None;s.moves=0;s.id=id;memory(&ui,&s);g.set_result(crate::locale::tr("Найди все пары. Награда: 50 ◆").into());},_=>{},}Ok(String::new())},
+            "finish-reaction"=>{if s.reaction.is_some(){let id=s.id.clone();let hits=s.hits;store.change(|state|{state.settle(&id,crate::locale::tr("Реакция"),0,(hits*2)as u64)?;state.reaction_best=state.reaction_best.max(hits*5);Ok(())})?;s.reaction=None;g.set_reaction_time(0);g.set_reaction_cell(-1);g.set_result(crate::locale::formatted("Раунд завершён: {} очков · +{} ◆", &[format!("{}", hits*5), format!("{}", hits*2)], &[]).into());reward_fx(&ui,(hits*2)as i64);}Ok(String::new())},
             "hit"=>{if let Some(start)=s.reaction{if !g.get_running()&&start.elapsed()<Duration::from_secs(30)&&arg.parse::<usize>().ok()==Some(s.cell)&&g.get_reaction_cell()>=0{s.hits+=1;g.set_score((s.hits*5).to_string().into());g.set_reaction_cell(-1);}}Ok(String::new())},
-            "memory"=>{if g.get_running(){return Err("Игра приостановлена".into())}let i=arg.parse::<usize>().unwrap_or(99);if i>=s.memory.len()||s.matched[i]||s.opened.contains(&i)||s.hide_at.is_some(){return Ok(String::new())}s.opened.push(i);if s.opened.len()==2{s.moves+=1;let a=s.opened[0];let b=s.opened[1];if s.memory[a]==s.memory[b]{s.matched[a]=true;s.matched[b]=true;s.opened.clear();if s.matched.iter().all(|m|*m){let moves=s.moves;let id=s.id.clone();store.change(|state|{state.settle(&id,"Память · все пары",0,50)?;if state.memory_best==0||moves<state.memory_best{state.memory_best=moves;}Ok(())})?;g.set_result(format!("Все пары за {moves} ходов! +50 ◆").into());reward_fx(&ui,50);}}else{s.hide_at=Some(Instant::now()+Duration::from_millis(800));}}memory(&ui,&s);Ok(String::new())},
-            "pick-build"=>{if g.get_spin()>0{return Ok(String::new())}let mut candidates=load_instances(&p).map_err(|e|e.to_string())?.into_iter().filter(|i|(g.get_roulette_loader()=="Все"||i.loader.label()==g.get_roulette_loader().as_str())&&(!g.get_roulette_ready()||(i.game_dir.is_dir()&&i.minecraft_version!="unknown"&&i.loader!=crate::core::models::LoaderKind::Unknown))).collect::<Vec<_>>();if !g.get_roulette_repeat()&&candidates.len()>1{candidates.retain(|i|i.id.to_string()!=s.last_build);}if candidates.is_empty(){return Err("Нет подходящих сборок. Измени фильтр, создай или импортируй сборку.".into())}let winner=&candidates[random(candidates.len())];let cards=ui.get_instances();let cover=(0..cards.row_count()).filter_map(|i|cards.row_data(i)).find(|c|c.id==winner.id.to_string()).map(|c|c.cover).unwrap_or_default();s.last_build=winner.id.to_string();s.winner=Some((winner.id.to_string(),winner.name.clone(),cover.clone(),format!("Minecraft {} · {}",winner.minecraft_version,winner.loader.label())));s.spin_titles=candidates.iter().map(|i|(i.id.to_string(),i.name.clone(),(0..cards.row_count()).filter_map(|n|cards.row_data(n)).find(|c|c.id==i.id.to_string()).map(|c|c.cover).unwrap_or_default())).collect();let strip=(0..43).map(|n|{let c=if n==32{&s.winner.as_ref().unwrap().0}else{&s.spin_titles[random(s.spin_titles.len())].0};let item=s.spin_titles.iter().find(|a|&a.0==c).unwrap();let inst=candidates.iter().find(|a|a.id.to_string()==item.0).unwrap();crate::AtelierBuild{id:item.0.clone().into(),title:item.1.clone().into(),meta:format!("Minecraft {} · {}",inst.minecraft_version,inst.loader.label()).into(),cover:item.2.clone()}}).collect::<Vec<_>>();g.set_build_strip(ModelRc::new(VecModel::from(strip)));g.set_build_round(g.get_build_round()+1);s.spin_kind=2;s.spin_started=Some(Instant::now());s.spin_duration=Duration::from_millis(3450);g.set_spin(44);g.set_spin_tick(0);g.set_roulette_id("".into());Ok(String::new())},
-            _=>Err("Неизвестное действие".into()),
+            "memory"=>{if g.get_running(){return Err(crate::locale::tr("Игра приостановлена").into())}let i=arg.parse::<usize>().unwrap_or(99);if i>=s.memory.len()||s.matched[i]||s.opened.contains(&i)||s.hide_at.is_some(){return Ok(String::new())}s.opened.push(i);if s.opened.len()==2{s.moves+=1;let a=s.opened[0];let b=s.opened[1];if s.memory[a]==s.memory[b]{s.matched[a]=true;s.matched[b]=true;s.opened.clear();if s.matched.iter().all(|m|*m){let moves=s.moves;let id=s.id.clone();store.change(|state|{state.settle(&id,crate::locale::tr("Память · все пары"),0,50)?;if state.memory_best==0||moves<state.memory_best{state.memory_best=moves;}Ok(())})?;g.set_result(crate::locale::formatted("Все пары за {moves} ходов! +50 ◆", &[], &[("moves", format!("{}", moves))]).into());reward_fx(&ui,50);}}else{s.hide_at=Some(Instant::now()+Duration::from_millis(800));}}memory(&ui,&s);Ok(String::new())},
+            "pick-build"=>{if g.get_spin()>0{return Ok(String::new())}let mut candidates=load_instances(&p).map_err(|e|e.to_string())?.into_iter().filter(|i|(g.get_roulette_loader()=="Все"||i.loader.label()==g.get_roulette_loader().as_str())&&(!g.get_roulette_ready()||(i.game_dir.is_dir()&&i.minecraft_version!="unknown"&&i.loader!=crate::core::models::LoaderKind::Unknown))).collect::<Vec<_>>();if !g.get_roulette_repeat()&&candidates.len()>1{candidates.retain(|i|i.id.to_string()!=s.last_build);}if candidates.is_empty(){return Err(crate::locale::tr("Нет подходящих сборок. Измени фильтр, создай или импортируй сборку.").into())}let winner=&candidates[random(candidates.len())];let cards=ui.get_instances();let cover=(0..cards.row_count()).filter_map(|i|cards.row_data(i)).find(|c|c.id==winner.id.to_string()).map(|c|c.cover).unwrap_or_default();s.last_build=winner.id.to_string();s.winner=Some((winner.id.to_string(),winner.name.clone(),cover.clone(),format!("Minecraft {} · {}",winner.minecraft_version,winner.loader.label())));s.spin_titles=candidates.iter().map(|i|(i.id.to_string(),i.name.clone(),(0..cards.row_count()).filter_map(|n|cards.row_data(n)).find(|c|c.id==i.id.to_string()).map(|c|c.cover).unwrap_or_default())).collect();let strip=(0..43).map(|n|{let c=if n==32{&s.winner.as_ref().unwrap().0}else{&s.spin_titles[random(s.spin_titles.len())].0};let item=s.spin_titles.iter().find(|a|&a.0==c).unwrap();let inst=candidates.iter().find(|a|a.id.to_string()==item.0).unwrap();crate::AtelierBuild{id:item.0.clone().into(),title:item.1.clone().into(),meta:format!("Minecraft {} · {}",inst.minecraft_version,inst.loader.label()).into(),cover:item.2.clone()}}).collect::<Vec<_>>();g.set_build_strip(ModelRc::new(VecModel::from(strip)));g.set_build_round(g.get_build_round()+1);s.spin_kind=2;s.spin_started=Some(Instant::now());s.spin_duration=Duration::from_millis(3450);g.set_spin(44);g.set_spin_tick(0);g.set_roulette_id("".into());Ok(String::new())},
+            _=>Err(crate::locale::tr("Неизвестное действие").into()),
         }})();update(&ui,&store);match outcome{Ok(msg)if !msg.is_empty()=>g.set_message(msg.into()),Err(msg)=>g.set_message(msg.into()),_=>{}}
     });
     let timer = Rc::new(slint::Timer::default());
@@ -313,21 +313,21 @@ pub fn register(ui: &MainWindow, paths: AppPaths, config: Arc<Mutex<AppConfig>>)
                     g.set_reaction_cell(-1);
                     g.set_reaction_time(0);
                     g.set_result(
-                        "Раунд остановлен: открой игру снова, когда будет удобно. Ставки не было."
+                        crate::locale::tr("Раунд остановлен: открой игру снова, когда будет удобно. Ставки не было.")
                             .into(),
                     );
                 } else if start.elapsed() >= Duration::from_secs(30) {
                     let id = s.id.clone();
                     let hits = s.hits;
                     let result = st.borrow_mut().change(|state| {
-                        state.settle(&id, "Реакция", 0, (hits * 2) as u64)?;
+                        state.settle(&id, crate::locale::tr("Реакция"), 0, (hits * 2) as u64)?;
                         state.reaction_best = state.reaction_best.max(hits * 5);
                         Ok(())
                     });
                     g.set_message(
                         match result {
                             Ok(_) => {
-                                format!("Раунд завершён: {} очков · +{} ◆", hits * 5, hits * 2)
+                                crate::locale::formatted("Раунд завершён: {} очков · +{} ◆", &[format!("{}", hits * 5), format!("{}", hits * 2)], &[])
                             }
                             Err(e) => e,
                         }
@@ -395,11 +395,11 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
     ui.global::<SkinStudio>().on_surface(move|x,y,phase|{let Some(ui)=weak.upgrade()else{return};let g=ui.global::<SkinStudio>();let mut d=d3.borrow_mut();
         if phase==2{d.end();g.set_interacting(false);if let Err(e)=save_draft(&p3,&d){g.set_status(e.into());}skin_sync(&ui,&d);let img=crate::cosmetics::render3d::editor::render(&d.pixels,d.slim,skin_view(&ui),false,None);g.set_preview(rgba_image(&img));return}
         let hit=crate::cosmetics::render3d::editor::pick(&d.pixels,d.slim,skin_view(&ui),x as f64,y as f64);
-        let Some(hit)=hit else{d.break_line();g.set_hover_text("Вне видимой поверхности".into());return};
+        let Some(hit)=hit else{d.break_line();g.set_hover_text(crate::locale::tr("Вне видимой поверхности").into());return};
         g.set_hover_text(format!("{} · {} · UV {}, {}",["Голова","Торс","Правая рука","Левая рука","Правая нога","Левая нога"][hit.part as usize],if hit.layer==2{"верхний слой"}else{"база"},hit.x,hit.y).into());
         if phase==3{return}if phase==0{d.begin();g.set_interacting(true);}
         if g.get_tool()==3{let c=d.pixels.get_pixel(hit.x,hit.y);g.set_color(format!("#{:02X}{:02X}{:02X}",c[0],c[1],c[2]).into());g.set_alpha(c[3]as i32);g.set_ink(slint::Color::from_rgb_u8(c[0],c[1],c[2]));return}
-        let Some([r,green,b])=crate::parse_hex_rgb(g.get_color().as_str())else{g.set_status("Цвет должен иметь вид #RRGGBB".into());return};
+        let Some([r,green,b])=crate::parse_hex_rgb(g.get_color().as_str())else{g.set_status(crate::locale::tr("Цвет должен иметь вид #RRGGBB").into());return};
         d.surface_region(hit.rect);d.paint(hit.x,hit.y,image::Rgba([r,green,b,g.get_alpha().clamp(0,255)as u8]),g.get_tool()as u8,g.get_brush()as u32,hit.layer,g.get_mirror());g.set_atlas(rgba_image(&d.pixels));g.set_dirty(true);
         let img=crate::cosmetics::render3d::editor::render(&d.pixels,d.slim,skin_view(&ui),true,Some(hit));g.set_preview(rgba_image(&img));
     });
@@ -414,7 +414,7 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
         let mut d = d.borrow_mut();
         if phase == 2 {
             d.end();
-            if let Err(e)=save_draft(&p,&d){g.set_status(format!("Черновик не сохранён: {e}").into());}
+            if let Err(e)=save_draft(&p,&d){g.set_status(crate::locale::formatted("Черновик не сохранён: {e}", &[], &[("e", format!("{}", e))]).into());}
             skin_sync(&ui, &d);
             schedule_preview(&ui, &d, &p, &generation_ref, &busy);
             return;
@@ -428,7 +428,7 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
             return;
         }
         let Some([r, green, b]) = crate::parse_hex_rgb(g.get_color().as_str()) else {
-            g.set_status("Цвет должен иметь вид #RRGGBB".into());
+            g.set_status(crate::locale::tr("Цвет должен иметь вид #RRGGBB").into());
             return;
         };
         d.set_region(g.get_part());
@@ -456,16 +456,16 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
         let result: Result<String, String> = (|| match command.as_str() {
             "undo" => {
                 d.undo();
-                Ok("Последний штрих отменён".into())
+                Ok(crate::locale::tr("Последний штрих отменён").into())
             }
             "redo" => {
                 d.redo();
-                Ok("Штрих восстановлен".into())
+                Ok(crate::locale::tr("Штрих восстановлен").into())
             }
             "model" => {
                 d.slim = g.get_slim();
                 d.revision += 1;
-                Ok("Модель изменена. Развёртка сохранена без сдвига пикселей.".into())
+                Ok(crate::locale::tr("Модель изменена. Развёртка сохранена без сдвига пикселей.").into())
             }
             "current" => {
                 let profile = crate::cosmetics::ensure_primary_profile(
@@ -474,11 +474,11 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
                 )
                 .map_err(|e| e.to_string())?;
                 let path = crate::cosmetics::selected_skin_path(&p, &profile)
-                    .ok_or("В профиле нет своего скина. Импортируй PNG или начни с шаблона.")?;
+                    .ok_or(crate::locale::tr("В профиле нет своего скина. Импортируй PNG или начни с шаблона."))?;
                 let img = image::open(path).map_err(|e| e.to_string())?.to_rgba8();
                 d.replace(img)?;
                 d.slim = profile.cosmetics.model == "slim";
-                Ok("Текущий скин открыт отдельной копией".into())
+                Ok(crate::locale::tr("Текущий скин открыт отдельной копией").into())
             }
             "import" => {
                 if let Some(file) = rfd::FileDialog::new()
@@ -486,16 +486,16 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
                     .pick_file()
                 {
                     if fs::metadata(&file).map_err(|e| e.to_string())?.len() > 4 * 1024 * 1024 {
-                        return Err("PNG слишком большой".into());
+                        return Err(crate::locale::tr("PNG слишком большой").into());
                     }
                     let hash = crate::cosmetics::import_skin(&p, &file)?;
                     let path = crate::cosmetics::find_object(&p, &hash)
-                        .ok_or("Не найден нормализованный PNG")?;
+                        .ok_or(crate::locale::tr("Не найден нормализованный PNG"))?;
                     d.replace(image::open(path).map_err(|e| e.to_string())?.to_rgba8())?;
                 }
-                Ok("Импорт завершён. Изменения пока только в редакторе.".into())
+                Ok(crate::locale::tr("Импорт завершён. Изменения пока только в редакторе.").into())
             }
-            "draft"=>{d.end();save_draft(&p,&d)?;g.set_dirty(false);Ok("Черновик сохранён. Профиль не изменён.".into())},
+            "draft"=>{d.end();save_draft(&p,&d)?;g.set_dirty(false);Ok(crate::locale::tr("Черновик сохранён. Профиль не изменён.").into())},
             "export" => {
                 d.end();
                 if let Some(file) = rfd::FileDialog::new()
@@ -506,7 +506,7 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
                     crate::core::files::atomic_write(&file, &d.png()?)
                         .map_err(|e| e.to_string())?;
                 }
-                Ok("Экспорт: Minecraft PNG 64×64".into())
+                Ok(crate::locale::tr("Экспорт: Minecraft PNG 64×64").into())
             }
             "apply" => {
                 d.end();
@@ -522,20 +522,20 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
                 crate::cosmetics::save_primary_profile(&p, &profile).map_err(|e| e.to_string())?;
                 crate::refresh_profile_ui(&ui, &p);
                 Ok(
-                    "Скин применён к профилю. LAN использует штатную систему скинов лаунчера."
+                    crate::locale::tr("Скин применён к профилю. LAN использует штатную систему скинов лаунчера.")
                         .into(),
                 )
             }
             "copy" | "paste" | "flip-h" | "flip-v" | "rotate" => {
                 d.transform(g.get_part(), command.as_str())?;
-                Ok("Операция над выбранной областью завершена".into())
+                Ok(crate::locale::tr("Операция над выбранной областью завершена").into())
             }
-            "color"=>{if crate::parse_hex_rgb(g.get_color().as_str()).is_none(){return Err("Цвет должен иметь вид #RRGGBB".into())}Ok(String::new())},
+            "color"=>{if crate::parse_hex_rgb(g.get_color().as_str()).is_none(){return Err(crate::locale::tr("Цвет должен иметь вид #RRGGBB").into())}Ok(String::new())},
             "view"=>Ok(String::new()),
-            "reset-view"=>{g.set_yaw(-18);g.set_pitch(7);g.set_zoom(105);Ok("Камера возвращена".into())},
-            "show-all"=>{g.set_body_parts(ModelRc::new(VecModel::from(vec![true;6])));Ok("Все части тела видимы".into())},
-            _ if command.starts_with("part-")||command.starts_with("solo-")=>{let solo=command.starts_with("solo-");let n=command.split('-').nth(1).and_then(|s|s.parse::<usize>().ok()).unwrap_or(9);if n<6{let old=g.get_body_parts();let parts=(0..6).map(|i|if solo{i==n}else if i==n{!old.row_data(i).unwrap_or(true)}else{old.row_data(i).unwrap_or(true)}).collect::<Vec<_>>();g.set_body_parts(ModelRc::new(VecModel::from(parts)));}Ok("Видимость частей изменена".into())},
-            "preview" => Ok("Рисуй по 3D-модели. Правая кнопка — вращение; колесо — масштаб.".into()),
+            "reset-view"=>{g.set_yaw(-18);g.set_pitch(7);g.set_zoom(105);Ok(crate::locale::tr("Камера возвращена").into())},
+            "show-all"=>{g.set_body_parts(ModelRc::new(VecModel::from(vec![true;6])));Ok(crate::locale::tr("Все части тела видимы").into())},
+            _ if command.starts_with("part-")||command.starts_with("solo-")=>{let solo=command.starts_with("solo-");let n=command.split('-').nth(1).and_then(|s|s.parse::<usize>().ok()).unwrap_or(9);if n<6{let old=g.get_body_parts();let parts=(0..6).map(|i|if solo{i==n}else if i==n{!old.row_data(i).unwrap_or(true)}else{old.row_data(i).unwrap_or(true)}).collect::<Vec<_>>();g.set_body_parts(ModelRc::new(VecModel::from(parts)));}Ok(crate::locale::tr("Видимость частей изменена").into())},
+            "preview" => Ok(crate::locale::tr("Рисуй по 3D-модели. Правая кнопка — вращение; колесо — масштаб.").into()),
             "refresh-preview"=>Ok(String::new()),
             _ if command.starts_with("swatch-") => {
                 let i = command
@@ -550,9 +550,9 @@ fn register_skin(ui: &MainWindow, paths: AppPaths) {
                     ][i]
                         .into(),
                 );
-                Ok("Цвет выбран".into())
+                Ok(crate::locale::tr("Цвет выбран").into())
             }
-            _ => Err("Неизвестное действие редактора".into()),
+            _ => Err(crate::locale::tr("Неизвестное действие редактора").into()),
         })();
         skin_sync(&ui, &d);
         if let Some([r,gc,b])=crate::parse_hex_rgb(g.get_color().as_str()){g.set_ink(slint::Color::from_rgb_u8(r,gc,b));}

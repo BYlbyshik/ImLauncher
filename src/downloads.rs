@@ -17,7 +17,7 @@ fn publish(){
     let jobs=JOBS.lock().unwrap();let count=jobs.len();let cancelling=jobs.iter().any(|(_,t,_)|t.load(Ordering::SeqCst));
     let label=jobs.first().map(|(_,_,s)|s.clone()).unwrap_or_default();drop(jobs);
     let weak=UI.lock().unwrap().clone();
-    if let Some(weak)=weak{let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_download_active(count>0);ui.set_download_cancelling(cancelling);ui.set_download_label(if cancelling{"Отменяем загрузку…".into()}else{label.into()});});}
+    if let Some(weak)=weak{let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_download_active(count>0);ui.set_download_cancelling(cancelling);ui.set_download_label(if cancelling{crate::locale::tr("Отменяем загрузку…").into()}else{label.into()});});}
 }
 pub struct Scope{previous:Option<Token>,id:Option<u64>}
 impl Scope{

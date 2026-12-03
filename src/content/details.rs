@@ -9,12 +9,12 @@ impl VersionContext {
     pub fn new(kind:&str,selected:Option<&Instance>,all:bool,catalog_mc:&str,catalog_loader:&str)->Result<Self,String>{
         if kind=="modpack" {
             let mc=catalog_mc.trim();
-            if !mc.is_empty()&&!crate::import::metadata::is_game_version(mc){return Err("Укажи корректную версию Minecraft в фильтре каталога".into());}
+            if !mc.is_empty()&&!crate::import::metadata::is_game_version(mc){return Err(crate::locale::tr("Укажи корректную версию Minecraft в фильтре каталога").into());}
             let loader=matches!(catalog_loader,"fabric"|"forge"|"neoforge"|"quilt").then(||catalog_loader.to_string());
             return Ok(Self{minecraft:if all{String::new()}else{mc.into()},loader:if all{None}else{loader},standalone:true});
         }
         let Some(instance)=selected else{return Ok(Self{minecraft:String::new(),loader:None,standalone:false})};
-        if !all&&!crate::import::metadata::is_game_version(&instance.minecraft_version){return Err("Версия Minecraft сборки не определена. Открой параметры сборки и уточни её; неизвестная версия не отправляется в поиск.".into());}
+        if !all&&!crate::import::metadata::is_game_version(&instance.minecraft_version){return Err(crate::locale::tr("Версия Minecraft сборки не определена. Открой параметры сборки и уточни её; неизвестная версия не отправляется в поиск.").into());}
         Ok(Self{minecraft:if all{String::new()}else{instance.minecraft_version.clone()},loader:if all||kind!="mod"{None}else{instance.loader.modrinth_slug().map(str::to_string)},standalone:false})
     }
     pub fn compatible(&self,kind:&str,version:&ProjectVersion,selected:Option<&Instance>)->bool{
@@ -36,7 +36,7 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
     let weak=ui.as_weak();let filtered=pack_rows.clone();
     ui.on_filter_pack_preview(move||if let Some(ui)=weak.upgrade(){filter_pack(&ui,&filtered.lock().unwrap());});
     let weak=ui.as_weak();
-    ui.on_show_project_notes(move|title,raw|if let Some(ui)=weak.upgrade(){let text=if raw.is_empty(){"Автор не добавил описание изменений.".into()}else{raw};ui.set_project_notes_title(title);ui.set_project_version_notes(text.clone());ui.set_project_notes_blocks(ModelRc::default());ui.invoke_render_project_document(text,true);});
+    ui.on_show_project_notes(move|title,raw|if let Some(ui)=weak.upgrade(){let text=if raw.is_empty(){crate::locale::tr("Автор не добавил описание изменений.").into()}else{raw};ui.set_project_notes_title(title);ui.set_project_version_notes(text.clone());ui.set_project_notes_blocks(ModelRc::default());ui.invoke_render_project_document(text,true);});
     let weak=ui.as_weak();let p=paths.clone();let cfg=config.clone();let available=rows.clone();
     ui.on_open_project_details(move|instance,project,kind,all|{
         let filters=weak.upgrade().map(|ui|(ui.get_modpack_minecraft().to_string(),ui.get_modpack_loader().to_string())).unwrap_or_default();
@@ -48,10 +48,10 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
         thread::spawn(move||{
             let result=(||{
                 let instance=crate::import::metadata::resolve_instance(&p,&id)?;
-                if std::path::Path::new(&name).components().count()!=1{return Err("Некорректное имя мода".to_string());}
+                if std::path::Path::new(&name).components().count()!=1{return Err(crate::locale::tr("Некорректное имя мода").to_string());}
                 let provider=ModrinthProvider::new(cfg.lock().unwrap().content.clone());
                 let hash=ModrinthProvider::sha512_path(&instance.game_dir.join("mods").join(&name))?;
-                provider.version_from_sha512(&hash)?.map(|v|v.project_id).ok_or("Этот JAR не найден в Modrinth".to_string())
+                provider.version_from_sha512(&hash)?.map(|v|v.project_id).ok_or(crate::locale::tr("Этот JAR не найден в Modrinth").to_string())
             })();
             match result {Ok(project)=>show(weak,p,cfg,id,project,"mod".into(),false,(String::new(),String::new()),available),Err(e)=>{let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_status_text(e.into());});}}
         });
@@ -62,11 +62,11 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
         if ui.get_project_detail_id().as_str()!=project||ui.get_project_detail_kind()!="modpack"{return}
         let ticket=PACK_REQUEST.fetch_add(1,Ordering::SeqCst)+1;
         ui.set_project_pack_version(version.clone().into());ui.set_project_pack_ready(false);ui.set_project_pack_loading(true);
-        ui.set_project_pack_title("Читаем состав выпуска…".into());ui.set_project_pack_summary("Читаем manifest и каталог архива. Моды и миры пока не устанавливаются.".into());
+        ui.set_project_pack_title(crate::locale::tr("Читаем состав выпуска…").into());ui.set_project_pack_summary(crate::locale::tr("Читаем manifest и каталог архива. Моды и миры пока не устанавливаются.").into());
         ui.set_project_pack_query("".into());ui.set_project_pack_kind("all".into());ui.set_project_pack_rows(ModelRc::default());ui.set_project_detail_tab(2);
         let weak=weak.clone();let cfg=cfg.clone();let all_pack=all_pack.clone();
         thread::spawn(move||{
-            let _download=crate::downloads::Scope::new("Предпросмотр онлайн-сборки");
+            let _download=crate::downloads::Scope::new(crate::locale::tr("Предпросмотр онлайн-сборки"));
             let result=(||{let provider=ModrinthProvider::new(cfg.lock().unwrap().content.clone());let selected=provider.version_by_id(&version)?;
                 let preview=crate::content::mrpack::preview_modrinth_pack(&provider,&project,&selected)?;
                 Ok::<_,String>((selected,preview))})();
@@ -74,10 +74,10 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
                 if ticket!=PACK_REQUEST.load(Ordering::SeqCst)||!ui.get_project_detail_open()||ui.get_project_detail_id().as_str()!=project||ui.get_project_pack_version().as_str()!=version{return}
                 ui.set_project_pack_loading(false);
                 match result {Ok((selected,preview))=>{
-                    ui.set_project_pack_title(format!("{} · выпуск {}",preview.name,selected.version_number).into());ui.set_project_pack_summary(preview.summary().into());
+                    ui.set_project_pack_title(crate::locale::formatted("{} · выпуск {}", &[format!("{}", preview.name), format!("{}", selected.version_number)], &[]).into());ui.set_project_pack_summary(preview.summary().into());
                     *all_pack.lock().unwrap()=preview.entries.into_iter().map(|e|PackPreviewRow{kind:e.kind.into(),title:e.title.into(),path:e.path.into(),detail:e.detail.into()}).collect();
                     filter_pack(&ui,&all_pack.lock().unwrap());ui.set_project_pack_ready(true);
-                },Err(e)=>{ui.set_project_pack_title("Состав пока недоступен".into());ui.set_project_pack_summary(e.into());}}
+                },Err(e)=>{ui.set_project_pack_title(crate::locale::tr("Состав пока недоступен").into());ui.set_project_pack_summary(e.into());}}
             });
         });
     });
@@ -85,13 +85,13 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
     ui.on_install_project_version(move|instance_id,project_id,version_id,kind|{
         let id=instance_id.to_string();let project=project_id.to_string();let version=version_id.to_string();let kind=kind.to_string();
         let hot=matches!(kind.as_str(),"resourcepack"|"shader");
-        if !hot && game_running.load(Ordering::SeqCst){if let Some(ui)=weak.upgrade(){ui.set_status_text("Закрой Minecraft перед установкой содержимого.".into());}return}
+        if !hot && game_running.load(Ordering::SeqCst){if let Some(ui)=weak.upgrade(){ui.set_status_text(crate::locale::tr("Закрой Minecraft перед установкой содержимого.").into());}return}
         let Some(ui)=weak.upgrade()else{return};if ui.get_project_install_busy()||!ui.get_content_operation_project().is_empty(){return}
         let reserved=if !hot {if game_running.swap(true,Ordering::SeqCst){return}true}else{false};
-        ui.set_project_install_busy(true);ui.set_project_detail_status("Устанавливаем выбранный выпуск…".into());
+        ui.set_project_install_busy(true);ui.set_project_detail_status(crate::locale::tr("Устанавливаем выбранный выпуск…").into());
         let weak=weak.clone();let p=p.clone();let cfg=config.clone();let running=game_running.clone();
         thread::spawn(move||{
-            let _download=crate::downloads::Scope::new("Установка выбранного выпуска");
+            let _download=crate::downloads::Scope::new(crate::locale::tr("Установка выбранного выпуска"));
             let progress_weak=weak.clone();let progress_project=project.clone();
             let mut progress=move|name:String,done:u64,total:Option<u64>|{
                 let status=format!("{} · {}%",name,total.filter(|v|*v>0).map(|v|done.saturating_mul(100)/v).unwrap_or(0));
@@ -101,19 +101,19 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
                 crate::downloads::check()?;
                 let provider=ModrinthProvider::new(cfg.lock().unwrap().content.clone());let selected=provider.version_by_id(&version)?;
                 crate::downloads::check()?;
-                if selected.project_id!=project{return Err("Версия принадлежит другому проекту".into());}
+                if selected.project_id!=project{return Err(crate::locale::tr("Версия принадлежит другому проекту").into());}
                 if kind=="modpack" {
                     let report=crate::content::mrpack::install_modrinth_pack_version(&p,&provider,&project,&selected,&mut|message,percent|progress(message,percent.max(0) as u64,Some(100)))?;
                     return Ok((report.instance.id.to_string(),true));
                 }
                 let mut instance=crate::import::metadata::resolve_instance(&p,&id)?;
-                if !crate::import::metadata::is_game_version(&instance.minecraft_version){return Err("Уточни версию Minecraft в параметрах сборки".into());}
+                if !crate::import::metadata::is_game_version(&instance.minecraft_version){return Err(crate::locale::tr("Уточни версию Minecraft в параметрах сборки").into());}
                 let files=match kind.as_str(){
-                    "mod"=>{crate::content::repair::create_update_backup(&instance,&instance.game_dir.join("mods"))?;provider.install_selected_version_progress(&selected,&instance.minecraft_version,instance.loader.modrinth_slug().ok_or("Для модов нужен загрузчик")?,&instance.game_dir.join("mods"),&mut progress)?},
+                    "mod"=>{crate::content::repair::create_update_backup(&instance,&instance.game_dir.join("mods"))?;provider.install_selected_version_progress(&selected,&instance.minecraft_version,instance.loader.modrinth_slug().ok_or(crate::locale::tr("Для модов нужен загрузчик"))?,&instance.game_dir.join("mods"),&mut progress)?},
                     "resourcepack"|"shader"=>{
-                        if !selected.game_versions.is_empty()&&!selected.game_versions.contains(&instance.minecraft_version){return Err("Версия не подходит выбранной сборке".into());}
-                        let dir=instance.game_dir.join(if kind=="shader"{"shaderpacks"}else{"resourcepacks"});vec![provider.install_primary_file_progress(&selected,&dir,&mut|a,b|progress("Загрузка".into(),a,b))?]
-                    },_=>return Err("Неподдерживаемый тип содержимого".into())
+                        if !selected.game_versions.is_empty()&&!selected.game_versions.contains(&instance.minecraft_version){return Err(crate::locale::tr("Версия не подходит выбранной сборке").into());}
+                        let dir=instance.game_dir.join(if kind=="shader"{"shaderpacks"}else{"resourcepacks"});vec![provider.install_primary_file_progress(&selected,&dir,&mut|a,b|progress(crate::locale::tr(crate::locale::tr("Загрузка")).into(),a,b))?]
+                    },_=>return Err(crate::locale::tr("Неподдерживаемый тип содержимого").into())
                 };
                 ContentRegistry::record_saved(&instance.game_dir,&project,&kind,&selected.name,files.first().cloned().into_iter().collect())?;
                 if kind=="mod" {instance.mods=scan_mod_directory(&instance.game_dir.join("mods")).map_err(|e|e.to_string())?;save_instance(&p,&instance).map_err(|e|e.to_string())?;}
@@ -123,7 +123,7 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
             let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_project_install_busy(false);match result{
                 Ok((installed,new_pack))=>{
                     if new_pack{ui.set_project_detail_open(false);crate::populate_instances(&ui,&p);ui.set_page(1);ui.set_active_instance_id(installed.clone().into());}
-                    ui.set_instance_loading(true);ui.invoke_open_instance(installed.into());ui.set_project_detail_status("Выбранная версия установлена.".into());ui.set_status_text(if kind=="resourcepack"{"Ресурспак скачан. Выбери его в игре; для обновления активных ресурсов — F3+T."}else if kind=="shader"{"Шейдер скачан. Выбери его в меню шейдеров Iris/Oculus; игра продолжает работать."}else{"Выбранная версия установлена."}.into());
+                    ui.set_instance_loading(true);ui.invoke_open_instance(installed.into());ui.set_project_detail_status(crate::locale::tr("Выбранная версия установлена.").into());ui.set_status_text(if kind=="resourcepack"{crate::locale::tr("Ресурспак скачан. Выбери его в игре; для обновления активных ресурсов — F3+T.")}else if kind=="shader"{crate::locale::tr("Шейдер скачан. Выбери его в меню шейдеров Iris/Oculus; игра продолжает работать.")}else{crate::locale::tr("Выбранная версия установлена.")}.into());
                 },Err(e)=>{ui.set_project_detail_status(e.clone().into());ui.set_status_text(e.into());}}});
         });
     });
@@ -136,8 +136,8 @@ fn show(weak:slint::Weak<MainWindow>,paths:AppPaths,config:Arc<Mutex<AppConfig>>
         if generation!=REQUEST.load(Ordering::SeqCst){return}
         let fresh=ui.get_project_detail_id().as_str()!=project_ui||ui.get_project_detail_instance().as_str()!=instance_ui;
         ui.set_project_detail_open(true);ui.set_project_details_loading(true);ui.set_project_show_all(all);
-        if fresh{PACK_REQUEST.fetch_add(1,Ordering::SeqCst);ui.set_project_detail_tab(0);ui.set_project_version_query("".into());ui.set_project_version_channel("all".into());ui.set_project_version_sort("newest".into());ui.set_project_detail_title("Загружаем карточку…".into());ui.set_project_detail_description("".into());ui.set_project_body_blocks(ModelRc::default());ui.set_project_pack_ready(false);ui.set_project_pack_loading(false);ui.set_project_pack_version("".into());ui.set_project_pack_rows(ModelRc::default());}
-        ui.set_project_detail_id(project_ui.into());ui.set_project_detail_kind(kind_ui.into());ui.set_project_detail_instance(instance_ui.into());ui.set_project_detail_status("Получаем информацию и версии…".into());ui.set_project_versions(ModelRc::default());
+        if fresh{PACK_REQUEST.fetch_add(1,Ordering::SeqCst);ui.set_project_detail_tab(0);ui.set_project_version_query("".into());ui.set_project_version_channel("all".into());ui.set_project_version_sort("newest".into());ui.set_project_detail_title(crate::locale::tr("Загружаем карточку…").into());ui.set_project_detail_description("".into());ui.set_project_body_blocks(ModelRc::default());ui.set_project_pack_ready(false);ui.set_project_pack_loading(false);ui.set_project_pack_version("".into());ui.set_project_pack_rows(ModelRc::default());}
+        ui.set_project_detail_id(project_ui.into());ui.set_project_detail_kind(kind_ui.into());ui.set_project_detail_instance(instance_ui.into());ui.set_project_detail_status(crate::locale::tr("Получаем информацию и версии…").into());ui.set_project_versions(ModelRc::default());
     });
     thread::spawn(move||{
         let result=(||{
@@ -152,8 +152,8 @@ fn show(weak:slint::Weak<MainWindow>,paths:AppPaths,config:Arc<Mutex<AppConfig>>
                 let filename=file.map(|f|f.filename.clone()).unwrap_or_default();let size=file.filter(|f|f.size>0).map(|f|crate::format_bytes(f.size)).unwrap_or_default();
                 ModVersionCard{id:v.id.into(),name:if v.name.is_empty(){v.version_number.clone().into()}else{v.name.into()},number:v.version_number.into(),meta:v.game_versions.join(", ").into(),notes:v.changelog.into(),compatible,channel:v.version_type.into(),date:v.date_published.chars().take(10).collect::<String>().into(),published:v.date_published.clone().into(),loaders:v.loaders.join(" · ").into(),filename:filename.into(),size:size.into(),latest:v.date_published==latest}
             }).collect::<Vec<_>>();
-            let build=if context.standalone{format!("Новая сборка · Minecraft {} · {}",if context.minecraft.is_empty(){"любой"}else{&context.minecraft},context.loader.as_deref().unwrap_or("любой загрузчик"))}
-                else{selected.map(|i|format!("{} · Minecraft {} · {}",i.name,i.minecraft_version,i.loader.label())).unwrap_or_else(||"Выбери сборку для установки".into())};
+            let build=if context.standalone{crate::locale::formatted("Новая сборка · Minecraft {} · {}", &[format!("{}", if context.minecraft.is_empty(){"любой"}else{&context.minecraft}), format!("{}", context.loader.as_deref().unwrap_or("любой загрузчик"))], &[])}
+                else{selected.map(|i|format!("{} · Minecraft {} · {}",i.name,i.minecraft_version,i.loader.label())).unwrap_or_else(||crate::locale::tr("Выбери сборку для установки").into())};
             Ok::<_,String>((info,rows,build))
         })();
         let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){
@@ -161,9 +161,9 @@ fn show(weak:slint::Weak<MainWindow>,paths:AppPaths,config:Arc<Mutex<AppConfig>>
             match result {Ok((info,rows,build))=>{
                 ui.set_project_detail_title(info.title.into());let text=format!("{}\n\n{}",info.description,info.body);ui.set_project_detail_description(text.clone().into());ui.invoke_render_project_document(text.into(),false);
                 ui.set_project_build_label(build.into());ui.set_project_version_total(rows.len() as i32);
-                ui.set_project_detail_status(if kind=="modpack"{format!("Выпусков: {} · выбери «Состав», чтобы посмотреть файлы и точные зависимости",rows.len())}else{format!("Доступно версий: {} · обязательные зависимости устанавливаются автоматически",rows.len())}.into());
+                ui.set_project_detail_status(if kind=="modpack"{crate::locale::formatted("Выпусков: {} · выбери «Состав», чтобы посмотреть файлы и точные зависимости", &[format!("{}", rows.len())], &[])}else{crate::locale::formatted("Доступно версий: {} · обязательные зависимости устанавливаются автоматически", &[format!("{}", rows.len())], &[])}.into());
                 *available.lock().unwrap()=rows;filter(&ui,&available.lock().unwrap());
-            },Err(e)=>{ui.set_project_build_label("Проверь Minecraft и загрузчик сборки".into());ui.set_project_detail_status(e.into());}}
+            },Err(e)=>{ui.set_project_build_label(crate::locale::tr("Проверь Minecraft и загрузчик сборки").into());ui.set_project_detail_status(e.into());}}
         });
     });
 }

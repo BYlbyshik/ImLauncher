@@ -1,4 +1,5 @@
-import { SetupWizard } from "setup.slint";
+import { SetupWizard, SetupLanguage } from "setup.slint";
+export { SetupLanguage } from "setup.slint";
 import { LineEdit, TextEdit, ScrollView, ListView, ComboBox, Palette } from "std-widgets.slint";
 import { Studio, SkinStudio, AtelierPage, SkinPage, Ornament, Doctor, DoctorDialog } from "studio.slint";
 import { VisualFX, ClickBurst, LivingBackdrop, MaterialEdge, ButtonChrome, PanelChrome } from "visuals.slint";
@@ -928,7 +929,12 @@ component DiagnosticCandidates inherits Rectangle {
 
 export component MainWindow inherits Window {
     in-out property <bool> setup-open;
-    in-out property <bool> setup-english;
+    in-out property <string> setup-language;
+    in property <[SetupLanguage]> setup-languages;
+    callback select-setup-language(string);
+    out property <string> setup-invalid-message: @tr("setup" => "Use 3–16 letters (A–Z), digits, or underscores.");
+    out property <string> setup-save-failure: @tr("setup" => "Could not save your settings");
+    out property <string> setup-ready-message: @tr("setup" => "Ready to play.");
     in-out property <int> setup-step;
     in-out property <string> setup-name;
     in-out property <int> setup-preset;
@@ -1066,7 +1072,7 @@ export component MainWindow inherits Window {
     in-out property <bool> light-controls: false;
     changed light-controls => { Palette.color-scheme = root.light-controls ? ColorScheme.light : ColorScheme.dark; }
     init => { Palette.color-scheme = root.light-controls ? ColorScheme.light : ColorScheme.dark; }
-    title: "ImLauncher 0.2 · Beta 18";
+    title: "ImLauncher 0.2 · Beta 19";
     preferred-width: 1440px;
     preferred-height: 860px;
     min-width: 1100px;
@@ -2550,7 +2556,7 @@ export component MainWindow inherits Window {
         Text { x: 33px; y: 70px; text: @tr("Make ImLauncher yours"); color: Theme.muted; font-size: 12px; }
         SecondaryButton {
             x: parent.width - 408px; y: 32px; width: 204px;
-            text: root.setup-english ? "Language & initial setup" : "Язык и начальная настройка";
+            text: @tr("setup" => "Language & initial setup");
             clicked => { root.open-setup(); }
         }
         PrimaryButton { x: parent.width - 190px; y: 32px; width: 158px; text: @tr("Save all"); clicked => { root.save-all-settings(); } }
@@ -3312,7 +3318,8 @@ export component MainWindow inherits Window {
     } // canvas
     if root.setup-open: SetupWizard {
         width: root.width; height: root.height;
-        english <=> root.setup-english; step <=> root.setup-step;
+        language: root.setup-language; languages: root.setup-languages; step <=> root.setup-step;
+        select-language(code) => { root.select-setup-language(code); }
         nickname <=> root.setup-name; preset <=> root.setup-preset; error-message <=> root.setup-error;
         valid-name: root.setup-valid-name(root.setup-name);
         colors: { background: Theme.background, panel: Theme.panel, surface: Theme.surface,

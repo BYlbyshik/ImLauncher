@@ -12,34 +12,34 @@ pub fn model(blocks:&[Block])->ModelRc<RichBlock>{ModelRc::from(std::rc::Rc::new
 }).collect::<Vec<_>>())))}
 
 fn public(ip:std::net::IpAddr)->bool{match ip{std::net::IpAddr::V4(a)=>!a.is_private()&&!a.is_loopback()&&!a.is_link_local()&&!a.is_unspecified()&&!a.is_multicast()&&!a.is_broadcast()&&!a.is_documentation()&&a.octets()[0]!=0&&!(a.octets()[0]==100&&(64..=127).contains(&a.octets()[1])),std::net::IpAddr::V6(a)=>!a.is_loopback()&&!a.is_unspecified()&&!a.is_multicast()&&!a.is_unique_local()&&!a.is_unicast_link_local()&&a.to_ipv4_mapped().map(|v|public(v.into())).unwrap_or(true)}}
-fn addresses(u:&url::Url)->Result<Vec<std::net::SocketAddr>,String>{use std::net::ToSocketAddrs;let host=u.host_str().ok_or("Нет имени узла")?;let addrs=(host,u.port_or_known_default().ok_or("Нет порта")?).to_socket_addrs().map_err(|e|e.to_string())?.collect::<Vec<_>>();if addrs.is_empty()||addrs.iter().any(|a|!public(a.ip())){return Err("Изображения из локальной сети не загружаются".into())}Ok(addrs)}
+fn addresses(u:&url::Url)->Result<Vec<std::net::SocketAddr>,String>{use std::net::ToSocketAddrs;let host=u.host_str().ok_or(crate::locale::tr("Нет имени узла"))?;let addrs=(host,u.port_or_known_default().ok_or(crate::locale::tr("Нет порта"))?).to_socket_addrs().map_err(|e|e.to_string())?.collect::<Vec<_>>();if addrs.is_empty()||addrs.iter().any(|a|!public(a.ip())){return Err(crate::locale::tr("Изображения из локальной сети не загружаются").into())}Ok(addrs)}
 fn download(raw:&str,cache:&Path)->Result<PathBuf,String>{
     use sha2::Digest;use std::io::Read;
     let target=cache.join(format!("{}.png",hex::encode(sha2::Sha256::digest(raw.as_bytes()))));
     if target.is_file()&&std::fs::metadata(&target).ok().and_then(|m|m.modified().ok()).and_then(|t|t.elapsed().ok()).is_some_and(|a|a.as_secs()<86400){return Ok(target)}
-    let mut url=safe_url(raw).ok_or("Некорректная ссылка")?;
+    let mut url=safe_url(raw).ok_or(crate::locale::tr("Некорректная ссылка"))?;
     for _ in 0..4 {
         let addrs=addresses(&url)?;
         let client=crate::network::client_builder().no_proxy().resolve_to_addrs(url.host_str().unwrap(),&addrs).redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(6)).timeout(Duration::from_secs(12)).build().map_err(|e|e.to_string())?;
         let response=client.get(url.clone()).send().map_err(|e|e.to_string())?;
-        if response.status().is_redirection(){let next=response.headers().get(reqwest::header::LOCATION).and_then(|v|v.to_str().ok()).ok_or("Нет адреса перенаправления")?;url=safe_url(url.join(next).map_err(|e|e.to_string())?.as_str()).ok_or("Некорректное перенаправление")?;continue;}
-        let response=response.error_for_status().map_err(|e|e.to_string())?;if response.content_length().is_some_and(|n|n>8*1024*1024){return Err("Изображение слишком велико".into())}
-        let mut bytes=Vec::new();crate::network::copy_download(&mut response.take(8*1024*1024+1),&mut bytes).map_err(|e|e.to_string())?;if bytes.len()>8*1024*1024{return Err("Изображение слишком велико".into())}
+        if response.status().is_redirection(){let next=response.headers().get(reqwest::header::LOCATION).and_then(|v|v.to_str().ok()).ok_or(crate::locale::tr("Нет адреса перенаправления"))?;url=safe_url(url.join(next).map_err(|e|e.to_string())?.as_str()).ok_or(crate::locale::tr("Некорректное перенаправление"))?;continue;}
+        let response=response.error_for_status().map_err(|e|e.to_string())?;if response.content_length().is_some_and(|n|n>8*1024*1024){return Err(crate::locale::tr("Изображение слишком велико").into())}
+        let mut bytes=Vec::new();crate::network::copy_download(&mut response.take(8*1024*1024+1),&mut bytes).map_err(|e|e.to_string())?;if bytes.len()>8*1024*1024{return Err(crate::locale::tr("Изображение слишком велико").into())}
         let png=if String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).contains("<svg") {
-            if bytes.len()>512*1024{return Err("SVG слишком велик".into())}
-            let text=String::from_utf8_lossy(&bytes).to_ascii_lowercase();if ["href","<image","<!entity"].iter().any(|x|text.contains(x)){return Err("SVG со внешними ресурсами пропущен".into())}
+            if bytes.len()>512*1024{return Err(crate::locale::tr("SVG слишком велик").into())}
+            let text=String::from_utf8_lossy(&bytes).to_ascii_lowercase();if ["href","<image","<!entity"].iter().any(|x|text.contains(x)){return Err(crate::locale::tr("SVG со внешними ресурсами пропущен").into())}
             let mut opt=resvg::usvg::Options::default();
             #[cfg(windows)]let font=PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(||"C:\\Windows".into())).join("Fonts/segoeui.ttf");
             #[cfg(not(windows))]let font=PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
             if let Ok(bytes)=std::fs::read(font){opt.fontdb_mut().load_font_data(bytes);}
             let tree=resvg::usvg::Tree::from_data(&bytes,&opt).map_err(|e|e.to_string())?;let size=tree.size();let scale=(1024.0/size.width()).min(700.0/size.height()).min(1.0);let w=(size.width()*scale).ceil().max(1.0) as u32;let h=(size.height()*scale).ceil().max(1.0) as u32;
-            let mut pix=resvg::tiny_skia::Pixmap::new(w,h).ok_or("Не удалось подготовить SVG")?;resvg::render(&tree,resvg::tiny_skia::Transform::from_scale(scale,scale),&mut pix.as_mut());pix.encode_png().map_err(|e|e.to_string())?
+            let mut pix=resvg::tiny_skia::Pixmap::new(w,h).ok_or(crate::locale::tr("Не удалось подготовить SVG"))?;resvg::render(&tree,resvg::tiny_skia::Transform::from_scale(scale,scale),&mut pix.as_mut());pix.encode_png().map_err(|e|e.to_string())?
         }else{
             let mut reader=image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format().map_err(|e|e.to_string())?;let mut limits=image::Limits::default();limits.max_alloc=Some(64*1024*1024);limits.max_image_width=Some(8192);limits.max_image_height=Some(8192);reader.limits(limits);
             let img=reader.decode().map_err(|e|e.to_string())?.thumbnail(1600,1200);let mut out=std::io::Cursor::new(vec![]);img.write_to(&mut out,image::ImageFormat::Png).map_err(|e|e.to_string())?;out.into_inner()
         };
         std::fs::create_dir_all(cache).map_err(|e|e.to_string())?;crate::core::files::atomic_write(&target,&png).map_err(|e|e.to_string())?;return Ok(target)
-    }Err("Слишком много перенаправлений".into())
+    }Err(crate::locale::tr("Слишком много перенаправлений").into())
 }
 pub fn register(ui:&MainWindow,paths:&AppPaths){
     let weak=ui.as_weak();let cache=paths.cache.join("project-images");let generations=[Arc::new(AtomicU64::new(0)),Arc::new(AtomicU64::new(0))];

@@ -37,7 +37,7 @@ pub fn disable(paths: &AppPaths, instance: &Instance, names: &[String]) -> io::R
     let mut files = vec![];
     for name in names {
         if name.contains(['/', '\\', ':']) || !name.to_ascii_lowercase().ends_with(".jar") {
-            return Err(io::Error::other("Некорректный путь мода"));
+            return Err(io::Error::other(crate::locale::tr("Некорректный путь мода")));
         }
         files.push(ModFile {
             name: name.clone(),
@@ -72,35 +72,29 @@ pub fn restore(paths: &AppPaths, instance: &Instance) -> io::Result<usize> {
     history.sort();
     let file = history
         .last()
-        .ok_or_else(|| io::Error::other("Нет действий для отката"))?;
+        .ok_or_else(|| io::Error::other(crate::locale::tr("Нет действий для отката")))?;
     let repair: Repair = serde_json::from_slice(&fs::read(file)?).map_err(io::Error::other)?;
     if repair.instance != instance.id {
-        return Err(io::Error::other("Журнал относится к другой сборке"));
+        return Err(io::Error::other(crate::locale::tr("Журнал относится к другой сборке")));
     }
     let dir = instance.game_dir.join("mods");
     let mut names = vec![];
     for item in &repair.files {
         if item.name.contains(['/', '\\', ':']) || !item.name.to_ascii_lowercase().ends_with(".jar")
         {
-            return Err(io::Error::other("Повреждён журнал восстановления"));
+            return Err(io::Error::other(crate::locale::tr("Повреждён журнал восстановления")));
         }
         let disabled = format!("{}.disabled", item.name);
         let source = dir.join(&disabled);
         if source.exists() {
             if fingerprint(&source)? != item.hash {
-                return Err(io::Error::other(format!(
-                    "{} изменён после диагностики. Автооткат отменён.",
-                    item.name
-                )));
+                return Err(io::Error::other(crate::locale::formatted("{} изменён после диагностики. Автооткат отменён.", &[format!("{}", item.name)], &[])));
             }
             names.push(disabled);
         } else if !dir.join(&item.name).is_file()
             || fingerprint(&dir.join(&item.name))? != item.hash
         {
-            return Err(io::Error::other(format!(
-                "{} отсутствует или изменён. Автооткат отменён.",
-                item.name
-            )));
+            return Err(io::Error::other(crate::locale::formatted("{} отсутствует или изменён. Автооткат отменён.", &[format!("{}", item.name)], &[])));
         }
     }
     crate::content::toggle::set_enabled(&dir, &names, true)?;
@@ -110,13 +104,13 @@ pub fn restore(paths: &AppPaths, instance: &Instance) -> io::Result<usize> {
 pub fn register(ui: &MainWindow, paths: AppPaths, running: Arc<AtomicBool>) {
     let weak = ui.as_weak();
     let p = paths.clone();
-    ui.on_inspect_installation(move||{let Some(ui)=weak.upgrade()else{return};let id=ui.get_active_instance_id().to_string();let Some(i)=load_instances(&p).ok().and_then(|a|a.into_iter().find(|i|i.id.to_string()==id))else{return};ui.set_status_text("Проверяем метаданные установленных JAR…".into());let weak=ui.as_weak();let p=p.clone();std::thread::spawn(move||{let findings=super::evidence::preflight(&i);let report=super::DiagnosticReport{title:"Проверка установленных файлов".into(),detail:if findings.is_empty(){"Явных повреждений и дубликатов в проверенных метаданных не обнаружено. Это не гарантирует совместимость всех модов.".into()}else{findings.iter().map(|f|format!("{} · {}\n{}",f.severity,f.file,f.detail)).collect::<Vec<_>>().join("\n\n")},action:"Подсказки о зависимостях могут относиться к вложенным JAR. Не отключай мод только из-за такой подсказки. После вылета выполни отдельный анализ логов.".into(),source:None,suspects:vec![],root_exception:None,evidence:vec![],preflight:findings};let _=super::evidence::archive(&p,&i,&report);let _=slint::invoke_from_event_loop(move||{if let Some(ui)=weak.upgrade(){if ui.get_active_instance_id()!=id{return}ui.set_diagnostic_instance_id(id.into());ui.set_diagnostic_title(report.title.into());ui.set_diagnostic_detail(report.detail.into());ui.set_diagnostic_action(report.action.into());crate::enhancements::set_diagnostic_suspects(&ui,&super::DiagnosticReport{title:String::new(),detail:String::new(),action:String::new(),source:None,suspects:vec![],root_exception:None,evidence:vec![],preflight:vec![]});ui.set_crash_open(true);ui.set_status_text("Проверка файлов завершена".into());}});});});
+    ui.on_inspect_installation(move||{let Some(ui)=weak.upgrade()else{return};let id=ui.get_active_instance_id().to_string();let Some(i)=load_instances(&p).ok().and_then(|a|a.into_iter().find(|i|i.id.to_string()==id))else{return};ui.set_status_text(crate::locale::tr("Проверяем метаданные установленных JAR…").into());let weak=ui.as_weak();let p=p.clone();std::thread::spawn(move||{let findings=super::evidence::preflight(&i);let report=super::DiagnosticReport{title:crate::locale::tr("Проверка установленных файлов").into(),detail:if findings.is_empty(){crate::locale::tr("Явных повреждений и дубликатов в проверенных метаданных не обнаружено. Это не гарантирует совместимость всех модов.").into()}else{findings.iter().map(|f|format!("{} · {}\n{}",f.severity,f.file,f.detail)).collect::<Vec<_>>().join("\n\n")},action:crate::locale::tr("Подсказки о зависимостях могут относиться к вложенным JAR. Не отключай мод только из-за такой подсказки. После вылета выполни отдельный анализ логов.").into(),source:None,suspects:vec![],root_exception:None,evidence:vec![],preflight:findings};let _=super::evidence::archive(&p,&i,&report);let _=slint::invoke_from_event_loop(move||{if let Some(ui)=weak.upgrade(){if ui.get_active_instance_id()!=id{return}ui.set_diagnostic_instance_id(id.into());ui.set_diagnostic_title(report.title.into());ui.set_diagnostic_detail(report.detail.into());ui.set_diagnostic_action(report.action.into());crate::enhancements::set_diagnostic_suspects(&ui,&super::DiagnosticReport{title:String::new(),detail:String::new(),action:String::new(),source:None,suspects:vec![],root_exception:None,evidence:vec![],preflight:vec![]});ui.set_crash_open(true);ui.set_status_text(crate::locale::tr("Проверка файлов завершена").into());}});});});
     let weak = ui.as_weak();
     let p = paths.clone();
     ui.on_restore_diagnostic_changes(move || {
         let Some(ui) = weak.upgrade() else { return };
         let Some(guard) = crate::core::operation::MutationGuard::acquire(&running) else {
-            ui.set_status_text("Сначала закрой игру и дождись завершения операций".into());
+            ui.set_status_text(crate::locale::tr("Сначала закрой игру и дождись завершения операций").into());
             return;
         };
         let id = ui.get_diagnostic_instance_id().to_string();
@@ -132,9 +126,7 @@ pub fn register(ui: &MainWindow, paths: AppPaths, running: Arc<AtomicBool>) {
             match result {
                 Ok(n) => {
                     crate::populate_instance_detail(&ui, &p, &id);
-                    format!(
-                        "Восстановлено модов: {n}. Ранее отключённые вручную файлы не менялись."
-                    )
+                    crate::locale::formatted("Восстановлено модов: {n}. Ранее отключённые вручную файлы не менялись.", &[], &[("n", format!("{}", n))])
                 }
                 Err(e) => e.to_string(),
             }
@@ -142,7 +134,7 @@ pub fn register(ui: &MainWindow, paths: AppPaths, running: Arc<AtomicBool>) {
         );
     });
     let weak = ui.as_weak();
-    ui.on_export_diagnostic_report(move||{let Some(ui)=weak.upgrade()else{return};let id=ui.get_diagnostic_instance_id().to_string();let Ok(id)=uuid::Uuid::parse_str(&id)else{return};let dir=paths.logs.join("diagnostics").join(id.to_string());let mut files=fs::read_dir(dir).ok().into_iter().flatten().flatten().map(|e|e.path()).filter(|p|p.extension().is_some_and(|e|e=="json")).collect::<Vec<_>>();files.sort();let Some(last)=files.last()else{ui.set_status_text("Сначала выполни анализ сборки".into());return};if let Some(target)=rfd::FileDialog::new().set_file_name("ImLauncher-diagnosis.json").add_filter("JSON",&["json"]).save_file(){let result=fs::read(last).and_then(|bytes|crate::core::files::atomic_write(&target,&bytes));ui.set_status_text(match result{Ok(_)=>"Отчёт экспортирован. Известные ключи доступа, домашний путь и IPv4 скрыты; проверь текст перед публикацией.".into(),Err(e)=>e.to_string()}.into());}});
+    ui.on_export_diagnostic_report(move||{let Some(ui)=weak.upgrade()else{return};let id=ui.get_diagnostic_instance_id().to_string();let Ok(id)=uuid::Uuid::parse_str(&id)else{return};let dir=paths.logs.join("diagnostics").join(id.to_string());let mut files=fs::read_dir(dir).ok().into_iter().flatten().flatten().map(|e|e.path()).filter(|p|p.extension().is_some_and(|e|e=="json")).collect::<Vec<_>>();files.sort();let Some(last)=files.last()else{ui.set_status_text(crate::locale::tr("Сначала выполни анализ сборки").into());return};if let Some(target)=rfd::FileDialog::new().set_file_name("ImLauncher-diagnosis.json").add_filter("JSON",&["json"]).save_file(){let result=fs::read(last).and_then(|bytes|crate::core::files::atomic_write(&target,&bytes));ui.set_status_text(match result{Ok(_)=>crate::locale::tr("Отчёт экспортирован. Известные ключи доступа, домашний путь и IPv4 скрыты; проверь текст перед публикацией.").into(),Err(e)=>e.to_string()}.into());}});
 }
 #[cfg(test)]
 mod tests {

@@ -42,7 +42,7 @@ impl PendingContentQueue {
     pub fn save(&self, game_dir: &Path) -> Result<(), String> {
         let path = queue_path(game_dir);
         let Some(parent) = path.parent() else {
-            return Err("Не удалось определить папку очереди контента".into());
+            return Err(crate::locale::tr("Не удалось определить папку очереди контента").into());
         };
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         let bytes = serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?;
@@ -85,7 +85,7 @@ pub fn apply_pending_content(
     provider: &ModrinthProvider,
     progress: &mut dyn FnMut(String),
 ) -> Result<PendingApplyReport, String> {
-    let _download=crate::downloads::Scope::new("Установка очереди содержимого");crate::downloads::check()?;
+    let _download=crate::downloads::Scope::new(crate::locale::tr("Установка очереди содержимого"));crate::downloads::check()?;
     let mut queue = PendingContentQueue::load(&instance.game_dir);
     if queue.items.is_empty() {
         return Ok(PendingApplyReport::default());
@@ -97,19 +97,14 @@ pub fn apply_pending_content(
 
     for (index, item) in snapshot.iter().enumerate() {
         crate::downloads::check()?;
-        progress(format!(
-            "Очередь контента {}/{} • {}",
-            index + 1,
-            total,
-            item.title
-        ));
+        progress(crate::locale::formatted("Очередь контента {}/{} • {}", &[format!("{}", index + 1), format!("{}", total), format!("{}", item.title)], &[]));
 
         let files: Result<Vec<PathBuf>, String> = match item.project_type.as_str() {
             "mod" => {
                 let loader = instance
                     .loader
                     .modrinth_slug()
-                    .ok_or_else(|| "Для модов нужен Fabric/Quilt/Forge/NeoForge loader".to_string())?;
+                    .ok_or_else(|| crate::locale::tr("Для модов нужен Fabric/Quilt/Forge/NeoForge loader").to_string())?;
                 provider.install_project_with_dependencies_progress(
                     &item.project_id,
                     &instance.minecraft_version,
@@ -120,7 +115,7 @@ pub fn apply_pending_content(
                             .filter(|value| *value > 0)
                             .map(|value| format!(" • {}%", done.saturating_mul(100) / value))
                             .unwrap_or_default();
-                        progress(format!("Скачиваем {file_name}{suffix}"));
+                        progress(crate::locale::formatted("Скачиваем {file_name}{suffix}", &[], &[("file_name", format!("{}", file_name)), ("suffix", format!("{}", suffix))]));
                     },
                 )
             }
@@ -135,7 +130,7 @@ pub fn apply_pending_content(
                             .filter(|value| *value > 0)
                             .map(|value| format!(" • {}%", done.saturating_mul(100) / value))
                             .unwrap_or_default();
-                        progress(format!("Скачиваем {file_name}{suffix}"));
+                        progress(crate::locale::formatted("Скачиваем {file_name}{suffix}", &[], &[("file_name", format!("{}", file_name)), ("suffix", format!("{}", suffix))]));
                     },
                 )
                 .map(|file| vec![file]),
@@ -150,18 +145,15 @@ pub fn apply_pending_content(
                             .filter(|value| *value > 0)
                             .map(|value| format!(" • {}%", done.saturating_mul(100) / value))
                             .unwrap_or_default();
-                        progress(format!("Скачиваем {file_name}{suffix}"));
+                        progress(crate::locale::formatted("Скачиваем {file_name}{suffix}", &[], &[("file_name", format!("{}", file_name)), ("suffix", format!("{}", suffix))]));
                     },
                 )
                 .map(|file| vec![file]),
-            other => Err(format!("Неизвестный тип объекта в очереди: {other}")),
+            other => Err(crate::locale::formatted("Неизвестный тип объекта в очереди: {other}", &[], &[("other", format!("{}", other))])),
         };
 
         let files = files.map_err(|err| {
-            format!(
-                "Не удалось установить «{}» из очереди: {err}. Элемент оставлен в очереди для повторной попытки.",
-                item.title
-            )
+            crate::locale::formatted("Не удалось установить «{}» из очереди: {err}. Элемент оставлен в очереди для повторной попытки.", &[format!("{}", item.title)], &[("err", format!("{}", err))])
         })?;
 
         let registry_files = if item.project_type == "mod" {
@@ -178,10 +170,7 @@ pub fn apply_pending_content(
     }
 
     instance.mods = scan_mod_directory(&instance.game_dir.join("mods")).unwrap_or_default();
-    progress(format!(
-        "Очередь контента готова • {} объектов • {} файлов",
-        report.installed_projects, report.installed_files
-    ));
+    progress(crate::locale::formatted("Очередь контента готова • {} объектов • {} файлов", &[format!("{}", report.installed_projects), format!("{}", report.installed_files)], &[]));
     Ok(report)
 }
 

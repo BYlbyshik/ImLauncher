@@ -55,7 +55,7 @@ fn parse_tlauncher(root: &Path) -> io::Result<Vec<Instance>> {
         let (minecraft, loader, loader_version) = identify_version(&version_id, &version_meta);
         out.push(Instance {
             id: Uuid::new_v4(),
-            name: "TLauncher — основной профиль".into(),
+            name: crate::locale::tr("TLauncher — основной профиль").into(),
             minecraft_version: minecraft,
             loader,
             loader_version,
@@ -114,7 +114,7 @@ fn parse_tlauncher(root: &Path) -> io::Result<Vec<Instance>> {
     if out.is_empty() {
         out.push(Instance {
             id: Uuid::new_v4(),
-            name: "TLauncher — основной профиль".into(),
+            name: crate::locale::tr("TLauncher — основной профиль").into(),
             minecraft_version: "unknown".into(),
             loader: LoaderKind::Unknown,
             loader_version: None,
@@ -511,7 +511,7 @@ pub(super) fn read_json(path: &Path) -> io::Result<Value> {
     if file.metadata()?.len() > 16 * 1024 * 1024 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "Слишком большой файл метаданных",
+            crate::locale::tr("Слишком большой файл метаданных"),
         ));
     }
     let mut bytes = Vec::new();
@@ -519,7 +519,7 @@ pub(super) fn read_json(path: &Path) -> io::Result<Value> {
     if bytes.len() > 16 * 1024 * 1024 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "Слишком большой файл метаданных",
+            crate::locale::tr("Слишком большой файл метаданных"),
         ));
     }
     let bytes = bytes.strip_prefix(&[239, 187, 191]).unwrap_or(&bytes);

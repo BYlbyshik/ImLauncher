@@ -81,26 +81,21 @@ pub struct ZapretConfigureReport {
 
 impl ZapretConfigureReport {
     pub fn summary(&self) -> String {
-        let mut text = format!(
-            "Список: {}\nДобавлено доменов: {} · уже были: {}",
-            self.list_path.display(),
-            self.added,
-            self.already_present,
-        );
+        let mut text = crate::locale::formatted("Список: {}\nДобавлено доменов: {} · уже были: {}", &[format!("{}", self.list_path.display()), format!("{}", self.added), format!("{}", self.already_present)], &[]);
         if let Some(backup) = &self.backup_path {
             text.push_str(&format!("\nBackup: {}", backup.display()));
         }
         if !self.exclude_conflicts.is_empty() {
-            text.push_str("\n\nВНИМАНИЕ: найдены конфликтующие exclude-записи. ImLauncher их НЕ удалял:\n");
+            text.push_str(crate::locale::tr("\n\nВНИМАНИЕ: найдены конфликтующие exclude-записи. ImLauncher их НЕ удалял:\n"));
             for conflict in self.exclude_conflicts.iter().take(20) {
                 text.push_str("• ");
                 text.push_str(conflict);
                 text.push('\n');
             }
             if self.exclude_conflicts.len() > 20 {
-                text.push_str(&format!("… и ещё {}\n", self.exclude_conflicts.len() - 20));
+                text.push_str(&crate::locale::formatted("… и ещё {}\n", &[format!("{}", self.exclude_conflicts.len() - 20)], &[]));
             }
-            text.push_str("Exclude обычно имеет приоритет над general hostlist — такие строки нужно проверить вручную.");
+            text.push_str(crate::locale::tr("Exclude обычно имеет приоритет над general hostlist — такие строки нужно проверить вручную."));
         }
         text
     }
@@ -108,12 +103,12 @@ impl ZapretConfigureReport {
 
 pub fn configure_zapret(root: &Path) -> Result<ZapretConfigureReport, String> {
     if !root.is_dir() {
-        return Err(format!("Папка zapret не найдена: {}", root.display()));
+        return Err(crate::locale::formatted("Папка zapret не найдена: {}", &[format!("{}", root.display())], &[]));
     }
 
     let list_path = locate_or_create_general_user_list(root)?;
     let original_bytes = fs::read(&list_path)
-        .map_err(|error| format!("Не удалось прочитать {}: {error}", list_path.display()))?;
+        .map_err(|error| crate::locale::formatted("Не удалось прочитать {}: {error}", &[format!("{}", list_path.display())], &[("error", format!("{}", error))]))?;
     let original_text = String::from_utf8_lossy(&original_bytes);
     let existing = parse_host_lines(&original_text);
 
@@ -134,9 +129,9 @@ pub fn configure_zapret(root: &Path) -> Result<ZapretConfigureReport, String> {
             let file_name = list_path.file_name().and_then(|v| v.to_str()).unwrap_or("list-general-user.txt");
             let backup = list_path.with_file_name(format!("{file_name}.imlauncher-backup-{stamp}"));
             let mut backup_file = OpenOptions::new().write(true).create_new(true).open(&backup)
-                .map_err(|error| format!("Не удалось создать backup hostlist: {error}"))?;
+                .map_err(|error| crate::locale::formatted("Не удалось создать backup hostlist: {error}", &[], &[("error", format!("{}", error))]))?;
             backup_file.write_all(&original_bytes)
-                .map_err(|error| format!("Не удалось сохранить backup hostlist: {error}"))?;
+                .map_err(|error| crate::locale::formatted("Не удалось сохранить backup hostlist: {error}", &[], &[("error", format!("{}", error))]))?;
             backup_path = Some(backup);
         }
 
@@ -144,15 +139,15 @@ pub fn configure_zapret(root: &Path) -> Result<ZapretConfigureReport, String> {
             .create(true)
             .append(true)
             .open(&list_path)
-            .map_err(|error| format!("Не удалось открыть {}: {error}", list_path.display()))?;
+            .map_err(|error| crate::locale::formatted("Не удалось открыть {}: {error}", &[format!("{}", list_path.display())], &[("error", format!("{}", error))]))?;
 
         if !original_bytes.is_empty() && !original_bytes.ends_with(b"\n") {
             file.write_all(b"\n").map_err(|error| error.to_string())?;
         }
         for host in &missing {
-            writeln!(file, "{host}").map_err(|error| format!("Не удалось дописать hostlist: {error}"))?;
+            writeln!(file, "{host}").map_err(|error| crate::locale::formatted("Не удалось дописать hostlist: {error}", &[], &[("error", format!("{}", error))]))?;
         }
-        file.flush().map_err(|error| format!("Не удалось сохранить hostlist: {error}"))?;
+        file.flush().map_err(|error| crate::locale::formatted("Не удалось сохранить hostlist: {error}", &[], &[("error", format!("{}", error))]))?;
     }
 
     let exclude_conflicts = find_exclude_conflicts(root)?;
@@ -190,7 +185,7 @@ fn locate_or_create_general_user_list(root: &Path) -> Result<PathBuf, String> {
         let parent = path.parent().unwrap_or(root);
         let target = parent.join("list-general-user.txt");
         if !target.exists() {
-            fs::write(&target, b"").map_err(|error| format!("Не удалось создать {}: {error}", target.display()))?;
+            fs::write(&target, b"").map_err(|error| crate::locale::formatted("Не удалось создать {}: {error}", &[format!("{}", target.display())], &[("error", format!("{}", error))]))?;
         }
         return Ok(target);
     }
@@ -205,11 +200,11 @@ fn locate_or_create_general_user_list(root: &Path) -> Result<PathBuf, String> {
     if looks_like_zapret {
         let base = if root.join("lists").is_dir() { root.join("lists") } else { root.to_path_buf() };
         let target = base.join("list-general-user.txt");
-        fs::write(&target, b"").map_err(|error| format!("Не удалось создать {}: {error}", target.display()))?;
+        fs::write(&target, b"").map_err(|error| crate::locale::formatted("Не удалось создать {}: {error}", &[format!("{}", target.display())], &[("error", format!("{}", error))]))?;
         return Ok(target);
     }
 
-    Err("В выбранной папке не найден list-general.txt/list-general-user.txt и она не похожа на папку zapret.".into())
+    Err(crate::locale::tr("В выбранной папке не найден list-general.txt/list-general-user.txt и она не похожа на папку zapret.").into())
 }
 
 fn find_exclude_conflicts(root: &Path) -> Result<Vec<String>, String> {
@@ -222,7 +217,7 @@ fn find_exclude_conflicts(root: &Path) -> Result<Vec<String>, String> {
         if !(name == "list-exclude.txt" || name == "list-exclude-user.txt") {
             continue;
         }
-        let bytes = fs::read(entry.path()).map_err(|error| format!("Не удалось прочитать {}: {error}", entry.path().display()))?;
+        let bytes = fs::read(entry.path()).map_err(|error| crate::locale::formatted("Не удалось прочитать {}: {error}", &[format!("{}", entry.path().display())], &[("error", format!("{}", error))]))?;
         let text = String::from_utf8_lossy(&bytes);
         for line in text.lines() {
             let candidate = normalize_host_line(line);

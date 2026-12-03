@@ -4,13 +4,13 @@ fn collector_arg(value:&str)->Option<&'static str>{match value{"g1"=>Some("UseG1
 pub fn selector(arg:&str)->Option<&'static str>{["g1","zgc","shenandoah","parallel","serial","cms"].into_iter().find(|c|Some(arg.strip_prefix("-XX:+").unwrap_or(""))==collector_arg(c))}
 pub fn custom_args(text:&str)->Result<Vec<String>,String>{
     let args=crate::performance::parse_jvm_args(text)?;
-    if args.iter().any(|a|!a.starts_with("-XX:")&&!a.starts_with("-Xlog:")&&a!="-verbose:gc"){return Err("Здесь допустимы параметры GC: -XX:…, -Xlog:gc… или -verbose:gc. Память и остальные параметры задаются отдельно.".into())}
-    if args.iter().filter(|a|selector(a).is_some()).count()>1{return Err("В строке GC выбери только один сборщик мусора.".into())}Ok(args)
+    if args.iter().any(|a|!a.starts_with("-XX:")&&!a.starts_with("-Xlog:")&&a!="-verbose:gc"){return Err(crate::locale::tr("Здесь допустимы параметры GC: -XX:…, -Xlog:gc… или -verbose:gc. Память и остальные параметры задаются отдельно.").into())}
+    if args.iter().filter(|a|selector(a).is_some()).count()>1{return Err(crate::locale::tr("В строке GC выбери только один сборщик мусора.").into())}Ok(args)
 }
 pub fn validate(s:&LaunchSettings)->Result<(),String>{
     let g=&s.garbage_collector;
-    if g.collector!="auto"&&collector_arg(&g.collector).is_none(){return Err("Неизвестный сборщик мусора".into())}
-    if g.pause_ms>2000||g.parallel_threads>256||g.concurrent_threads>256{return Err("Пауза GC: 0–2000 мс, число потоков: 0–256. Ноль означает автоматический выбор.".into())}
+    if g.collector!="auto"&&collector_arg(&g.collector).is_none(){return Err(crate::locale::tr("Неизвестный сборщик мусора").into())}
+    if g.pause_ms>2000||g.parallel_threads>256||g.concurrent_threads>256{return Err(crate::locale::tr("Пауза GC: 0–2000 мс, число потоков: 0–256. Ноль означает автоматический выбор.").into())}
     if g.custom_enabled{custom_args(&g.custom_args)?;}Ok(())
 }
 pub fn plan(s:&LaunchSettings,major:u32)->Result<Vec<String>,String>{
@@ -21,8 +21,8 @@ pub fn plan(s:&LaunchSettings,major:u32)->Result<Vec<String>,String>{
     let mut choice=g.collector.as_str();if choice=="auto"{choice=match s.gc_preset.as_str(){"smooth"=>"g1","memory"=>"serial",_=>"auto"};}
     if let Some(value)=manual{choice=value;}
     match choice {
-        "cms" if !(8..=13).contains(&major)=>return Err(format!("CMS недоступен в Java {major}. Для этой Java выбери G1, ZGC или Авто.")),
-        "zgc"|"shenandoah" if major<17=>return Err(format!("Для {choice} в ImLauncher нужна Java 17 или новее. Сейчас выбрана Java {major}.")),
+        "cms" if !(8..=13).contains(&major)=>return Err(crate::locale::formatted("CMS недоступен в Java {major}. Для этой Java выбери G1, ZGC или Авто.", &[], &[("major", format!("{}", major))])),
+        "zgc"|"shenandoah" if major<17=>return Err(crate::locale::formatted("Для {choice} в ImLauncher нужна Java 17 или новее. Сейчас выбрана Java {major}.", &[], &[("choice", format!("{}", choice)), ("major", format!("{}", major))])),
         _=>{}
     }
     let mut args=vec![];
@@ -30,10 +30,10 @@ pub fn plan(s:&LaunchSettings,major:u32)->Result<Vec<String>,String>{
     let tuning=manual.is_none();
     if tuning {
         let pause=if g.pause_ms==0&&s.gc_preset=="smooth"&&choice=="g1"{80}else{g.pause_ms};
-        if pause>0 {if !matches!(choice,"auto"|"g1"|"parallel"){return Err("Целевая пауза применяется к G1 и Parallel. Для этого сборщика оставь 0 или используй свои параметры.".into())}args.push(format!("-XX:MaxGCPauseMillis={pause}"));}
-        if g.parallel_threads>0{if choice=="serial"{return Err("Serial GC использует один поток. Оставь число потоков 0.".into())}args.push(format!("-XX:ParallelGCThreads={}",g.parallel_threads));}
-        if g.concurrent_threads>0{if matches!(choice,"serial"|"parallel"){return Err("У выбранного сборщика нет конкурентных потоков. Оставь 0.".into())}args.push(format!("-XX:ConcGCThreads={}",g.concurrent_threads));}
-        if g.string_deduplication {if choice!="g1"{return Err("Для устранения одинаковых строк выбери G1.".into())}args.push("-XX:+UseStringDeduplication".into());}
+        if pause>0 {if !matches!(choice,"auto"|"g1"|"parallel"){return Err(crate::locale::tr("Целевая пауза применяется к G1 и Parallel. Для этого сборщика оставь 0 или используй свои параметры.").into())}args.push(format!("-XX:MaxGCPauseMillis={pause}"));}
+        if g.parallel_threads>0{if choice=="serial"{return Err(crate::locale::tr("Serial GC использует один поток. Оставь число потоков 0.").into())}args.push(format!("-XX:ParallelGCThreads={}",g.parallel_threads));}
+        if g.concurrent_threads>0{if matches!(choice,"serial"|"parallel"){return Err(crate::locale::tr("У выбранного сборщика нет конкурентных потоков. Оставь 0.").into())}args.push(format!("-XX:ConcGCThreads={}",g.concurrent_threads));}
+        if g.string_deduplication {if choice!="g1"{return Err(crate::locale::tr("Для устранения одинаковых строк выбери G1.").into())}args.push("-XX:+UseStringDeduplication".into());}
     }
     if choice=="zgc"&&g.generational&&(21..=22).contains(&major){args.push("-XX:+ZGenerational".into());}
     if g.pre_touch{args.push("-XX:+AlwaysPreTouch".into());}
@@ -63,14 +63,14 @@ pub fn preflight(java:&std::path::Path,s:&LaunchSettings,major:u32)->Result<(),S
     cmd.args(["-XX:-AlwaysPreTouch","-XX:-UseLargePages","-Xms16M"]);cmd.arg(format!("-Xmx{}M",s.max_memory_mb.max(1024)));cmd.arg("-version");
     cmd.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped());
     #[cfg(windows)]{use std::os::windows::process::CommandExt;cmd.creation_flags(0x08000000);}
-    let mut child=cmd.spawn().map_err(|e|format!("Не удалось проверить GC: {e}"))?;
+    let mut child=cmd.spawn().map_err(|e|crate::locale::formatted("Не удалось проверить GC: {e}", &[], &[("e", format!("{}", e))]))?;
     let stderr=child.stderr.take();
     let reader=std::thread::spawn(move||{use std::io::Read;let mut out=String::new();if let Some(r)=stderr{let _=r.take(96*1024).read_to_string(&mut out);}out});
     let start=std::time::Instant::now();
     loop{match child.try_wait(){
-        Ok(Some(status))=>{let details=reader.join().unwrap_or_default();return if status.success(){Ok(())}else{Err(format!("Выбранная Java {major} не принимает параметры сборщика мусора. Измени GC или его параметры в настройках игры.\n{}",details.chars().take(2400).collect::<String>()))}},
+        Ok(Some(status))=>{let details=reader.join().unwrap_or_default();return if status.success(){Ok(())}else{Err(crate::locale::formatted("Выбранная Java {major} не принимает параметры сборщика мусора. Измени GC или его параметры в настройках игры.\n{}", &[format!("{}", details.chars().take(2400).collect::<String>())], &[("major", format!("{}", major))]))}},
         Ok(None) if start.elapsed()<std::time::Duration::from_secs(8)=>std::thread::sleep(std::time::Duration::from_millis(25)),
-        _=>{let _=child.kill();let _=child.wait();let _=reader.join();return Err("Проверка GC не завершилась за 8 секунд. Проверь выбранную Java.".into());}
+        _=>{let _=child.kill();let _=child.wait();let _=reader.join();return Err(crate::locale::tr("Проверка GC не завершилась за 8 секунд. Проверь выбранную Java.").into());}
     }}
 }
 

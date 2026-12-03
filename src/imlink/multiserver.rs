@@ -478,33 +478,28 @@ pub fn synchronize_from_peer(
     server_id: &str,
     mut progress: impl FnMut(String, i32),
 ) -> io::Result<MultiServerRecord> {
-    progress("Получаем ревизию MultiServer".into(), 3);
+    progress(crate::locale::tr("Получаем ревизию MultiServer").into(), 3);
     let manifest = fetch_manifest(ip, port, server_id)?;
     if manifest.minecraft != instance.minecraft_version || !manifest.loader.eq_ignore_ascii_case(instance.loader.label()) {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, format!(
-            "нужна сборка Minecraft {} · {}, выбрана {} · {}",
-            manifest.minecraft, manifest.loader, instance.minecraft_version, instance.loader.label()
-        )));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, crate::locale::formatted("нужна сборка Minecraft {} · {}, выбрана {} · {}", &[format!("{}", manifest.minecraft), format!("{}", manifest.loader), format!("{}", instance.minecraft_version), format!("{}", instance.loader.label())], &[])));
     }
     if !manifest.loader_version.is_empty() {
         let local_loader = instance.loader_version.clone().unwrap_or_default();
         if !local_loader.is_empty() && local_loader != manifest.loader_version {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, format!(
-                "версия loader отличается: сервер {} / локально {}", manifest.loader_version, local_loader
-            )));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, crate::locale::formatted("версия loader отличается: сервер {} / локально {}", &[format!("{}", manifest.loader_version), format!("{}", local_loader)], &[])));
         }
     }
 
     let local_mod_hash = instance_server_mod_hash(instance)?;
     if !manifest.server_mod_hash.is_empty() && local_mod_hash != manifest.server_mod_hash {
         return Err(io::Error::new(io::ErrorKind::InvalidInput,
-            "на двух компьютерах различается набор server-compatible модов. Сначала синхронизируй/обнови сборку, затем повтори MultiServer sync"));
+            crate::locale::tr("на двух компьютерах различается набор server-compatible модов. Сначала синхронизируй/обнови сборку, затем повтори MultiServer sync")));
     }
 
     let existing = load_record(paths, server_id).ok();
     if let Some(record) = &existing {
         if record.revision > manifest.revision {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "локальная ревизия новее удалённой; автоматическое слияние запрещено"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, crate::locale::tr("локальная ревизия новее удалённой; автоматическое слияние запрещено")));
         }
     }
     let multi_dir = root(paths).join(server_id);
@@ -544,11 +539,11 @@ pub fn synchronize_from_peer(
                 && sha256_file(&target).map(|h| h.eq_ignore_ascii_case(&file.sha256)).unwrap_or(false);
             let percent = 8 + (((index as f64 / total as f64) * 82.0) as i32);
             if current {
-                progress(format!("Проверено {} · {}/{}", file.relative_path, index + 1, manifest.files.len()), percent);
+                progress(crate::locale::formatted("Проверено {} · {}/{}", &[format!("{}", file.relative_path), format!("{}", index + 1), format!("{}", manifest.files.len())], &[]), percent);
                 continue;
             }
             let staged = safe_destination(&stage, &file.relative_path)?;
-            progress(format!("Получаем {} · {}/{}", file.relative_path, index + 1, manifest.files.len()), percent);
+            progress(crate::locale::formatted("Получаем {} · {}/{}", &[format!("{}", file.relative_path), format!("{}", index + 1), format!("{}", manifest.files.len())], &[]), percent);
             download_file(ip, port, &manifest, file, &staged)?;
             changed.push(file.relative_path.clone());
         }
@@ -559,7 +554,7 @@ pub fn synchronize_from_peer(
         return Err(err);
     }
 
-    progress("Применяем проверенную ревизию".into(), 92);
+    progress(crate::locale::tr("Применяем проверенную ревизию").into(), 92);
     for relative in &changed {
         let staged = safe_destination(&stage, relative)?;
         let target = safe_destination(&server_dir, relative)?;
@@ -601,7 +596,7 @@ pub fn synchronize_from_peer(
     let history = revision_manifest_path(paths, server_id, manifest.revision);
     if let Some(parent) = history.parent() { fs::create_dir_all(parent)?; }
     if !history.exists() { fs::write(history, serde_json::to_vec_pretty(&manifest).map_err(io::Error::other)?)?; }
-    progress("MultiServer синхронизирован".into(), 100);
+    progress(crate::locale::tr("MultiServer синхронизирован").into(), 100);
     Ok(record)
 }
 
@@ -611,7 +606,7 @@ fn handle_client(mut stream: TcpStream, paths: AppPaths, active_host: Arc<Mutex<
     match read_json_frame::<Request>(&mut stream)? {
         Request::Manifest { server_id } => {
             if active_host.lock().expect("multiserver host lock").as_deref() == Some(server_id.as_str()) {
-                return write_json_frame(&mut stream, &ManifestResponse { ok: false, error: "сервер сейчас запущен; синхронизация доступна после корректной остановки".into(), manifest: None });
+                return write_json_frame(&mut stream, &ManifestResponse { ok: false, error: crate::locale::tr("сервер сейчас запущен; синхронизация доступна после корректной остановки").into(), manifest: None });
             }
             match current_manifest(&paths, &server_id) {
                 Ok(manifest) => write_json_frame(&mut stream, &ManifestResponse { ok: true, error: String::new(), manifest: Some(manifest) }),
@@ -648,21 +643,21 @@ fn handle_client(mut stream: TcpStream, paths: AppPaths, active_host: Arc<Mutex<
             }
             let local_active = active_host.lock().expect("multiserver host lock").clone();
             if local_active.as_deref() == Some(server_id.as_str()) {
-                return write_json_frame(&mut stream, &ClaimResponse { ok: false, owner: "active-local-host".into(), error: "эта копия уже является активным хостом".into() });
+                return write_json_frame(&mut stream, &ClaimResponse { ok: false, owner: "active-local-host".into(), error: crate::locale::tr("эта копия уже является активным хостом").into() });
             }
             if let Ok(record) = load_record(&paths, &server_id) {
                 if record.revision > revision {
-                    return write_json_frame(&mut stream, &ClaimResponse { ok: false, owner: String::new(), error: format!("локальная ревизия #{} новее #{}", record.revision, revision) });
+                    return write_json_frame(&mut stream, &ClaimResponse { ok: false, owner: String::new(), error: crate::locale::formatted("локальная ревизия #{} новее #{}", &[format!("{}", record.revision), format!("{}", revision)], &[]) });
                 }
                 if record.revision == revision && !record.state_hash.is_empty() && !state_hash.is_empty() && record.state_hash != state_hash {
-                    return write_json_frame(&mut stream, &ClaimResponse { ok: false, owner: String::new(), error: "одинаковый номер ревизии имеет другое содержимое; host lock отклонён".into() });
+                    return write_json_frame(&mut stream, &ClaimResponse { ok: false, owner: String::new(), error: crate::locale::tr("одинаковый номер ревизии имеет другое содержимое; host lock отклонён").into() });
                 }
             }
             let ok = claims.reserve(&server_id, &claimant);
             write_json_frame(&mut stream, &ClaimResponse {
                 ok,
-                owner: if ok { claimant } else { "другая заявка".into() },
-                error: if ok { String::new() } else { "другой компьютер одновременно получает host lock; повтори запуск через несколько секунд".into() },
+                owner: if ok { claimant } else { crate::locale::tr("другая заявка").into() },
+                error: if ok { String::new() } else { crate::locale::tr("другой компьютер одновременно получает host lock; повтори запуск через несколько секунд").into() },
             })
         }
         Request::ReleaseHost { server_id, claimant } => {

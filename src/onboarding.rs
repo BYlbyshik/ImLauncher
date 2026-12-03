@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use slint::ComponentHandle;
+use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::{
     MainWindow,
@@ -11,15 +11,33 @@ use crate::{
     imlink::Presence,
 };
 
-fn activate_language(english: bool) -> Result<(), slint::SelectBundledTranslationError> {
-    slint::select_bundled_translation(if english { "en" } else { "ru" })?;
-    crate::locale::set_english(english);
+pub(crate) const LANGUAGES: [(&str, &str); 7] = [
+    ("ru", "Русский"),
+    ("en", "English"),
+    ("be", "Беларуская"),
+    ("uk", "Українська"),
+    ("de", "Deutsch"),
+    ("fr", "Français"),
+    ("it", "Italiano"),
+];
+
+fn supported_language(value: &str) -> &'static str {
+    LANGUAGES
+        .iter()
+        .find(|(code, _)| *code == value)
+        .map(|(code, _)| *code)
+        .unwrap_or("ru")
+}
+
+fn activate_language(code: &str) -> Result<(), slint::SelectBundledTranslationError> {
+    slint::select_bundled_translation(code)?;
+    crate::locale::set_language(code);
     Ok(())
 }
 
 fn reset_draft(ui: &MainWindow, config: &AppConfig, name: &str) {
     ui.set_setup_step(0);
-    ui.set_setup_english(config.language == "en");
+    ui.set_setup_language(supported_language(&config.language).into());
     ui.set_setup_name(name.into());
     ui.set_setup_preset(0);
     ui.set_setup_error("".into());
@@ -29,13 +47,13 @@ fn save_setup(
     paths: &AppPaths,
     config: &mut AppConfig,
     nickname: &str,
-    english: bool,
+    language: &str,
     preset: i32,
 ) -> io::Result<()> {
     let original = crate::cosmetics::ensure_primary_profile(paths, nickname)?;
     let renamed = original.name != nickname;
     let mut next = config.clone();
-    next.language = if english { "en" } else { "ru" }.into();
+    next.language = language.into();
     next.setup_completed = true;
     next.imlink.network_name = nickname.into();
     crate::core::setup::apply_preset(&mut next.game, preset, crate::system_memory_mb());
@@ -65,10 +83,28 @@ pub fn register(
 ) -> Result<(), slint::SelectBundledTranslationError> {
     {
         let saved = config.lock().expect("config lock");
-        activate_language(saved.language == "en")?;
+        activate_language(supported_language(&saved.language))?;
         reset_draft(ui, &saved, &profile.name);
         ui.set_setup_open(!saved.setup_completed);
     }
+
+    ui.set_setup_languages(ModelRc::new(VecModel::from(Vec::from(LANGUAGES.map(
+        |(code, name)| crate::SetupLanguage {
+            code: code.into(),
+            name: name.into(),
+        },
+    )))));
+    let weak = ui.as_weak();
+    ui.on_select_setup_language(move |requested| {
+        let Some(ui) = weak.upgrade() else { return };
+        let code = supported_language(requested.as_str());
+        if let Err(error) = activate_language(code) {
+            ui.set_setup_error(error.to_string().into());
+            return;
+        }
+        ui.set_setup_language(code.into());
+        ui.set_setup_error("".into());
+    });
 
     ui.on_setup_valid_name(|name| crate::is_valid_minecraft_username(name.trim()));
     let weak = ui.as_weak();
@@ -89,36 +125,23 @@ pub fn register(
         if !ui.get_setup_open() {
             return;
         }
-        let english = ui.get_setup_english();
+        let language = supported_language(ui.get_setup_language().as_str());
         let name = ui.get_setup_name();
         let nickname = name.trim();
         if !crate::is_valid_minecraft_username(nickname) {
             ui.set_setup_step(1);
-            ui.set_setup_error(
-                if english {
-                    "Use 3–16 letters (A–Z), digits, or underscores."
-                } else {
-                    "Используй 3–16 латинских букв, цифр или знаков подчёркивания."
-                }
-                .into(),
-            );
+            ui.set_setup_error(ui.get_setup_invalid_message());
             return;
         }
         let mut saved = config.lock().expect("config lock");
-        let previous_english = saved.language == "en";
-        if let Err(error) = activate_language(english) {
-            ui.set_setup_error(error.to_string().into());
-            return;
-        }
-        if let Err(error) = save_setup(&paths, &mut saved, nickname, english, ui.get_setup_preset())
-        {
-            let _ = activate_language(previous_english);
-            let message = if english {
-                "Could not save your settings"
-            } else {
-                "Не удалось сохранить настройки"
-            };
-            ui.set_setup_error(format!("{message}: {error}").into());
+        if let Err(error) = save_setup(
+            &paths,
+            &mut saved,
+            nickname,
+            language,
+            ui.get_setup_preset(),
+        ) {
+            ui.set_setup_error(format!("{}: {error}", ui.get_setup_save_failure()).into());
             return;
         }
         if ui.get_performance_edit_global() {
@@ -131,14 +154,10 @@ pub fn register(
         }
         ui.set_launch_profile_name(nickname.into());
         crate::populate_instances(&ui, &paths);
-        ui.set_status_text(
-            if english {
-                "Ready to play."
-            } else {
-                "Готов к игре."
-            }
-            .into(),
-        );
+        crate::refresh_profile_ui(&ui, &paths);
+        ui.global::<crate::Studio>()
+            .invoke_command("filter".into(), "".into());
+        ui.set_status_text(ui.get_setup_ready_message());
         ui.set_setup_open(false);
     });
     Ok(())

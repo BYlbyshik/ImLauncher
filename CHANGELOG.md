@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.19 — 2026-12-03
+
+- Added Belarusian, Ukrainian, French, German, and Italian across launcher menus, setup, status messages, imports, skins, servers, and diagnostics.
+- Keep progress tracking and automatic network diagnostics working when runtime messages are translated.
+- Choose one of seven languages on first launch or reopen setup from Settings. The launcher remembers the selection.
+
 ## 0.2.0-beta.18 — 2026-12-02
 
 - Choose a language, a local Minecraft nickname, and a performance profile in a three-step setup wizard.
