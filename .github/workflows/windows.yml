@@ -54,6 +54,12 @@ jobs:
           $probe = Start-Process -FilePath target/release/imlauncher.exe -ArgumentList '--probe-setup', 'setup-probe' -PassThru -WindowStyle Hidden
           if (-not $probe.WaitForExit(90000)) { $probe.Kill(); throw "First-run setup timed out" }
           if ($probe.ExitCode -ne 0 -or -not (Test-Path setup-probe/verified.txt)) { throw "First-run setup failed" }
+      - name: Verify accepted LAN transfers and MultiServer recovery
+        shell: pwsh
+        run: |
+          $probe = Start-Process -FilePath target/release/imlauncher.exe -ArgumentList '--probe-exchange', 'exchange-probe' -PassThru -WindowStyle Hidden
+          if (-not $probe.WaitForExit(60000)) { $probe.Kill(); throw "LAN transfer probe timed out" }
+          if ($probe.ExitCode -ne 0 -or -not (Test-Path exchange-probe/result.json)) { throw "LAN transfer or recovery failed" }
       - name: Prepare build package
         shell: pwsh
         run: |

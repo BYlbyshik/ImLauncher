@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="assets/imlauncher.png" alt="ImLauncher emerald I/M icon" width="88" />
   <img src="docs/images/hero.svg" alt="ImLauncher — native Minecraft launcher and modpack manager" width="100%" />
 
   [![Windows build](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml/badge.svg)](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml)
@@ -22,8 +23,8 @@ Windows x64 packages are available from [Releases](https://github.com/BYlbyshik/
 | **Instance library** | Keep separate game directories, use custom covers, browse screenshots, and manage each pack from its own page. |
 | **Mods & content** | Browse Modrinth projects and exact versions; install mods, resource packs, and shaders; search installed mods and recognize them by file hash. |
 | **Loaders & runtime** | Prepare Minecraft and Java, manage Fabric / Forge / NeoForge / Quilt profiles, and update a pack's loader. |
-| **Imports & sharing** | Discover common launcher installations, import existing packs, and share recipes with pinned content versions. |
-| **Friends & servers** | Use experimental LAN/VPN chat and pack sharing, local server management, and saved external servers. |
+| **Imports & sharing** | Discover common launcher installations, import existing packs, and preview and share .impack files with pinned versions and embedded offline files. |
+| **Friends & servers** | Use accepted LAN/VPN pack transfers with resumed downloads, chat, local servers, saved addresses and shared worlds. |
 | **Personalization** | Choose themes, colors, backgrounds, card styles, and profile decorations; use the skin editor and screenshot gallery. |
 | **Diagnostics** | Inspect launch errors and test the services the launcher needs, including supported fallback routes. |
 | **Optional extras** | Try the built-in arcade and cosmetic progression, or unlock the cosmetic collection in settings. |
@@ -32,7 +33,17 @@ Windows is the primary target. The launcher supports Belarusian, Ukrainian, Fren
 
 ## First launch
 
-Choose your language, confirm your local Minecraft nickname, then pick a performance preset. If you already use ImLauncher, the wizard starts with your existing profile and offers **Keep current settings**. Finish the wizard to save your choices. You can reopen it from Settings.
+Choose your language, confirm your local Minecraft nickname, then pick a performance preset or adjust memory, render distance, simulation and FPS using the custom sliders. If you already use ImLauncher, the wizard starts with your existing profile and offers **Keep current settings**. Finish the wizard to save your choices. You can reopen it from Settings.
+
+## Screenshots
+
+These are real native UI renders using a demonstration library. [View the Beta 20 gallery](docs/screenshots/beta20/README.md).
+
+![Instance actions](docs/screenshots/beta20/instance-actions.png)
+![Portable modpack preview](docs/screenshots/beta20/pack-import.png)
+![LAN exchange](docs/screenshots/beta20/lan-send.png)
+
+Read about [portable packs and LAN sharing](docs/SHARING.md) and [server management and recovery](docs/MULTISERVER.md).
 
 ## Settings behavior
 
@@ -63,7 +74,7 @@ cargo build --release --locked
 .\target\release\imlauncher.exe
 ```
 
-You can also use `scripts/build_windows.ps1`. The [Windows workflow](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml) runs the focused settings tests and produces a Windows build artifact.
+You can also use `scripts/build_windows.ps1`. The [Windows workflow](https://github.com/BYlbyshik/ImLauncher/actions/workflows/windows.yml) runs settings, localization, setup, LAN transfer and recovery checks and produces a Windows build artifact.
 
 ### Run the focused regression tests
 

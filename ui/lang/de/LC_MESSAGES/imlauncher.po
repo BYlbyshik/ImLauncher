@@ -3068,3 +3068,191 @@ msgstr "Ausschneiden"
 
 msgid "Select All"
 msgstr "Alles auswählen"
+
+msgctxt "setup"
+msgid "Current"
+msgstr "Aktuell"
+
+msgctxt "setup"
+msgid "Custom"
+msgstr "Eigene"
+
+msgctxt "setup"
+msgid "FPS limit"
+msgstr "FPS-Limit"
+
+msgctxt "setup"
+msgid "Game memory"
+msgstr "Arbeitsspeicher"
+
+msgctxt "setup"
+msgid "Powerful"
+msgstr "Leistungsstark"
+
+msgctxt "setup"
+msgid "Render distance"
+msgstr "Sichtweite"
+
+msgctxt "setup"
+msgid "Simulation distance"
+msgstr "Simulationsdistanz"
+
+msgctxt "setup"
+msgid "Up to 4 GB · 8 chunks · 60 FPS"
+msgstr "Bis zu 4 GB · 8 Chunks · 60 FPS"
+
+msgctxt "setup"
+msgid "Up to 6 GB · 14 chunks · 120 FPS"
+msgstr "Bis zu 6 GB · 14 Chunks · 120 FPS"
+
+msgctxt "setup"
+msgid "Up to 8 GB · 20 chunks · 144 FPS"
+msgstr "Bis zu 8 GB · 20 Chunks · 144 FPS"
+
+msgctxt "setup"
+msgid "chunks"
+msgstr "Chunks"
+
+msgctxt "update20"
+msgid "Accept and import"
+msgstr "Annehmen und importieren"
+
+msgctxt "update20"
+msgid "Check Minecraft and its loader"
+msgstr "Minecraft und Modloader prüfen"
+
+msgctxt "update20"
+msgid "Choose .impack file"
+msgstr ".impack-Datei wählen"
+
+msgctxt "update20"
+msgid "Choose a file to preview its contents."
+msgstr "Wähle eine Datei zur Inhaltsvorschau."
+
+msgctxt "update20"
+msgid "Choose an online friend"
+msgstr "Freund online auswählen"
+
+msgctxt "update20"
+msgid "Choose archive for a legacy link"
+msgstr "Archiv für alten Link wählen"
+
+msgctxt "update20"
+msgid "Cinema"
+msgstr "Kino"
+
+msgctxt "update20"
+msgid "Decline"
+msgstr "Ablehnen"
+
+msgctxt "update20"
+msgid "Download"
+msgstr "Herunterladen"
+
+msgctxt "update20"
+msgid "Downloads"
+msgstr "Downloads"
+
+msgctxt "update20"
+msgid "Export .impack"
+msgstr ".impack exportieren"
+
+msgctxt "update20"
+msgid "Import .impack"
+msgstr ".impack importieren"
+
+msgctxt "update20"
+msgid "Import this modpack"
+msgstr "Modpack importieren"
+
+msgctxt "update20"
+msgid "Included offline"
+msgstr "Offline enthalten"
+
+msgctxt "update20"
+msgid "LAN transfer with confirmation"
+msgstr "LAN-Übertragung mit Bestätigung"
+
+msgctxt "update20"
+msgid "Modpacks together"
+msgstr "Modpacks gemeinsam"
+
+msgctxt "update20"
+msgid "Mosaic"
+msgstr "Mosaik"
+
+msgctxt "update20"
+msgid "Offline"
+msgstr "Enthalten"
+
+msgctxt "update20"
+msgid "On this computer"
+msgstr "Auf diesem Computer"
+
+msgctxt "update20"
+msgid "PNG, JPG or WebP"
+msgstr "PNG, JPG oder WebP"
+
+msgctxt "update20"
+msgid "Pick a moment from this world"
+msgstr "Moment aus dieser Welt auswählen"
+
+msgctxt "update20"
+msgid "Portable modpack"
+msgstr "Portables Modpack"
+
+msgctxt "update20"
+msgid "Preview a file before importing"
+msgstr "Inhaltsvorschau vor dem Import"
+
+msgctxt "update20"
+msgid "Requires separate confirmation"
+msgstr "Separate Bestätigung erforderlich"
+
+msgctxt "update20"
+msgid "Reset appearance"
+msgstr "Aussehen zurücksetzen"
+
+msgctxt "update20"
+msgid "Review the contents. Receiving always needs your confirmation."
+msgstr "Prüfe den Inhalt. Der Empfang erfordert immer deine Zustimmung."
+
+msgctxt "update20"
+msgid "Saved addresses"
+msgstr "Gespeicherte Adressen"
+
+msgctxt "update20"
+msgid "Send an invitation"
+msgstr "Einladung senden"
+
+msgctxt "update20"
+msgid "Send to a friend"
+msgstr "An Freund senden"
+
+msgctxt "update20"
+msgid "Sharing and management"
+msgstr "Teilen und verwalten"
+
+msgctxt "update20"
+msgid "Show .impack in folder"
+msgstr ".impack im Ordner anzeigen"
+
+msgctxt "update20"
+msgid "Start a dedicated world"
+msgstr "Eigene Serverwelt erstellen"
+
+msgctxt "update20"
+msgid "Use the original artwork"
+msgstr "Originalcover wiederherstellen"
+
+msgctxt "update20"
+msgid "Versions and offline files in one pack"
+msgstr "Versionen und Offline-Dateien in einem Paket"
+
+msgctxt "update20"
+msgid "Your instance, your way"
+msgstr "Dein Modpack, dein Stil"
+
+msgctxt "update20"
+msgid "Custom files and settings"
+msgstr "Eigene Dateien und Einstellungen"

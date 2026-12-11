@@ -168,7 +168,7 @@ impl Default for ContentSettings {
             modrinth_api_base: "https://api.modrinth.com/v2".into(),
             modrinth_black_site: "https://modrinth.black".into(),
             mirror_api_base: None,
-            user_agent: "ImLauncher/0.2.0-beta.13".into(),
+            user_agent: "ImLauncher/0.2.0-beta.20".into(),
         }
     }
 }

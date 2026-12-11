@@ -382,7 +382,7 @@ msgid "Backup"
 msgstr "Резервная копия"
 
 msgid "Balanced"
-msgstr "Сбалансированный"
+msgstr "Баланс"
 
 msgctxt "variant-2"
 msgid "Balanced"
@@ -2993,7 +2993,7 @@ msgstr "Экономный"
 
 msgctxt "setup"
 msgid "Balanced"
-msgstr "Сбалансированный"
+msgstr "Баланс"
 
 msgctxt "setup"
 msgid "Quality"
@@ -3068,3 +3068,191 @@ msgstr "Вырезать"
 
 msgid "Select All"
 msgstr "Выделить всё"
+
+msgctxt "setup"
+msgid "Current"
+msgstr "Текущие"
+
+msgctxt "setup"
+msgid "Custom"
+msgstr "Свои"
+
+msgctxt "setup"
+msgid "FPS limit"
+msgstr "Лимит FPS"
+
+msgctxt "setup"
+msgid "Game memory"
+msgstr "Память игры"
+
+msgctxt "setup"
+msgid "Powerful"
+msgstr "Мощный"
+
+msgctxt "setup"
+msgid "Render distance"
+msgstr "Прорисовка"
+
+msgctxt "setup"
+msgid "Simulation distance"
+msgstr "Симуляция"
+
+msgctxt "setup"
+msgid "Up to 4 GB · 8 chunks · 60 FPS"
+msgstr "До 4 ГБ · 8 чанков · 60 FPS"
+
+msgctxt "setup"
+msgid "Up to 6 GB · 14 chunks · 120 FPS"
+msgstr "До 6 ГБ · 14 чанков · 120 FPS"
+
+msgctxt "setup"
+msgid "Up to 8 GB · 20 chunks · 144 FPS"
+msgstr "До 8 ГБ · 20 чанков · 144 FPS"
+
+msgctxt "setup"
+msgid "chunks"
+msgstr "чанков"
+
+msgctxt "update20"
+msgid "Accept and import"
+msgstr "Принять и импортировать"
+
+msgctxt "update20"
+msgid "Check Minecraft and its loader"
+msgstr "Проверить Minecraft и загрузчик"
+
+msgctxt "update20"
+msgid "Choose .impack file"
+msgstr "Выбрать файл .impack"
+
+msgctxt "update20"
+msgid "Choose a file to preview its contents."
+msgstr "Выбери файл для просмотра состава."
+
+msgctxt "update20"
+msgid "Choose an online friend"
+msgstr "Выбери друга в сети"
+
+msgctxt "update20"
+msgid "Choose archive for a legacy link"
+msgstr "Выбрать архив для старой ссылки"
+
+msgctxt "update20"
+msgid "Cinema"
+msgstr "Кинотеатр"
+
+msgctxt "update20"
+msgid "Decline"
+msgstr "Отклонить"
+
+msgctxt "update20"
+msgid "Download"
+msgstr "Скачать"
+
+msgctxt "update20"
+msgid "Downloads"
+msgstr "Загрузки"
+
+msgctxt "update20"
+msgid "Export .impack"
+msgstr "Экспорт .impack"
+
+msgctxt "update20"
+msgid "Import .impack"
+msgstr "Импорт .impack"
+
+msgctxt "update20"
+msgid "Import this modpack"
+msgstr "Импортировать сборку"
+
+msgctxt "update20"
+msgid "Included offline"
+msgstr "Внутри пакета"
+
+msgctxt "update20"
+msgid "LAN transfer with confirmation"
+msgstr "Передача по LAN с подтверждением"
+
+msgctxt "update20"
+msgid "Modpacks together"
+msgstr "Сборки вместе"
+
+msgctxt "update20"
+msgid "Mosaic"
+msgstr "Мозаика"
+
+msgctxt "update20"
+msgid "Offline"
+msgstr "В пакете"
+
+msgctxt "update20"
+msgid "On this computer"
+msgstr "На этом компьютере"
+
+msgctxt "update20"
+msgid "PNG, JPG or WebP"
+msgstr "PNG, JPG или WebP"
+
+msgctxt "update20"
+msgid "Pick a moment from this world"
+msgstr "Выбери момент из этого мира"
+
+msgctxt "update20"
+msgid "Portable modpack"
+msgstr "Переносимая сборка"
+
+msgctxt "update20"
+msgid "Preview a file before importing"
+msgstr "Просмотр состава перед импортом"
+
+msgctxt "update20"
+msgid "Requires separate confirmation"
+msgstr "Потребуется подтверждение"
+
+msgctxt "update20"
+msgid "Reset appearance"
+msgstr "Сбросить оформление"
+
+msgctxt "update20"
+msgid "Review the contents. Receiving always needs your confirmation."
+msgstr "Проверь состав. Приём всегда требует твоего согласия."
+
+msgctxt "update20"
+msgid "Saved addresses"
+msgstr "Сохранённые адреса"
+
+msgctxt "update20"
+msgid "Send an invitation"
+msgstr "Отправить приглашение"
+
+msgctxt "update20"
+msgid "Send to a friend"
+msgstr "Передать другу"
+
+msgctxt "update20"
+msgid "Sharing and management"
+msgstr "Обмен и управление"
+
+msgctxt "update20"
+msgid "Show .impack in folder"
+msgstr "Показать .impack в папке"
+
+msgctxt "update20"
+msgid "Start a dedicated world"
+msgstr "Создать отдельный мир"
+
+msgctxt "update20"
+msgid "Use the original artwork"
+msgstr "Вернуть исходную обложку"
+
+msgctxt "update20"
+msgid "Versions and offline files in one pack"
+msgstr "Версии и офлайн-файлы в одном пакете"
+
+msgctxt "update20"
+msgid "Your instance, your way"
+msgstr "Твоя сборка — твои правила"
+
+msgctxt "update20"
+msgid "Custom files and settings"
+msgstr "Сторонние файлы и настройки"

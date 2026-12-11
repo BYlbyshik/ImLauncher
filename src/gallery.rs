@@ -282,19 +282,15 @@ pub fn register(ui: &MainWindow, paths: AppPaths) {
         }
     });
     let weak = ui.as_weak();
-    let p = paths.clone();
     ui.on_choose_instance_cover(move |id| {
-        let Some(path) = rfd::FileDialog::new()
-            .set_title(crate::locale::tr("Обложка сборки"))
-            .add_filter(crate::locale::tr("Изображения"), &["png", "jpg", "jpeg", "webp"])
-            .pick_file()
-        else {
-            return;
-        };
-        if let Some(ui) = weak.upgrade() {
-            ui.invoke_set_instance_cover(id, path.to_string_lossy().to_string().into());
-        }
-        let _ = &p;
+        let w=weak.clone();
+        thread::spawn(move||{
+            let result=crate::dialogs::pick("image",crate::locale::tr("Обложка сборки"),&dirs::picture_dir().unwrap_or_default(),&std::sync::atomic::AtomicBool::new(false));
+            let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){match result {
+                Ok(Some(path))=>ui.invoke_set_instance_cover(id,path.to_string_lossy().to_string().into()),
+                Err(error)=>ui.set_status_text(error.into()),_=>{}
+            }});
+        });
     });
     let weak = ui.as_weak();
     let p = paths.clone();

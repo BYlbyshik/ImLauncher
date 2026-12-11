@@ -3,8 +3,8 @@
 IDI_IMLAUNCHER ICON "assets/imlauncher.ico"
 
 1 VERSIONINFO
- FILEVERSION 0,2,0,19
- PRODUCTVERSION 0,2,0,19
+ FILEVERSION 0,2,0,20
+ PRODUCTVERSION 0,2,0,20
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x2L
  FILEOS 0x40004L
@@ -17,11 +17,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "ImLauncher\0"
             VALUE "FileDescription", "ImLauncher\0"
-            VALUE "FileVersion", "0.2.0-beta.19\0"
+            VALUE "FileVersion", "0.2.0-beta.20\0"
             VALUE "InternalName", "ImLauncher\0"
             VALUE "OriginalFilename", "imlauncher.exe\0"
             VALUE "ProductName", "ImLauncher\0"
-            VALUE "ProductVersion", "0.2.0-beta.19\0"
+            VALUE "ProductVersion", "0.2.0-beta.20\0"
         END
     END
     BLOCK "VarFileInfo"

@@ -188,13 +188,13 @@ export component AtelierPage inherits Rectangle {
     if Studio.tab==0:Rectangle {x:30px;y:160px;width:parent.width - 60px;height:parent.height - 214px;background:transparent;
         SLineEdit {x:0px;y:0px;width:parent.width - 252px;height:38px;placeholder-text:@tr("Find a decoration");text<=>Studio.query;edited=>{Studio.command("filter","");}}
         ComboBox {x:parent.width - 240px;y:0px;width:240px;height:38px;model:[@tr("All"),@tr("Library"),@tr("Cards"),@tr("Instance menu"),@tr("Profile"),@tr("Decorations"),@tr("variant-2" => "Themes")];in property <[string]> choice-keys: ["Все", "Библиотека", "Карточки", "Меню сборки", "Профиль", "Декорации", "Темы"]; current-index: Studio.category == "Библиотека" ? 1 : Studio.category == "Карточки" ? 2 : Studio.category == "Меню сборки" ? 3 : Studio.category == "Профиль" ? 4 : Studio.category == "Декорации" ? 5 : Studio.category == "Темы" ? 6 : 0; selected(v)=>{ Studio.category = self.choice-keys[self.current-index]; Studio.command("filter","");}}
-        gallery:=ScrollView {y:54px;width:parent.width;height:parent.height - 54px;content-width:self.width;content-height:ceil(Studio.items.length/cols)*(256px+14px);property <int> cols:max(2,floor(self.width/270px));
-            for item[i] in Studio.items:Rectangle {x:mod(i,gallery.cols)*(gallery.width/gallery.cols);y:floor(i/gallery.cols)*270px;width:gallery.width/gallery.cols - 12px;height:256px;border-radius:16px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:item.active?Studio.accent:Studio.muted.with-alpha(0.2);
+        gallery:=ScrollView {y:54px;width:parent.width;height:parent.height - 54px;content-width:self.width;content-height:ceil(Studio.items.length/cols)*292px;property <int> cols:max(1,floor(self.width/310px));
+            for item[i] in Studio.items:Rectangle {x:mod(i,gallery.cols)*(gallery.width/gallery.cols);y:floor(i/gallery.cols)*292px;width:gallery.width/gallery.cols - 16px;height:274px;border-radius:16px;background:Studio.panel;PanelChrome{width:parent.width;height:parent.height;}border-width:1px;border-color:item.active?Studio.accent:Studio.muted.with-alpha(0.2);
                 Motif {x:12px;y:12px;width:parent.width - 24px;height:104px;slot:item.slot;variant:item.value;}
                 Text {x:16px;y:127px;width:parent.width - 32px;text:item.title;color:Studio.ink;font-size:16px;font-weight:600;overflow:elide;}
                 Text {x:16px;y:153px;width:parent.width - 32px;height:42px;text:item.description;color:Studio.muted;font-size:11px;wrap:word-wrap;overflow:elide;}
-                SButton {x:12px;y:208px;width:76px;height:34px;text:@tr("variant-2" => "Preview");clicked=>{Studio.command("preview",item.id);}}
-                SButton {x:96px;y:208px;width:parent.width - 108px;height:34px;active:item.active;enabled:!item.active;text:item.active?@tr("Equipped"):item.owned?@tr("Equip"):item.price+" ◆";clicked=>{Studio.command(item.owned?"equip":"buy",item.id);}}
+                SButton {x:12px;y:208px;width:110px;height:34px;text:@tr("variant-2" => "Preview");clicked=>{Studio.command("preview",item.id);}}
+                SButton {x:134px;y:208px;width:parent.width - 146px;height:34px;active:item.active;enabled:!item.active;text:item.active?@tr("Equipped"):item.owned?@tr("Equip"):item.price+" ◆";clicked=>{Studio.command(item.owned?"equip":"buy",item.id);}}
             }
         }
     }

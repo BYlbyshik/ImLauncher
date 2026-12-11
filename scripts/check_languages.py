@@ -41,6 +41,12 @@ def placeholders(value):
 
 def run():
     reference = read_po(ROOT / "ui/lang/ru/LC_MESSAGES/imlauncher.po")
+    native = set()
+    pattern = re.compile(r'@tr\(\s*(?:("(?:\\.|[^"\\])*")\s*=>\s*)?("(?:\\.|[^"\\])*")')
+    for source in (ROOT / "ui").rglob("*.slint"):
+        for context, key in pattern.findall(source.read_text(encoding="utf-8")):
+            native.add((json.loads(context) if context else "", json.loads(key)))
+    assert not native-reference.keys(), f"Untranslated native UI keys: {native-reference.keys()}"
     runtime_keys = None
     for code in LANGUAGES:
         path = ROOT / f"ui/lang/{code}/LC_MESSAGES/imlauncher.po"

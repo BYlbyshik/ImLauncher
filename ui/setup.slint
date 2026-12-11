@@ -1,3 +1,4 @@
+import { Slider } from "std-widgets.slint";
 import { VisualFX } from "visuals.slint";
 
 export struct SetupLanguage {
@@ -20,6 +21,7 @@ component SetupAction inherits Rectangle {
     in property <SetupPalette> colors;
     in property <string> text;
     in property <bool> primary;
+    in property <float> label-size: 14;
     in property <bool> enabled: true;
     callback clicked();
     forward-focus: keys;
@@ -42,7 +44,7 @@ component SetupAction inherits Rectangle {
             x: 8px; width: parent.width - 16px; height: parent.height;
             y: area.pressed ? 1px : 0px;
             text: root.text; color: root.enabled ? root.colors.text : root.colors.secondary;
-            font-weight: root.primary ? 600 : 500; font-size: 14px;
+            font-weight: root.primary ? 600 : 500; font-size: root.label-size * 1px;
             horizontal-alignment: center; vertical-alignment: center; accessible-role: none;
             animate y { duration: VisualFX.motion ? 75ms : 0ms; easing: ease-out; }
         }
@@ -110,6 +112,24 @@ component Choice inherits Rectangle {
     }
 }
 
+component SetupSlider inherits Rectangle {
+    in property <SetupPalette> colors;
+    in property <string> label;
+    in property <string> suffix;
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <int> step: 1;
+    in-out property <int> value;
+    height: 45px;
+    Text { x: 0px; y: 1px; text: root.label; color: root.colors.secondary; font-size: 12px; }
+    Text { x: parent.width - 115px; y: 1px; width: 115px; text: root.value + " " + root.suffix; color: root.colors.text; horizontal-alignment: right; font-size: 12px; font-weight: 600; }
+    Slider {
+        y: 20px; width: parent.width; height: 22px;
+        minimum: root.minimum; maximum: root.maximum; value: root.value;
+        changed(value) => { root.value = min(root.maximum, max(root.minimum, round(value / root.step) * root.step)); }
+    }
+}
+
 export component SetupWizard inherits Rectangle {
     in property <SetupPalette> colors;
     in property <[SetupLanguage]> languages;
@@ -120,6 +140,11 @@ export component SetupWizard inherits Rectangle {
     in-out property <int> preset;
     in-out property <string> error-message;
     in property <bool> valid-name;
+    in property <int> max-memory: 8192;
+    in-out property <int> memory: 4096;
+    in-out property <int> render: 12;
+    in-out property <int> simulation: 8;
+    in-out property <int> fps: 120;
     callback finish();
     background: @linear-gradient(135deg, colors.surface 0%, colors.background 70%);
 
@@ -221,16 +246,27 @@ export component SetupWizard inherits Rectangle {
                 color: root.nickname == "" || root.valid-name ? root.colors.secondary : root.colors.danger; font-size: 13px;
             }
         }
-        if root.step == 2: VerticalLayout {
-            x: 32px; y: 198px; width: parent.width - 64px; height: 222px; spacing: 6px;
-            for option[index] in [
-                { label: @tr("setup" => "Keep current settings"), info: @tr("setup" => "Use your existing launcher configuration") },
-                { label: @tr("setup" => "Light"), info: @tr("setup" => "Up to 3 GB · 8 chunks · 60 FPS") },
-                { label: @tr("setup" => "Balanced"), info: @tr("setup" => "Up to 4 GB · 12 chunks · 120 FPS") },
-                { label: @tr("setup" => "Quality"), info: @tr("setup" => "Up to 6 GB · 20 chunks · 144 FPS") }
-            ]: Choice {
-                colors: root.colors; title: option.label; detail: option.info;
-                selected: root.preset == index; choose => { root.preset = index; }
+        if root.step == 2: Rectangle {
+            x: 32px; y: 198px; width: parent.width - 64px; height: 222px;
+            HorizontalLayout { x: 0px; y: 0px; height: 36px; width: parent.width; spacing: 5px;
+                for name[index] in [@tr("setup" => "Current"), @tr("setup" => "Light"), @tr("setup" => "Balanced"), @tr("setup" => "Powerful"), @tr("setup" => "Custom")]: SetupAction {
+                    colors: root.colors; text: name; primary: root.preset == index; label-size: 12;
+                    clicked => { root.preset = index; }
+                }
+            }
+            if root.preset != 4: Text {
+                y: 64px; width: parent.width; height: 100px; color: root.colors.secondary; font-size: 15px; wrap: word-wrap;
+                text: root.preset == 0 ? @tr("setup" => "Use your existing launcher configuration") :
+                    root.preset == 1 ? @tr("setup" => "Up to 4 GB · 8 chunks · 60 FPS") :
+                    root.preset == 2 ? @tr("setup" => "Up to 6 GB · 14 chunks · 120 FPS") :
+                    @tr("setup" => "Up to 8 GB · 20 chunks · 144 FPS");
+            }
+            if root.preset == 4: VerticalLayout {
+                y: 42px; width: parent.width; height: 180px; spacing: 0px;
+                SetupSlider { colors: root.colors; label: @tr("setup" => "Game memory"); suffix: "MB"; minimum: 1024; maximum: root.max-memory; step: 512; value <=> root.memory; }
+                SetupSlider { colors: root.colors; label: @tr("setup" => "Render distance"); suffix: @tr("setup" => "chunks"); minimum: 2; maximum: 32; value <=> root.render; }
+                SetupSlider { colors: root.colors; label: @tr("setup" => "Simulation distance"); suffix: @tr("setup" => "chunks"); minimum: 2; maximum: 32; value <=> root.simulation; }
+                SetupSlider { colors: root.colors; label: @tr("setup" => "FPS limit"); minimum: 30; maximum: 260; step: 10; value <=> root.fps; }
             }
         }
         if root.error-message != "": Text {

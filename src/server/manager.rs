@@ -69,7 +69,9 @@ impl ManagedServer {
     }
 
     pub fn is_running(&self) -> bool {
-        self.child.lock().ok().and_then(|mut c| c.try_wait().ok()).flatten().is_none()
+        let running=self.child.lock().ok().is_some_and(|mut child| matches!(child.try_wait(),Ok(None)));
+        if !running { self.ready.store(false,Ordering::Relaxed);if let Ok(mut players)=self.players.lock(){players.clear();} }
+        running
     }
 
     pub fn start(java: &Path, server_dir: &Path, max_memory_mb: u32, jar_name: &str) -> io::Result<Self> {

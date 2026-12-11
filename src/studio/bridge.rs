@@ -227,6 +227,7 @@ pub fn register(ui: &MainWindow, paths: AppPaths, config: Arc<Mutex<AppConfig>>)
     };
     let store = Rc::new(RefCell::new(store));
     update(ui, &store.borrow());
+    let weak_reset=ui.as_weak();ui.on_reset_appearance(move||if let Some(ui)=weak_reset.upgrade(){ui.global::<Studio>().invoke_command("reset-style".into(),"".into());});
     let session = Rc::new(RefCell::new(Session::default()));
     let weak = ui.as_weak();
     let st = store.clone();
@@ -244,7 +245,14 @@ pub fn register(ui: &MainWindow, paths: AppPaths, config: Arc<Mutex<AppConfig>>)
             "effects"=>{store.change(|state|{state.style.effects=arg.parse::<u8>().unwrap_or(2).min(2);Ok(())})?;Ok(crate::locale::tr("Эффекты нажатия настроены").into())},
             "sounds"=>{store.change(|state|{state.style.sounds=arg=="on";Ok(())})?;Ok(crate::locale::tr("Звуки аркады настроены").into())},"intensity"=>{store.change(|state|{state.style.intensity=arg.parse::<u8>().unwrap_or(55).min(100);Ok(())})?;Ok(String::new())},
             "motion"=>{store.change(|state|{state.style.motion=arg=="on";Ok(())})?;Ok(crate::locale::tr("Настройка движения сохранена").into())},
-            "reset-style"=>{store.change(|state|{state.style=Style::default();Ok(())})?;Ok(crate::locale::tr("Формы сброшены. Покупки и цвета сохранены.").into())},
+            "reset-style"=>{
+                let mut guard=cfg.lock().map_err(|_|"Settings are busy")?;
+                let mut next=guard.clone();next.appearance=Default::default();
+                store.change(|state|{state.style=Style::default();Ok(())})?;
+                next.save(&p).map_err(|e|e.to_string())?;*guard=next.clone();
+                s.preview=None;g.set_live_id("".into());g.set_preview_id("".into());
+                crate::apply_appearance_to_ui(&ui,&next.appearance);
+                Ok(crate::locale::text("Оформление сброшено. Покупки и прогресс сохранены.","Appearance reset. Purchases and progress preserved.").into())},
             "title"=>{let title=arg.chars().filter(|c|!c.is_control()).take(36).collect::<String>();store.change(|state|{state.profile_title=title;Ok(())})?;Ok(crate::locale::tr("Титул сохранён").into())},
             "daily"=>{let day=chrono::Local::now().format("%Y%m%d").to_string().parse().unwrap_or(0);store.change(|state|state.daily(day))?;Ok(crate::locale::tr("Подарок: +75 изумрудов").into())},
             "export"=>{if let Some(file)=rfd::FileDialog::new().add_filter(crate::locale::tr("Стиль ImLauncher"),&["json"]).set_file_name("ImLauncher-style.json").save_file(){let bytes=serde_json::to_vec_pretty(&store.state.style).map_err(|e|e.to_string())?;crate::core::files::atomic_write(&file,&bytes).map_err(|e|e.to_string())?;}Ok(crate::locale::tr("Экспорт содержит только оформление, без профиля и валюты").into())},

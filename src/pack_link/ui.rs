@@ -1,35 +1,88 @@
-use std::{path::{Path,PathBuf},sync::{Arc,Mutex,atomic::{AtomicU64,Ordering}},thread};
-use slint::ComponentHandle;
+use std::{path::{Path,PathBuf},sync::{Arc,Mutex,atomic::{AtomicBool,Ordering}},thread};
+use slint::{ComponentHandle,ModelRc,VecModel};
 use crate::{MainWindow,core::{paths::AppPaths,config::{AppConfig,load_instances}}};
 use super::*;
-
+#[derive(Default)]
+struct State { file:Option<PathBuf>, recipe:Option<Recipe>, extra:Option<PathBuf>, legacy:bool }
+pub fn contents(ui:&MainWindow,recipe:&Recipe) {
+    ui.set_pack_dialog_name(recipe.name.clone().into());
+    ui.set_pack_dialog_version(format!("Minecraft {} · {} {}",recipe.minecraft,recipe.loader.label(),recipe.loader_version.as_deref().unwrap_or("")).into());
+    let online=recipe.files.iter().filter(|f|f.source.is_some()).count();
+    ui.set_pack_online_count(online as i32);ui.set_pack_offline_count((recipe.files.len()-online) as i32);
+    ui.set_pack_content_rows(ModelRc::new(VecModel::from(portable::rows(recipe))));
+}
+fn progress(weak:slint::Weak<MainWindow>,stage:&str) {
+    let stage=stage.to_string();let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_pack_dialog_status(stage.into());});
+}
 pub fn register(ui:&MainWindow,paths:AppPaths,config:Arc<Mutex<AppConfig>>){
-    let state:Arc<Mutex<Option<(Export,PathBuf)>>>=Arc::new(Mutex::new(None));
-    let generation=Arc::new(AtomicU64::new(0));
-    let weak=ui.as_weak();let p=paths.clone();let cfg=config.clone();let saved=state.clone();let serial=generation.clone();
+    let state=Arc::new(Mutex::new(State::default()));
+    let cancel=Arc::new(AtomicBool::new(false));
+    let c=cancel.clone();ui.on_cancel_pack_operation(move||c.store(true,Ordering::Relaxed));
+    let weak=ui.as_weak();let p=paths.clone();let cfg=config.clone();let saved=state.clone();let c=cancel.clone();
     ui.on_share_instance_link(move|id|{
-        let ticket=serial.fetch_add(1,Ordering::SeqCst)+1;*saved.lock().unwrap()=None;
-        if let Some(ui)=weak.upgrade(){ui.set_pack_dialog_open(true);ui.set_pack_dialog_mode("export".into());ui.set_pack_dialog_busy(true);ui.set_pack_dialog_ready(false);ui.set_pack_link_text("".into());ui.set_pack_dialog_summary(crate::locale::tr("Фиксируем точные файлы и версии сборки…").into());ui.set_pack_dialog_status("".into());ui.set_pack_extra_count(0);}
-        let id=id.to_string();let p=p.clone();let settings=cfg.lock().unwrap().content.clone();let saved=saved.clone();let serial=serial.clone();let w=weak.clone();
+        let Some(ui)=weak.upgrade()else{return};if ui.get_pack_dialog_busy(){return}
+        c.store(false,Ordering::Relaxed);*saved.lock().unwrap()=State::default();
+        ui.set_pack_dialog_open(true);ui.set_pack_dialog_mode("export".into());ui.set_pack_dialog_busy(true);ui.set_pack_dialog_ready(false);
+        ui.set_pack_legacy_import(false);ui.set_pack_content_rows(Default::default());ui.set_pack_dialog_name("".into());ui.set_pack_dialog_version("".into());
+        ui.set_pack_online_count(0);ui.set_pack_offline_count(0);ui.set_pack_extra_count(0);
+        ui.set_pack_dialog_summary(crate::locale::text("Фиксируем версии и проверяем файлы…","Locking versions and checking files…").into());ui.set_pack_dialog_status("".into());
+        let id=id.to_string();let p=p.clone();let settings=cfg.lock().unwrap().content.clone();let saved=saved.clone();let w=weak.clone();let c=c.clone();
         thread::spawn(move||{
-            let result=(||{let i=load_instances(&p).map_err(|e|e.to_string())?.into_iter().find(|i|i.id.to_string()==id).ok_or(crate::locale::tr("Сборка не найдена"))?;let root=i.game_dir.clone();let w=w.clone();let export=super::export(&i,&settings,&p.root.join("exports"),move|stage|{let w=w.clone();let stage=stage.to_string();let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_status(stage.into());});})?;Ok::<_,String>((export,root))})();
-            let _=slint::invoke_from_event_loop(move||{if serial.load(Ordering::SeqCst)!=ticket{return}if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{Ok((e,root))=>{let count=extras(&e.recipe);ui.set_pack_dialog_summary(crate::locale::formatted("{}\nИсключено личных/служебных файлов: {}", &[format!("{}", summary(&e.recipe)), format!("{}", e.excluded.len())], &[]).into());ui.set_pack_link_text(e.link.clone().into());ui.set_pack_extra_count(count as i32);ui.set_pack_dialog_ready(true);ui.set_pack_dialog_status(e.lookup_warning.clone().unwrap_or_else(||if count>0{crate::locale::tr("Ссылка готова. Создай дополнительный архив и передай его вместе со ссылкой.").into()}else{crate::locale::tr("Ссылка готова: отдельный архив не требуется.").into()}).into());*saved.lock().unwrap()=Some((e,root));},Err(e)=>ui.set_pack_dialog_status(e.into())}}});
+            let _scope=crate::downloads::Scope::inherit(Some(c));
+            let result=(||{let i=load_instances(&p).map_err(|e|e.to_string())?.into_iter().find(|i|i.id.to_string()==id).ok_or("Instance not found")?;
+                let e=super::export(&i,&settings,&p.root.join("exports"),|stage|progress(w.clone(),stage))?;
+                let path=portable::create(&e,&i.game_dir)?;Ok::<_,String>((e,path))})();
+            let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{
+                Ok((e,file))=>{contents(&ui,&e.recipe);ui.set_pack_dialog_ready(true);ui.set_pack_dialog_summary(crate::locale::text("Точные версии и SHA-512. Личные данные исключены.","Exact versions and SHA-512. Personal data excluded.").into());
+                    ui.set_pack_dialog_status(crate::locale::text("Готов один файл .impack. Передай его другу для предварительного просмотра и импорта.","Your .impack file is ready. Send it to a friend to preview and import.").into());
+                    *saved.lock().unwrap()=State{file:Some(file),recipe:Some(e.recipe),..Default::default()};},
+                Err(e)=>ui.set_pack_dialog_status(crate::locale::display(&e).into())}});
         });
     });
-    let weak=ui.as_weak();ui.on_copy_pack_link(move||{if let Some(ui)=weak.upgrade(){let result=arboard::Clipboard::new().and_then(|mut c|c.set_text(ui.get_pack_link_text().to_string()));ui.set_pack_dialog_status(match result{Ok(())=>crate::locale::tr("Ссылка скопирована. Если она не помещается в сообщение, передай файл «Ссылка.impack».").into(),Err(e)=>crate::locale::formatted("Не удалось скопировать: {e}. Выдели поле и скопируй его вручную.", &[], &[("e", format!("{}", e))]).into()});}});
-    let weak=ui.as_weak();let saved=state.clone();ui.on_create_pack_extra_archive(move||{
-        let Some((e,root))=saved.lock().unwrap().clone()else{return};let w=weak.clone();if let Some(ui)=w.upgrade(){if ui.get_pack_dialog_busy(){return}ui.set_pack_dialog_busy(true);ui.set_pack_dialog_status(crate::locale::tr("Собираем дополнительный архив и проверяем файлы…").into());}
-        thread::spawn(move||{let result=archive(&e,&root).and_then(|p|{crate::open_in_file_manager(&p).map_err(|e|e.to_string())?;Ok(p)});let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);ui.set_pack_dialog_status(match result{Ok(p)=>crate::locale::formatted("Архив готов и показан в проводнике: {}", &[format!("{}", p.display())], &[]).into(),Err(e)=>e.into()});});});
+    let weak=ui.as_weak();let saved=state.clone();ui.on_show_pack_link_file(move||{
+        if let Some(file)=saved.lock().unwrap().file.as_ref(){if let Err(err)=crate::open_in_file_manager(file){if let Some(ui)=weak.upgrade(){ui.set_pack_dialog_status(err.to_string().into());}}}
     });
-    let weak=ui.as_weak();let saved=state;ui.on_show_pack_link_file(move||{if let Some((e,_))=saved.lock().unwrap().as_ref(){if let Err(err)=crate::open_in_file_manager(&e.directory.join(crate::locale::tr("Ссылка.impack"))){if let Some(ui)=weak.upgrade(){ui.set_pack_dialog_status(err.to_string().into());}}}});
-    let weak=ui.as_weak();ui.on_preview_pack_link(move|text|{if let Some(ui)=weak.upgrade(){match decode(&text){Ok(r)=>{ui.set_pack_dialog_ready(true);ui.set_pack_extra_count(extras(&r) as i32);ui.set_pack_extra_path("".into());ui.set_pack_dialog_summary(summary(&r).into());ui.set_pack_dialog_status(if extras(&r)>0{crate::locale::tr("Выбери дополнительный ZIP отправителя. Без него точная копия не будет создана.")}else{crate::locale::tr("Состав проверен. Можно импортировать точные файлы.")}.into());},Err(e)=>{ui.set_pack_dialog_ready(false);ui.set_pack_dialog_status(e.into());}}}});
-    let weak=ui.as_weak();ui.on_choose_pack_link_file(move||{if let Some(path)=rfd::FileDialog::new().add_filter(crate::locale::tr("Ссылка ImLauncher"),&["impack","txt"]).pick_file(){let result=std::fs::File::open(path).map_err(|e|e.to_string()).and_then(|f|{let mut s=String::new();f.take(2*1024*1024+1).read_to_string(&mut s).map_err(|e|e.to_string())?;if s.len()>2*1024*1024{return Err(crate::locale::tr("Файл ссылки слишком большой").into())}Ok(s)});if let Some(ui)=weak.upgrade(){match result{Ok(s)=>{ui.set_pack_link_text(s.clone().into());ui.invoke_preview_pack_link(s.into());},Err(e)=>ui.set_pack_dialog_status(e.into())}}}});
-    let weak=ui.as_weak();ui.on_choose_pack_extra_file(move||{if let Some(path)=rfd::FileDialog::new().add_filter(crate::locale::tr("Дополнительные файлы сборки"),&["zip"]).pick_file(){if let Some(ui)=weak.upgrade(){ui.set_pack_extra_path(path.to_string_lossy().to_string().into());ui.set_pack_dialog_status(crate::locale::tr("Архив выбран. Перед импортом будут проверены его состав и все контрольные суммы.").into());}}});
-    let weak=ui.as_weak();ui.on_import_pack_link(move|text,extra|{
-        let recipe=match decode(&text){Ok(r)=>r,Err(e)=>{if let Some(ui)=weak.upgrade(){ui.set_pack_dialog_status(e.into());}return}};
-        if let Some(ui)=weak.upgrade(){if ui.get_pack_dialog_busy(){return}ui.set_pack_dialog_busy(true);ui.set_pack_dialog_status(crate::locale::tr("Проверяем полноту и контрольные суммы…").into());}
-        let p=paths.clone();let settings=config.lock().unwrap().content.clone();let w=weak.clone();let extra=(!extra.is_empty()).then(||PathBuf::from(extra.as_str()));
-        thread::spawn(move||{let status=w.clone();let result=super::import(&p,&recipe,extra.as_deref(),&settings,move|stage|{let w=status.clone();let stage=stage.to_string();let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_status(stage.into());});});let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{Ok(i)=>{crate::populate_instances(&ui,&p);ui.set_pack_dialog_mode("done".into());ui.set_pack_dialog_summary(crate::locale::formatted("Сборка «{}» создана. Все {} файлов проверены по SHA-512.\nMinecraft {} · {} {}", &[format!("{}", i.name), format!("{}", recipe.files.len()), format!("{}", i.minecraft_version), format!("{}", i.loader.label()), format!("{}", i.loader_version.as_deref().unwrap_or(""))], &[]).into());ui.set_pack_dialog_status(crate::locale::tr("Открой сборку в библиотеке. Игра автоматически не запускается.").into());},Err(e)=>ui.set_pack_dialog_status(e.into())}});});
+    let weak=ui.as_weak();let saved=state.clone();let c=cancel.clone();
+    ui.on_choose_pack_link_file(move||{
+        let Some(ui)=weak.upgrade()else{return};if ui.get_pack_dialog_busy(){return}
+        c.store(false,Ordering::Relaxed);ui.set_pack_dialog_busy(true);ui.set_pack_dialog_ready(false);ui.set_pack_dialog_status(crate::locale::text("Выбери файл сборки…","Choose a modpack file…").into());
+        let w=weak.clone();let saved=saved.clone();let c=c.clone();
+        thread::spawn(move||{
+            let result=(||{
+                let Some(path)=crate::dialogs::pick("impack","ImLauncher · .impack",&dirs::download_dir().unwrap_or_default(),&c)?else{return Ok(None)};
+                let mut magic=[0u8;2];fs::File::open(&path).map_err(|e|e.to_string())?.read_exact(&mut magic).map_err(|e|e.to_string())?;
+                let legacy=magic!=*b"PK";
+                let recipe=if legacy{let mut bytes=Vec::new();fs::File::open(&path).map_err(|e|e.to_string())?.take(2*1024*1024+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;if bytes.len()>2*1024*1024{return Err("Legacy link is too large".into())}decode(std::str::from_utf8(&bytes).map_err(|e|e.to_string())?)?}else{portable::inspect(&path)?};
+                Ok::<_,String>(Some((path,recipe,legacy)))})();
+            let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{
+                Ok(Some((path,recipe,legacy)))=>{contents(&ui,&recipe);ui.set_pack_extra_count(if legacy{extras(&recipe)as i32}else{0});ui.set_pack_legacy_import(legacy);
+                    ui.set_pack_extra_path(if legacy{"".into()}else{path.to_string_lossy().to_string().into()});ui.set_pack_dialog_ready(true);
+                    ui.set_pack_dialog_summary(crate::locale::text("Состав проверен. Каждый файл будет проверен перед установкой.","Contents checked. Every file will be verified before installation.").into());
+                    ui.set_pack_dialog_status(if legacy&&extras(&recipe)>0{crate::locale::text("Это старая ссылка. Выбери ZIP отправителя с дополнительными файлами.","This is a legacy link. Choose the sender's ZIP with additional files.")}else{crate::locale::text("Будет создана новая сборка. Существующие сборки сохранятся.","A new instance will be created. Existing instances are preserved.")}.into());
+                    *saved.lock().unwrap()=State{file:Some(path),recipe:Some(recipe),extra:None,legacy};},
+                Ok(None)=>ui.set_pack_dialog_status(crate::locale::text("Выбор отменён.","Selection cancelled.").into()),Err(e)=>ui.set_pack_dialog_status(e.into())}});
+        });
+    });
+    let weak=ui.as_weak();let saved=state.clone();let c=cancel.clone();ui.on_choose_pack_extra_file(move||{
+        let Some(ui)=weak.upgrade()else{return};if ui.get_pack_dialog_busy(){return}ui.set_pack_dialog_busy(true);c.store(false,Ordering::Relaxed);
+        let w=weak.clone();let saved=saved.clone();let c=c.clone();thread::spawn(move||{
+            let result=crate::dialogs::pick("zip","ImLauncher · ZIP",&dirs::download_dir().unwrap_or_default(),&c);
+            let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{Ok(Some(path))=>{ui.set_pack_extra_path(path.to_string_lossy().to_string().into());saved.lock().unwrap().extra=Some(path);},Err(e)=>ui.set_pack_dialog_status(e.into()),_=>{}}});
+        });
+    });
+    let weak=ui.as_weak();let saved=state;let c=cancel;ui.on_import_pack_link(move|_,_|{
+        let (file,recipe,extra,legacy)={let s=saved.lock().unwrap();let(Some(file),Some(recipe))=(s.file.clone(),s.recipe.clone())else{return};(file,recipe,s.extra.clone(),s.legacy)};
+        let Some(ui)=weak.upgrade()else{return};if ui.get_pack_dialog_busy(){return}ui.set_pack_dialog_busy(true);c.store(false,Ordering::Relaxed);
+        let p=paths.clone();let settings=config.lock().unwrap().content.clone();let w=weak.clone();let c=c.clone();
+        thread::spawn(move||{
+            let _scope=crate::downloads::Scope::inherit(Some(c));
+            let result=if legacy{super::import(&p,&recipe,extra.as_deref(),&settings,|s|progress(w.clone(),s))}else{portable::import(&p,&file,&settings,|s|progress(w.clone(),s))};
+            let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{Ok(i)=>{
+                crate::populate_instances(&ui,&p);ui.set_pack_dialog_mode("done".into());ui.set_pack_dialog_ready(false);
+                ui.set_pack_dialog_summary(crate::locale::text("Сборка создана. Все файлы проверены по SHA-512.","Instance created. All files verified with SHA-512.").into());
+                ui.set_pack_dialog_status(format!("{} · Minecraft {} · {}",i.name,i.minecraft_version,i.loader.label()).into());
+            },Err(e)=>ui.set_pack_dialog_status(crate::locale::display(&e).into())}});
+        });
     });
 }
 

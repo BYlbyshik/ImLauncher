@@ -2,9 +2,9 @@ use super::models::LaunchSettings;
 
 pub fn apply_preset(game: &mut LaunchSettings, preset: i32, physical_mb: u64) {
     let (heap, render, simulation, fps): (u64, u32, u32, u32) = match preset {
-        1 => (3072, 8, 5, 60),
-        2 => (4096, 12, 8, 120),
-        3 => (6144, 20, 10, 144),
+        1 => (4096, 8, 5, 60),
+        2 => (6144, 14, 8, 120),
+        3 => (8192, 20, 10, 144),
         _ => return,
     };
     game.max_memory_mb = heap.min((physical_mb / 2).max(1024)) as u32;

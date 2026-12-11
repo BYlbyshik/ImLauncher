@@ -3068,3 +3068,191 @@ msgstr "Выразаць"
 
 msgid "Select All"
 msgstr "Вылучыць усё"
+
+msgctxt "setup"
+msgid "Current"
+msgstr "Бягучыя"
+
+msgctxt "setup"
+msgid "Custom"
+msgstr "Уласныя"
+
+msgctxt "setup"
+msgid "FPS limit"
+msgstr "Ліміт FPS"
+
+msgctxt "setup"
+msgid "Game memory"
+msgstr "Памяць гульні"
+
+msgctxt "setup"
+msgid "Powerful"
+msgstr "Магутны"
+
+msgctxt "setup"
+msgid "Render distance"
+msgstr "Далёкасць прамалёўкі"
+
+msgctxt "setup"
+msgid "Simulation distance"
+msgstr "Далёкасць сімуляцыі"
+
+msgctxt "setup"
+msgid "Up to 4 GB · 8 chunks · 60 FPS"
+msgstr "Да 4 ГБ · 8 чанкаў · 60 FPS"
+
+msgctxt "setup"
+msgid "Up to 6 GB · 14 chunks · 120 FPS"
+msgstr "Да 6 ГБ · 14 чанкаў · 120 FPS"
+
+msgctxt "setup"
+msgid "Up to 8 GB · 20 chunks · 144 FPS"
+msgstr "Да 8 ГБ · 20 чанкаў · 144 FPS"
+
+msgctxt "setup"
+msgid "chunks"
+msgstr "чанкаў"
+
+msgctxt "update20"
+msgid "Accept and import"
+msgstr "Прыняць і імпартаваць"
+
+msgctxt "update20"
+msgid "Check Minecraft and its loader"
+msgstr "Праверыць Minecraft і загрузчык"
+
+msgctxt "update20"
+msgid "Choose .impack file"
+msgstr "Выбраць файл .impack"
+
+msgctxt "update20"
+msgid "Choose a file to preview its contents."
+msgstr "Выберы файл для прагляду змесціва."
+
+msgctxt "update20"
+msgid "Choose an online friend"
+msgstr "Выберы сябра ў сетцы"
+
+msgctxt "update20"
+msgid "Choose archive for a legacy link"
+msgstr "Выбраць архіў для старой спасылкі"
+
+msgctxt "update20"
+msgid "Cinema"
+msgstr "Кінатэатр"
+
+msgctxt "update20"
+msgid "Decline"
+msgstr "Адхіліць"
+
+msgctxt "update20"
+msgid "Download"
+msgstr "Спампаваць"
+
+msgctxt "update20"
+msgid "Downloads"
+msgstr "Спампоўкі"
+
+msgctxt "update20"
+msgid "Export .impack"
+msgstr "Экспарт .impack"
+
+msgctxt "update20"
+msgid "Import .impack"
+msgstr "Імпарт .impack"
+
+msgctxt "update20"
+msgid "Import this modpack"
+msgstr "Імпартаваць зборку"
+
+msgctxt "update20"
+msgid "Included offline"
+msgstr "Унутры пакета"
+
+msgctxt "update20"
+msgid "LAN transfer with confirmation"
+msgstr "Перадача па LAN з пацвярджэннем"
+
+msgctxt "update20"
+msgid "Modpacks together"
+msgstr "Зборкі разам"
+
+msgctxt "update20"
+msgid "Mosaic"
+msgstr "Мазаіка"
+
+msgctxt "update20"
+msgid "Offline"
+msgstr "У пакеце"
+
+msgctxt "update20"
+msgid "On this computer"
+msgstr "На гэтым камп'ютары"
+
+msgctxt "update20"
+msgid "PNG, JPG or WebP"
+msgstr "PNG, JPG або WebP"
+
+msgctxt "update20"
+msgid "Pick a moment from this world"
+msgstr "Выберы момант з гэтага свету"
+
+msgctxt "update20"
+msgid "Portable modpack"
+msgstr "Пераносная зборка"
+
+msgctxt "update20"
+msgid "Preview a file before importing"
+msgstr "Прагляд змесціва перад імпартам"
+
+msgctxt "update20"
+msgid "Requires separate confirmation"
+msgstr "Патрэбна асобнае пацвярджэнне"
+
+msgctxt "update20"
+msgid "Reset appearance"
+msgstr "Скінуць афармленне"
+
+msgctxt "update20"
+msgid "Review the contents. Receiving always needs your confirmation."
+msgstr "Правер змесціва. Прыём заўсёды патрабуе тваёй згоды."
+
+msgctxt "update20"
+msgid "Saved addresses"
+msgstr "Захаваныя адрасы"
+
+msgctxt "update20"
+msgid "Send an invitation"
+msgstr "Адправіць запрашэнне"
+
+msgctxt "update20"
+msgid "Send to a friend"
+msgstr "Перадаць сябру"
+
+msgctxt "update20"
+msgid "Sharing and management"
+msgstr "Абмен і кіраванне"
+
+msgctxt "update20"
+msgid "Show .impack in folder"
+msgstr "Паказаць .impack у папцы"
+
+msgctxt "update20"
+msgid "Start a dedicated world"
+msgstr "Стварыць асобны свет"
+
+msgctxt "update20"
+msgid "Use the original artwork"
+msgstr "Вярнуць зыходную вокладку"
+
+msgctxt "update20"
+msgid "Versions and offline files in one pack"
+msgstr "Версіі і афлайн-файлы ў адным пакеце"
+
+msgctxt "update20"
+msgid "Your instance, your way"
+msgstr "Твая зборка — твае правілы"
+
+msgctxt "update20"
+msgid "Custom files and settings"
+msgstr "Староннія файлы і налады"

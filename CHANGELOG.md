@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0-beta.20 — 2026-12-11
+
+- Replace new link exports with a single .impack file containing a locked download recipe and unavailable offline files.
+- Preview Modrinth projects with names, versions and embedded artwork, followed by custom files with full filenames. Pin every content file by SHA-512.
+- Add accepted friend-to-friend pack transfers over LAN/VPN, cancellation, resumed container transfers and individual file verification. Catalog files download directly from Modrinth.
+- Redesign the instance actions menu, remove coarse card trims, add Cinema and Mosaic library layouts, and space out the cosmetic store.
+- Add appearance reset while retaining purchases and progression.
+- Add higher first-run performance presets and custom RAM, render, simulation and FPS sliders.
+- Isolate Windows file/folder pickers from the launcher UI, including zapret, backgrounds and covers.
+- Add server-library filters, improve small-window controls, limit MultiServer connections and retry interrupted world files.
+- Retain previous changed world files and roll back failed application; prepare server mod replacements before swapping directories.
+- Improve discovery route deduplication and peer retention; clear stopped server runtime status.
+- Refresh the Windows icon and keep the new controls translated in all seven supported languages.
+
 ## 0.2.0-beta.19 — 2026-12-03
 
 - Added Belarusian, Ukrainian, French, German, and Italian across launcher menus, setup, status messages, imports, skins, servers, and diagnostics.

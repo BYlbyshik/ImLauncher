@@ -96,6 +96,10 @@ struct ScreenshotEntry {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let arguments=std::env::args().collect::<Vec<_>>();
+    if crate::dialogs::run_helper(&arguments)? { return Ok(()); }
+    if let Some(index) = arguments.iter().position(|arg| arg == "--probe-exchange") {
+        return crate::imlink::exchange::probe::run(Path::new(arguments.get(index+1).ok_or("Missing report directory")?));
+    }
     if let Some(index) = arguments.iter().position(|arg| arg == "--probe-setup") {
         let output = arguments.get(index + 1).ok_or("Specify a screenshot output directory")?;
         return crate::ui_preview::setup::run(Path::new(output));
@@ -278,6 +282,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
+    let pack_exchange = crate::imlink::exchange::Exchange::start(imlink_enabled.clone(), imlink_social.clone(), imlink_presence.clone(), Some(imlink_peers.clone())).ok();
+    if let Ok(mut presence) = imlink_presence.lock() { presence.exchange_port = pack_exchange.as_ref().map(|service| service.port); }
     crate::imlink::outbox::start(paths.clone(),config.clone(),imlink_peers.clone(),imlink_social.clone(),imlink_presence.clone(),imlink_enabled.clone());
     let cosmetics_server = crate::imlink::cosmetics::start_server(
         cosmetics_port,
@@ -4701,6 +4707,8 @@ error: {}
     crate::diagnostics::isolation::register(&ui,paths.clone(),Arc::clone(&game_running));
     crate::imlink::pack_actions::register(&ui, paths.clone(), Arc::clone(&config), imlink_peers.clone(), Arc::clone(&imlink_share), Arc::clone(&imlink_share_allowed), Arc::clone(&game_running));
     crate::pack_link::ui::register(&ui,paths.clone(),Arc::clone(&config));
+    if let Some(service) = pack_exchange { crate::imlink::exchange::ui::register(&ui, service, paths.clone(), config.clone(), imlink_peers.clone(), imlink_presence.clone()); }
+
     {let w=ui.as_weak();let social=imlink_social.clone();ui.on_open_social_requests(move||{if let Some(ui)=w.upgrade(){ui.set_social_snoozed_id("".into());populate_social_request(&ui,social.peek_request().as_ref());let _=ui.show();}});}
     {
         let cfg=Arc::clone(&config); let p=paths.clone(); let weak=ui.as_weak();

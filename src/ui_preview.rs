@@ -13,10 +13,19 @@ use slint::platform::{
 };
 use slint::{ComponentHandle, Model, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel};
 use std::{path::Path, rc::Rc};
+type PreviewEvents=std::sync::Arc<std::sync::Mutex<Vec<Box<dyn FnOnce()+Send>>>>;
+static PREVIEW_EVENTS:std::sync::LazyLock<PreviewEvents>=std::sync::LazyLock::new(Default::default);
+#[derive(Clone)]struct PreviewProxy(PreviewEvents);
+impl slint::platform::EventLoopProxy for PreviewProxy {
+    fn quit_event_loop(&self)->Result<(),slint::EventLoopError>{Ok(())}
+    fn invoke_from_event_loop(&self,event:Box<dyn FnOnce()+Send>)->Result<(),slint::EventLoopError>{self.0.lock().unwrap().push(event);Ok(())}
+}
+fn drain_preview(){let events=std::mem::take(&mut *PREVIEW_EVENTS.lock().unwrap());for event in events{event();}}
 struct PreviewPlatform {
     window: Rc<MinimalSoftwareWindow>,
 }
 impl Platform for PreviewPlatform {
+    fn new_event_loop_proxy(&self)->Option<Box<dyn slint::platform::EventLoopProxy>>{Some(Box::new(PreviewProxy(PREVIEW_EVENTS.clone())))}
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
         Ok(self.window.clone())
     }
@@ -454,17 +463,41 @@ show_waypoints = true
     }
     ui.set_page(5);ui.set_friend_connect_status("Radmin / Tailscale · приглашение отправлено, ждём подтверждения".into());ui.set_friend_ip_input("100.90.80.70".into());
     snapshot(&ui,&window,output,"friends-vpn",1440,860)?;snapshot(&ui,&window,output,"friends-vpn-small",1100,680)?;
-    ui.set_page(0);ui.set_pack_dialog_open(true);ui.set_pack_dialog_mode("export".into());ui.set_pack_dialog_ready(true);ui.set_pack_extra_count(4);ui.set_pack_link_text("imlauncher://pack/v1/EXAMPLE_VERSION_LOCKED_RECIPE".into());
-    ui.set_pack_dialog_summary("Демонстрационная сборка\nMinecraft 1.21.1 · NeoForge 21.1.248\nФайлов: 86 · из каталога: 70 · в ссылке: 12 · нужен архив: 4\nВерсии, SHA-512 и порядок ресурс-паков закреплены.\nМиры, скриншоты, аккаунты и личные настройки исключены.".into());
-    ui.set_pack_dialog_status("Ссылка готова. Дополнительный архив содержит сторонние файлы и настройки.".into());
+    ui.set_page(0);ui.set_instance_more_id(id.clone().into());ui.set_instance_more_name("ImCraft".into());
+    ui.set_instance_more_cover(crate::load_image_or_default(Some(&Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/scenes/astral-v1.png"))));
+    ui.set_instance_more_open(true);snapshot(&ui,&window,output,"instance-actions",1440,860)?;snapshot(&ui,&window,output,"instance-actions-small",1100,680)?;ui.set_instance_more_open(false);
+    let demo_files=vec![
+        ("mods/sodium-fabric-0.7.3+mc1.21.8.jar","online","0.7.3+mc1.21.8","1.4 MB"),
+        ("mods/lithium-fabric-0.18.1+mc1.21.8.jar","online","0.18.1+mc1.21.8","825 KB"),
+        ("mods/imtrust-client-fabric.jar","offline","", "224 KB"),
+        ("resourcepacks/ImCraft-World.zip","offline","","8.6 MB"),
+        ("shaderpacks/ComplementaryReimagined.zip","online","r5.6.1","1.3 MB"),
+        ("config/gameplay.toml","offline","","4 KB"),
+        ("config/sodium-options.json","offline","","2 KB")];
+    let mut sorted=demo_files.clone();sorted.sort_by_key(|(_,origin,_,_)|*origin!="online");
+    let rows=sorted.iter().enumerate().map(|(index,(path,origin,version,size))|crate::PackContentRow{
+        title:if path.contains("sodium"){ "Sodium" }else if path.contains("lithium"){"Lithium"}else if path.contains("Complementary"){"Complementary Reimagined"}else{*path}.into(),
+        section:if index==0{"Modrinth"}else if index==3{"custom"}else{""}.into(),
+        icon:if *origin=="online"{let slug=if path.contains("sodium"){"sodium"}else if path.contains("lithium"){"lithium"}else{"complementary-reimagined"};crate::load_image_or_default(Some(&output.parent().unwrap_or(output).join("demo-icons").join(format!("{slug}.png"))))}else{Default::default()},
+        path:(*path).into(),origin:(*origin).into(),version:(*version).into(),size:(*size).into()}).collect::<Vec<_>>();
+    ui.set_pack_content_rows(ModelRc::new(VecModel::from(rows.clone())));ui.set_pack_dialog_name("ImCraft".into());ui.set_pack_dialog_version("Minecraft 1.21.8 · Fabric 0.18.1".into());
+    ui.set_pack_online_count(3);ui.set_pack_offline_count(4);ui.set_pack_dialog_open(true);ui.set_pack_dialog_mode("export".into());ui.set_pack_dialog_ready(true);ui.set_pack_extra_count(0);
+    ui.set_pack_dialog_summary("Точные версии и SHA-512. Аккаунты, миры и личные данные исключены.".into());
+    ui.set_pack_dialog_status("Один файл .impack: точные загрузки из Modrinth и вложенные офлайн-файлы.".into());
     snapshot(&ui,&window,output,"pack-share",1440,860)?;snapshot(&ui,&window,output,"pack-share-small",1100,680)?;
-    ui.set_pack_dialog_mode("import".into());ui.set_pack_extra_path("".into());ui.set_pack_dialog_status("Выбери дополнительный ZIP отправителя. Без него точная копия не будет создана.".into());snapshot(&ui,&window,output,"pack-import-small",1100,680)?;
+    ui.set_pack_dialog_mode("import".into());ui.set_pack_extra_path("Downloads/ImCraft.impack".into());ui.set_pack_dialog_status("Проверь состав. Будет создана новая сборка; существующие сборки сохранятся.".into());snapshot(&ui,&window,output,"pack-import",1440,860)?;snapshot(&ui,&window,output,"pack-import-small",1100,680)?;
     ui.set_pending_social_count(1);ui.set_incoming_social_visible(true);ui.set_incoming_social_id("preview-request".into());ui.set_incoming_social_kind("friend_request".into());ui.set_incoming_social_sender("Alex".into());ui.set_incoming_social_address("100.90.80.70".into());ui.set_incoming_social_detail("Minecraft 1.21.1 · NeoForge".into());
     snapshot(&ui,&window,output,"incoming-over-dialog-small",1100,680)?;ui.set_incoming_social_visible(false);ui.set_pack_dialog_open(false);ui.set_page(5);ui.set_friend_connect_status("Приглашение сохранено у получателя. Ждём принятия в разделе «Запросы».".into());snapshot(&ui,&window,output,"friends-inbox-small",1100,680)?;
+    ui.set_incoming_social_visible(false);ui.set_pack_dialog_open(false);ui.set_page(5);
+    ui.set_exchange_rows(ModelRc::new(VecModel::from(rows)));ui.set_exchange_open(true);ui.set_exchange_mode("send".into());
+    ui.set_exchange_title("ImCraft".into());ui.set_exchange_subtitle("Minecraft 1.21.8 · Fabric 0.18.1 · 7 файлов".into());ui.set_exchange_friend("192.168.1.25".into());
+    ui.set_exchange_status("Файлы из Modrinth загрузятся отдельно. По LAN передадим только остальное.".into());snapshot(&ui,&window,output,"lan-send",1440,860)?;snapshot(&ui,&window,output,"lan-send-small",1100,680)?;
+    ui.set_exchange_mode("receive".into());ui.set_exchange_subtitle("Alex · LAN · 8.9 MB".into());ui.set_exchange_status("Alex предлагает сборку. Проверь состав и разреши импорт.".into());snapshot(&ui,&window,output,"lan-receive",1440,860)?;
+    ui.set_exchange_busy(true);ui.set_exchange_progress(0.64);ui.set_exchange_status("5.7 MB / 8.9 MB · получаем файлы от Alex".into());snapshot(&ui,&window,output,"lan-progress",1440,860)?;ui.set_exchange_busy(false);ui.set_exchange_open(false);
     ui.global::<crate::Studio>().invoke_command("free".into(),"on".into());
     ui.set_page(14);ui.global::<crate::Studio>().set_tab(0);
     snapshot(&ui,&window,output,"atelier",1440,860)?;snapshot(&ui,&window,output,"atelier-small",1100,680)?;
-    for variant in 0..4{ui.global::<crate::Studio>().set_library(variant);ui.global::<crate::Studio>().set_cards(variant);ui.set_page(0);snapshot(&ui,&window,output,&format!("library-variant-{variant}"),1440,860)?;}
+    for variant in 0..6{ui.global::<crate::Studio>().set_library(variant);ui.global::<crate::Studio>().set_cards(if variant>3{0}else{variant});ui.set_page(0);snapshot(&ui,&window,output,&format!("library-variant-{variant}"),1440,860)?;}
     ui.global::<crate::Studio>().set_library(0);ui.global::<crate::Studio>().set_cards(0);
     ui.set_page(14);ui.global::<crate::Studio>().set_tab(1);
     for game in 0..5{ui.global::<crate::Studio>().invoke_command("select-game".into(),game.to_string().into());if game==4{ui.global::<crate::Studio>().invoke_command("play".into(),"".into());}snapshot(&ui,&window,output,&format!("arcade-{game}"),1100,680)?;}
@@ -475,6 +508,14 @@ show_waypoints = true
     ui.set_profile_model_preview(ui.global::<crate::SkinStudio>().get_preview());ui.set_page(10);ui.set_profile_panel(0);
     for profile in 1..4{ui.global::<crate::Studio>().set_profile(profile);snapshot(&ui,&window,output,&format!("profile-variant-{profile}"),1100,680)?;}
     ui.global::<crate::Studio>().set_profile(0);ui.set_page(1);ui.global::<crate::Doctor>().set_open(true);snapshot(&ui,&window,output,"conflict-doctor",1100,680)?;ui.global::<crate::Doctor>().set_open(false);
+    ui.set_page(12);
+    ui.set_server_hub_filter(1);snapshot(&ui,&window,output,"servers-local",1100,680)?;
+    ui.set_server_hub_filter(2);snapshot(&ui,&window,output,"servers-external",1100,680)?;
+    ui.set_server_hub_filter(0);
+    let profile=crate::cosmetics::ensure_primary_profile(&paths,"PlayerOne")?;
+    crate::onboarding::register(&ui,&profile,&paths,&std::sync::Arc::new(std::sync::Mutex::new(config.clone())),&std::sync::Arc::new(std::sync::Mutex::new(crate::imlink::Presence::default())))?;
+    ui.set_setup_open(true);ui.set_setup_step(2);ui.set_setup_preset(4);ui.set_setup_memory(8192);ui.set_setup_render(18);ui.set_setup_simulation(8);ui.set_setup_fps(120);
+    snapshot(&ui,&window,output,"setup-custom",1440,860)?;snapshot(&ui,&window,output,"setup-custom-small",1100,680)?;ui.set_setup_open(false);
     ui.set_page(0);
     config.appearance.background = "#EDF1F7".into();
     config.appearance.panel = "#FFFFFF".into();
@@ -490,6 +531,7 @@ show_waypoints = true
 
 fn settle_menus(ui: &MainWindow) {
     for _ in 0..7 {
+        drain_preview();
         slint::platform::update_timers_and_animations();
         let _ = (ui.get_navigation_reveal(),ui.get_workspace_reveal(),ui.get_settings_reveal(),ui.get_loading_reveal());
         std::thread::sleep(std::time::Duration::from_millis(70));
@@ -506,6 +548,9 @@ pub(crate) fn snapshot(
     height: u32,
 ) -> Result<(), Box<dyn std::error::Error>> {
     window.set_size(slint::PhysicalSize::new(width, height));
+    // Instantiate conditional dialogs before waiting for their entrance animation.
+    let mut warm=SharedPixelBuffer::<Rgb8Pixel>::new(width,height);
+    window.request_redraw();window.draw_if_needed(|r|{r.render(warm.make_mut_slice(),width as usize);});
     settle_menus(_ui);
     let mut buffer = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
     window.request_redraw();

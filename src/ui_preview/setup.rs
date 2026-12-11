@@ -104,7 +104,7 @@ pub fn run(output: &Path) -> Result<()> {
         "Back discarded the account draft",
     )?;
     click(&window, 765.0, 566.0);
-    click(&window, 500.0, 348.0);
+    click(&window, 420.0, 283.0);
     checked(
         ui.get_setup_step() == 2 && ui.get_setup_preset() == 1,
         "Light preset choice failed",
@@ -207,6 +207,14 @@ pub fn run(output: &Path) -> Result<()> {
             && final_launch.get_setup_language().as_str() == previous_language,
         "Last language selection did not survive restart",
     )?;
+    final_launch.invoke_open_setup();final_launch.set_setup_step(2);final_launch.set_setup_preset(4);
+    final_launch.set_setup_memory(5632);final_launch.set_setup_render(17);final_launch.set_setup_simulation(7);final_launch.set_setup_fps(130);
+    capture(&final_launch,"custom-performance")?;
+    final_launch.invoke_finish_setup();
+    let custom=AppConfig::load_or_create(&paths)?;
+    checked(custom.game.max_memory_mb==5632u32.min(final_launch.get_setup_max_memory()as u32) &&
+        custom.game.graphics.render_distance==17 && custom.game.graphics.simulation_distance==7 &&
+        custom.game.graphics.max_fps==130,"Custom sliders did not reach persisted settings")?;
     fs::write(
         output.join("verified.txt"),
         "Seven languages, first run, nickname validation, back, presets, persistence and reopen passed.\n",

@@ -605,7 +605,7 @@ fn respond_error(stream: &mut TcpStream, error: &str) -> io::Result<()> {
 }
 
 pub fn find_peer(routes:Vec<SocketAddr>,expected:&str,nickname:&str)->io::Result<(SocketAddr,Presence)>{
-    let routes=routes.into_iter().take(16).collect::<Vec<_>>();let first=*routes.first().ok_or_else(||io::Error::other(crate::locale::tr("Нет адресов ImLink")))?;
+    let mut seen=HashSet::new();let routes=routes.into_iter().filter(|address|seen.insert(*address)).take(12).collect::<Vec<_>>();let first=*routes.first().ok_or_else(||io::Error::other(crate::locale::tr("Нет адресов ImLink")))?;
     let check=|address:SocketAddr,timeout:Duration|->io::Result<Presence>{let mut stream=TcpStream::connect_timeout(&address,timeout)?;stream.set_read_timeout(Some(timeout))?;stream.set_write_timeout(Some(timeout))?;write_json_frame(&mut stream,&WireRequest::Probe{protocol:PROTOCOL,nickname:nickname.into()})?;let reply:WireResponse=read_json_frame(&mut stream)?;let p=reply.presence.ok_or_else(||io::Error::other(crate::locale::tr("Нет статуса ImLink")))?;if !reply.ok||!valid_presence(&p)||(!expected.is_empty()&&p.profile_id!=expected){return Err(io::Error::other(crate::locale::tr("По этому адресу другой профиль ImLink")))}Ok(p)};
     if let Ok(p)=check(first,Duration::from_millis(400)){return Ok((first,p))}
     let (tx,rx)=std::sync::mpsc::channel();

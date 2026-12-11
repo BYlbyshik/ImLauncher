@@ -40,6 +40,13 @@ fn reset_draft(ui: &MainWindow, config: &AppConfig, name: &str) {
     ui.set_setup_language(supported_language(&config.language).into());
     ui.set_setup_name(name.into());
     ui.set_setup_preset(0);
+    let physical = crate::system_memory_mb().min(i32::MAX as u64) as u32;
+    let ceiling = (physical.saturating_sub(2048)).min(physical * 80 / 100).max(1024);
+    ui.set_setup_max_memory(ceiling as i32);
+    ui.set_setup_memory(config.game.max_memory_mb.clamp(1024, ceiling) as i32);
+    ui.set_setup_render(config.game.graphics.render_distance.clamp(2, 32) as i32);
+    ui.set_setup_simulation(config.game.graphics.simulation_distance.clamp(2, 32) as i32);
+    ui.set_setup_fps(config.game.graphics.max_fps.clamp(30, 260) as i32);
     ui.set_setup_error("".into());
 }
 
@@ -49,6 +56,7 @@ fn save_setup(
     nickname: &str,
     language: &str,
     preset: i32,
+    custom: Option<&MainWindow>,
 ) -> io::Result<()> {
     let original = crate::cosmetics::ensure_primary_profile(paths, nickname)?;
     let renamed = original.name != nickname;
@@ -57,6 +65,13 @@ fn save_setup(
     next.setup_completed = true;
     next.imlink.network_name = nickname.into();
     crate::core::setup::apply_preset(&mut next.game, preset, crate::system_memory_mb());
+    if let Some(ui) = custom.filter(|_| preset == 4) {
+        next.game.max_memory_mb = ui.get_setup_memory().clamp(1024, ui.get_setup_max_memory()) as u32;
+        next.game.min_memory_mb = next.game.min_memory_mb.min(next.game.max_memory_mb).max(512);
+        next.game.graphics.render_distance = ui.get_setup_render().clamp(2, 32) as u32;
+        next.game.graphics.simulation_distance = ui.get_setup_simulation().clamp(2, 32) as u32;
+        next.game.graphics.max_fps = ui.get_setup_fps().clamp(30, 260) as u32;
+    }
 
     if renamed {
         let mut profile = original.clone();
@@ -140,6 +155,7 @@ pub fn register(
             nickname,
             language,
             ui.get_setup_preset(),
+            Some(&ui),
         ) {
             ui.set_setup_error(format!("{}: {error}", ui.get_setup_save_failure()).into());
             return;

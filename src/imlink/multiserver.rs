@@ -4,7 +4,7 @@ use std::{
     io::{self, Read, Write},
     net::{IpAddr, SocketAddr, TcpStream},
     path::{Component, Path, PathBuf},
-    sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}},
+    sync::{Arc, Mutex, atomic::{AtomicBool, AtomicUsize, Ordering}},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -241,7 +241,7 @@ pub fn load_record(paths: &AppPaths, id: &str) -> io::Result<MultiServerRecord> 
 fn save_record(paths: &AppPaths, record: &MultiServerRecord) -> io::Result<()> {
     let dir = root(paths).join(&record.id);
     fs::create_dir_all(&dir)?;
-    fs::write(dir.join("multiserver.json"), serde_json::to_vec_pretty(record).map_err(io::Error::other)?)
+    crate::core::files::atomic_write(&dir.join("multiserver.json"), &serde_json::to_vec_pretty(record).map_err(io::Error::other)?)
 }
 
 pub fn create_from_instance(paths: &AppPaths, instance: &Instance, nickname: &str) -> io::Result<MultiServerRecord> {
@@ -403,6 +403,7 @@ pub fn start_sync_server(
     let listener = crate::network::bind_lan_listener(port)?;
     let bound_port = listener.local_addr()?.port();
     listener.set_nonblocking(true)?;
+    let connections=Arc::new(AtomicUsize::new(0));
     Ok((bound_port, thread::spawn(move || loop {
         if !enabled.load(Ordering::Relaxed) {
             thread::sleep(Duration::from_millis(500));
@@ -411,10 +412,12 @@ pub fn start_sync_server(
         match listener.accept() {
             Ok((stream, from)) => {
                 if !is_private_or_local(from.ip()) { drop(stream); continue; }
+                if connections.fetch_add(1,Ordering::SeqCst)>=4 {connections.fetch_sub(1,Ordering::SeqCst);continue;}
+                let connections=connections.clone();
                 let paths = paths.clone();
                 let active = Arc::clone(&active_host);
                 let claims = claims.clone();
-                thread::spawn(move || { let _ = handle_client(stream, paths, active, claims); });
+                thread::spawn(move || { let _ = handle_client(stream, paths, active, claims);connections.fetch_sub(1,Ordering::SeqCst); });
             }
             Err(err) if err.kind() == io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(100)),
             Err(_) => thread::sleep(Duration::from_secs(1)),
@@ -515,9 +518,7 @@ pub fn synchronize_from_peer(
     // them from this PC's already installed/trusted instance instead. Do this
     // even when the world revision is already current so a damaged/stale local
     // server mods directory can be repaired by pressing Sync again.
-    let server_mods = server_dir.join("mods");
-    if server_mods.is_dir() { fs::remove_dir_all(&server_mods)?; }
-    builder::prepare_mods(&instance.game_dir.join("mods"), &server_mods)?;
+    mirror_server_mods(instance,&server_dir)?;
 
     // Even when revision/hash are already equal, keep walking the manifest.
     // This makes the Sync button a real repair operation: missing/corrupted
@@ -555,20 +556,9 @@ pub fn synchronize_from_peer(
     }
 
     progress(crate::locale::tr("Применяем проверенную ревизию").into(), 92);
-    for relative in &changed {
-        let staged = safe_destination(&stage, relative)?;
-        let target = safe_destination(&server_dir, relative)?;
-        if target.exists() { remove_file_or_dir(&target)?; }
-        if let Some(parent) = target.parent() { fs::create_dir_all(parent)?; }
-        fs::rename(staged, target)?;
-    }
     let new_paths: HashSet<&str> = manifest.files.iter().map(|f| f.relative_path.as_str()).collect();
-    for old in old_by_path.values() {
-        if !new_paths.contains(old.relative_path.as_str()) {
-            let target = safe_destination(&server_dir, &old.relative_path)?;
-            if target.exists() { remove_file_or_dir(&target)?; }
-        }
-    }
+    let removed=old_by_path.keys().filter(|path|!new_paths.contains(path.as_str())).cloned().collect::<Vec<_>>();
+    commit_files(&server_dir,&stage,&changed,&removed,|_|Ok(()))?;
     let _ = fs::remove_dir_all(&stage);
 
     let mut local_settings = manifest.settings.clone();
@@ -592,7 +582,7 @@ pub fn synchronize_from_peer(
         server_mod_hash: manifest.server_mod_hash.clone(),
     };
     save_record(paths, &record)?;
-    fs::write(current_manifest_path(paths, server_id), serde_json::to_vec_pretty(&manifest).map_err(io::Error::other)?)?;
+    crate::core::files::atomic_write(&current_manifest_path(paths, server_id), &serde_json::to_vec_pretty(&manifest).map_err(io::Error::other)?)?;
     let history = revision_manifest_path(paths, server_id, manifest.revision);
     if let Some(parent) = history.parent() { fs::create_dir_all(parent)?; }
     if !history.exists() { fs::write(history, serde_json::to_vec_pretty(&manifest).map_err(io::Error::other)?)?; }
@@ -670,7 +660,72 @@ fn handle_client(mut stream: TcpStream, paths: AppPaths, active_host: Arc<Mutex<
     }
 }
 
+/// Preserve old files with renames and roll back every touched path on failure.
+/// The backup contains only changed/removed files; no full world copy is made.
+fn commit_files(root:&Path,stage:&Path,changed:&[String],removed:&[String],before:impl Fn(usize)->io::Result<()>)->io::Result<()> {
+    let backup=root.parent().ok_or_else(||io::Error::other("Missing server parent"))?.join("sync-recovery").join(uuid::Uuid::new_v4().to_string());
+    let mut operations=changed.iter().map(|p|(p.clone(),true)).chain(removed.iter().map(|p|(p.clone(),false))).collect::<Vec<_>>();
+    operations.sort_by(|a,b|a.0.cmp(&b.0));operations.dedup_by(|a,b|a.0==b.0);
+    for (relative,replace) in &operations {
+        let target=safe_destination(root,relative)?;
+        if target.is_dir(){return Err(io::Error::other("A directory occupies a managed file path"));}
+        if *replace&&!safe_destination(stage,relative)?.is_file(){return Err(io::Error::other("Missing verified staged file"));}
+    }
+    fs::create_dir_all(&backup)?;
+    crate::core::files::atomic_write(&backup.join("journal.json"),&serde_json::to_vec_pretty(&operations).map_err(io::Error::other)?)?;
+    let mut touched=Vec::new();
+    let outcome=(||{
+        for (index,(relative,replace)) in operations.iter().enumerate() {
+            before(index)?;
+            let target=safe_destination(root,relative)?;
+            let original=backup.join(relative);
+            let existed=target.exists();
+            if existed {if let Some(parent)=original.parent(){fs::create_dir_all(parent)?;}fs::rename(&target,&original)?;}
+            touched.push((relative.clone(),existed));
+            if *replace {if let Some(parent)=target.parent(){fs::create_dir_all(parent)?;}fs::rename(safe_destination(stage,relative)?,&target)?;}
+        }
+        Ok::<(),io::Error>(())
+    })();
+    if let Err(error)=outcome {
+        let mut rollback_error=None;
+        for (relative,existed) in touched.iter().rev() {
+            let restore=(||{let target=safe_destination(root,relative)?;if target.is_file(){fs::remove_file(&target)?;}if *existed {fs::rename(backup.join(relative),target)?;}Ok::<(),io::Error>(())})();
+            if let Err(error)=restore {rollback_error=Some(error);}
+        }
+        return Err(io::Error::other(format!("{error}; recovery: {}{}",backup.display(),rollback_error.map(|e|format!("; rollback error: {e}")).unwrap_or_default())));
+    }
+    crate::core::files::atomic_write(&backup.join("complete"),b"Previous files retained for manual recovery\n")?;
+    Ok(())
+}
+pub(crate) fn probe_commit(root:&Path)->io::Result<()> {
+    let server=root.join("server");let stage=root.join("stage");
+    fs::create_dir_all(server.join("world"))?;fs::create_dir_all(stage.join("world"))?;
+    fs::write(server.join("world/a.dat"),b"original-a")?;fs::write(server.join("world/b.dat"),b"original-b")?;
+    fs::write(stage.join("world/a.dat"),b"updated-a")?;fs::write(stage.join("world/b.dat"),b"updated-b")?;
+    let changed=vec!["world/a.dat".into(),"world/b.dat".into()];
+    assert!(commit_files(&server,&stage,&changed,&[],|index|if index==1{Err(io::Error::other("Injected commit failure"))}else{Ok(())}).is_err());
+    assert_eq!(fs::read(server.join("world/a.dat"))?,b"original-a");
+    assert_eq!(fs::read(server.join("world/b.dat"))?,b"original-b");
+    fs::write(stage.join("world/a.dat"),b"updated-a")?;
+    commit_files(&server,&stage,&changed,&[],|_|Ok(()))?;
+    assert_eq!(fs::read(server.join("world/a.dat"))?,b"updated-a");assert_eq!(fs::read(server.join("world/b.dat"))?,b"updated-b");
+    Ok(())
+}
+
 fn download_file(ip: IpAddr, port: u16, manifest: &MultiServerManifest, file: &MultiServerFile, target: &Path) -> io::Result<()> {
+    for attempt in 0..3 {
+        crate::downloads::check().map_err(io::Error::other)?;
+        match download_file_once(ip,port,manifest,file,target) {
+            Ok(())=>return Ok(()),
+            Err(error) if attempt<2 && matches!(error.kind(),io::ErrorKind::TimedOut|io::ErrorKind::UnexpectedEof|io::ErrorKind::ConnectionReset|io::ErrorKind::ConnectionAborted|io::ErrorKind::WouldBlock)=>{
+                thread::sleep(Duration::from_millis(300*(attempt+1)));
+            },
+            Err(error)=>return Err(error),
+        }
+    }
+    unreachable!()
+}
+fn download_file_once(ip: IpAddr, port: u16, manifest: &MultiServerManifest, file: &MultiServerFile, target: &Path) -> io::Result<()> {
     let mut stream = connect(ip, port)?;
     write_json_frame(&mut stream, &Request::File {
         server_id: manifest.server_id.clone(),
@@ -687,6 +742,7 @@ fn download_file(ip: IpAddr, port: u16, manifest: &MultiServerManifest, file: &M
     let mut hasher = Sha256::new();
     let mut buf = [0u8; 128 * 1024];
     while remaining > 0 {
+        crate::downloads::check().map_err(io::Error::other)?;
         let want = usize::try_from(remaining.min(buf.len() as u64)).unwrap_or(buf.len());
         let got = stream.read(&mut buf[..want])?;
         if got == 0 { return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "peer closed MultiServer transfer")); }
@@ -794,9 +850,7 @@ pub fn refresh_server_mods_from_instance(
     let server_dir = server_root(paths, server_id);
     let actual = server_mod_hash(&server_dir)?;
     if actual != expected {
-        let mods = server_dir.join("mods");
-        if mods.is_dir() { fs::remove_dir_all(&mods)?; }
-        builder::prepare_mods(&instance.game_dir.join("mods"), &mods)?;
+        mirror_server_mods(instance,&server_dir)?;
         let repaired = server_mod_hash(&server_dir)?;
         if repaired != expected {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "server-compatible mod mirror hash mismatch"));
@@ -808,6 +862,24 @@ pub fn refresh_server_mods_from_instance(
     publish_revision(paths, server_id, nickname)
 }
 
+/// Prepare and verify the replacement before changing the current server mod set.
+fn mirror_server_mods(instance:&Instance,server:&Path)->io::Result<()> {
+    let expected=instance_server_mod_hash(instance)?;
+    if server_mod_hash(server)?==expected{return Ok(())}
+    let root=server.parent().ok_or_else(||io::Error::other("Missing server parent"))?;
+    let staging=tempfile::Builder::new().prefix(".mods-").tempdir_in(root)?;
+    builder::prepare_mods(&instance.game_dir.join("mods"),&staging.path().join("mods"))?;
+    if server_mod_hash(staging.path())?!=expected {return Err(io::Error::other("Prepared server mod set failed verification"));}
+    let current=server.join("mods");
+    if fs::symlink_metadata(&current).is_ok_and(|m|m.file_type().is_symlink()){return Err(io::Error::other("Server mods cannot be a symbolic link"));}
+    let backup=root.join("sync-recovery").join(uuid::Uuid::new_v4().to_string());fs::create_dir_all(&backup)?;
+    let previous=current.exists();if previous{fs::rename(&current,backup.join("mods"))?;}
+    if let Err(error)=fs::rename(staging.path().join("mods"),&current) {
+        if previous {fs::rename(backup.join("mods"),&current)?;}
+        return Err(error);
+    }
+    Ok(())
+}
 fn server_mod_hash(server_dir: &Path) -> io::Result<String> {
     let mods = server_dir.join("mods");
     let mut rows = Vec::new();

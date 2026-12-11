@@ -2709,7 +2709,7 @@ checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
 
 [[package]]
 name = "imlauncher"
-version = "0.2.0-beta.19"
+version = "0.2.0-beta.20"
 dependencies = [
  "arboard",
  "base64 0.22.1",

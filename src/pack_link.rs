@@ -1,5 +1,7 @@
 //! Self-contained, version-locked pack recipes. No hosting or personal account data.
 pub mod ui;
+pub mod portable;
+mod presentation;
 use std::{collections::{HashMap,HashSet},fs,io::{Read,Write},path::{Path,PathBuf}};
 use base64::{Engine as _,engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use serde::{Serialize,Deserialize};
@@ -17,7 +19,7 @@ pub struct Recipe{pub format:u32,pub name:String,pub minecraft:String,pub loader
 #[derive(Clone,Debug,Serialize,Deserialize)]
 pub struct RecipeFile{pub path:String,pub size:u64,pub sha512:String,#[serde(default,skip_serializing_if="Option::is_none")]pub source:Option<Source>,#[serde(default,skip_serializing_if="Option::is_none")]pub inline:Option<String>}
 #[derive(Clone,Debug,Serialize,Deserialize)]
-pub struct Source{pub project:String,pub version:String,pub url:String}
+pub struct Source{pub project:String,pub version:String,pub url:String,#[serde(default)] pub version_name:String,#[serde(default)] pub title:String,#[serde(default,skip_serializing_if="String::is_empty")] pub icon:String}
 #[derive(Clone)]pub struct Export{pub recipe:Recipe,pub link:String,pub directory:PathBuf,pub excluded:Vec<String>,pub lookup_warning:Option<String>}
 
 fn hash(bytes:&[u8])->String{hex::encode(Sha512::digest(bytes))}
@@ -53,7 +55,7 @@ pub fn validate(r:&Recipe)->Result<(),String>{
     for f in &r.files{
         total=total.checked_add(f.size).ok_or(crate::locale::tr("Слишком большой состав сборки"))?;
         if !valid_path(&f.path)||!seen.insert(f.path.to_ascii_lowercase())||f.size>MAX_FILE||total>MAX_TOTAL||f.sha512.len()!=128||!f.sha512.chars().all(|c|c.is_ascii_hexdigit())||f.source.is_some()&&f.inline.is_some(){return Err(crate::locale::formatted("Некорректный файл: {}", &[format!("{}", f.path)], &[]))}
-        if let Some(s)=&f.source{if !source_url(&s.url)||s.project.is_empty()||s.project.len()>64||s.version.is_empty()||s.version.len()>64{return Err(crate::locale::tr("Недопустимый источник файла").into())}}
+        if let Some(s)=&f.source{if !source_url(&s.url)||s.project.is_empty()||s.project.len()>64||s.version.is_empty()||s.version.len()>64||s.version_name.chars().count()>256||s.version_name.chars().any(char::is_control)||s.title.chars().count()>128||s.title.chars().any(char::is_control)||s.icon.len()>24*1024{return Err(crate::locale::tr("Недопустимый источник файла").into())}}
         if let Some(value)=&f.inline{
             if value.len()>512*1024||!f.path.starts_with("config/")&&!f.path.starts_with("defaultconfigs/")&&!f.path.starts_with("kubejs/")&&!f.path.starts_with("scripts/"){return Err(crate::locale::tr("Недопустимое встроенное содержимое").into())}
             let b=B64.decode(value).map_err(|_|crate::locale::tr("Повреждён встроенный файл"))?;if b.len() as u64!=f.size||hash(&b)!=f.sha512||private_text(&b){return Err(crate::locale::tr("Не совпадает встроенный файл или обнаружены личные настройки").into())}
@@ -75,19 +77,29 @@ pub fn decode(link:&str)->Result<Recipe,String>{
 pub fn extras(r:&Recipe)->usize{r.files.iter().filter(|f|f.source.is_none()&&f.inline.is_none()).count()}
 
 pub fn export(instance:&Instance,settings:&ContentSettings,output:&Path,progress:impl Fn(&str))->Result<Export,String>{
-    export_using(instance,output,progress,|hashes|{
-        let client=crate::network::build_client(&settings.user_agent,std::time::Duration::from_secs(8),std::time::Duration::from_secs(20))?;
-        let mut result=HashMap::new();
-        for chunk in hashes.chunks(100){let response=client.post(format!("{}/version_files",settings.active_api_base().trim_end_matches('/'))).json(&serde_json::json!({"hashes":chunk,"algorithm":"sha512"})).send().map_err(|e|e.to_string())?.error_for_status().map_err(|e|e.to_string())?.json::<HashMap<String,ProjectVersion>>().map_err(|e|e.to_string())?;result.extend(response);}
+    let mut exported=export_using(instance,output,&progress,|hashes|{
+        let mut result=HashMap::new();let mut last_error=None;
+        for chunk in hashes.chunks(100){
+            crate::downloads::check()?;
+            let response=crate::network::stream::json::<HashMap<String,ProjectVersion>>(
+                &format!("{}/version_files",settings.active_api_base().trim_end_matches('/')),&settings.user_agent,&[],
+                Some(&serde_json::json!({"hashes":chunk,"algorithm":"sha512"})));
+            match response {Ok(rows)=>result.extend(rows),Err(error)=>{crate::downloads::check()?;last_error=Some(error);}}
+        }
+        if result.is_empty(){if let Some(error)=last_error{return Err(error)}}
         Ok(result)
-    })
+    })?;
+    presentation::enrich(&mut exported.recipe,&instance.game_dir,settings,&output.parent().unwrap_or(output).join("cache"))?;
+    exported.link=encode(&exported.recipe)?;
+    fs::write(exported.directory.join("manifest.json"),serde_json::to_vec_pretty(&exported.recipe).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
+    Ok(exported)
 }
-fn export_using(instance:&Instance,output:&Path,progress:impl Fn(&str),lookup:impl Fn(&[String])->Result<HashMap<String,ProjectVersion>,String>)->Result<Export,String>{
+pub(crate) fn export_using(instance:&Instance,output:&Path,progress:impl Fn(&str),lookup:impl Fn(&[String])->Result<HashMap<String,ProjectVersion>,String>)->Result<Export,String>{
     let mut recipe=Recipe{format:1,name:instance.name.clone(),minecraft:instance.minecraft_version.clone(),loader:instance.loader.clone(),loader_version:instance.loader_version.clone(),resource_pack_order:vec![],legacy_shader_pack:None,files:vec![]};validate(&recipe)?;
     let root=instance.game_dir.canonicalize().map_err(|e|e.to_string())?;let mut excluded=Vec::new();let mut inline_total=0usize;
     progress(crate::locale::tr("Читаем файлы и фиксируем контрольные суммы…"));
     for folder in ["mods","resourcepacks","shaderpacks","config","defaultconfigs","kubejs","scripts"]{
-        for e in walkdir::WalkDir::new(root.join(folder)).follow_links(false).sort_by_file_name(){let e=match e{Ok(e)=>e,Err(e)if e.io_error().is_some_and(|e|e.kind()==std::io::ErrorKind::NotFound)=>continue,Err(e)=>return Err(e.to_string())};
+        for e in walkdir::WalkDir::new(root.join(folder)).follow_links(false).sort_by_file_name(){crate::downloads::check()?;let e=match e{Ok(e)=>e,Err(e)if e.io_error().is_some_and(|e|e.kind()==std::io::ErrorKind::NotFound)=>continue,Err(e)=>return Err(e.to_string())};
             if !e.file_type().is_file()||e.path_is_symlink(){continue}
             let path=e.path().strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().replace('\\',"/");
             if !valid_path(&path){excluded.push(path);continue}
@@ -108,7 +120,7 @@ fn export_using(instance:&Instance,output:&Path,progress:impl Fn(&str),lookup:im
     progress(crate::locale::tr("Определяем точные версии модов, паков и шейдеров…"));
     let hashes=recipe.files.iter().filter(|f|["mods/","resourcepacks/","shaderpacks/"].iter().any(|p|f.path.starts_with(p))).map(|f|f.sha512.clone()).collect::<Vec<_>>();
     let (versions,warning)=match lookup(&hashes){Ok(v)=>(v,None),Err(e)=>(HashMap::new(),Some(crate::locale::formatted("Каталог недоступен: {e}. Файлы можно передать в дополнительном архиве.", &[], &[("e", format!("{}", e))])))};
-    for f in &mut recipe.files{if let Some(v)=versions.get(&f.sha512){if let Some(file)=v.files.iter().find(|s|s.hashes.sha512.eq_ignore_ascii_case(&f.sha512)&&source_url(&s.url)){f.source=Some(Source{project:v.project_id.clone(),version:v.id.clone(),url:file.url.clone()});}}}
+    for f in &mut recipe.files{if let Some(v)=versions.get(&f.sha512){if let Some(file)=v.files.iter().find(|s|s.hashes.sha512.eq_ignore_ascii_case(&f.sha512)&&source_url(&s.url)){f.source=Some(Source{project:v.project_id.clone(),version:v.id.clone(),url:file.url.clone(),version_name:v.version_number.clone(),title:String::new(),icon:String::new()});}}}
     let link=encode(&recipe)?;let directory=output.join(format!("pack-{}",uuid::Uuid::new_v4()));fs::create_dir_all(&directory).map_err(|e|e.to_string())?;
     fs::write(directory.join(crate::locale::tr("Ссылка.impack")),&link).map_err(|e|e.to_string())?;
     fs::write(directory.join("manifest.json"),serde_json::to_vec_pretty(&recipe).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
@@ -130,7 +142,7 @@ pub fn archive(export:&Export,root:&Path)->Result<PathBuf,String>{
     })();if result.is_err(){let _=fs::remove_file(temp);}result
 }
 
-fn archive_entries(path:Option<&Path>,r:&Recipe)->Result<HashMap<String,usize>,String>{
+pub(crate) fn archive_entries(path:Option<&Path>,r:&Recipe)->Result<HashMap<String,usize>,String>{
     let mut entries=HashMap::new();if extras(r)==0{return Ok(entries)}
     let path=path.ok_or(crate::locale::tr("Для точной копии выбери дополнительный архив отправителя"))?;
     let mut z=zip::ZipArchive::new(fs::File::open(path).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
@@ -143,30 +155,31 @@ fn archive_entries(path:Option<&Path>,r:&Recipe)->Result<HashMap<String,usize>,S
     for i in 0..z.len(){let mut f=z.by_index(i).map_err(|e|e.to_string())?;if f.name()=="imlauncher-pack.json"{headers+=1;if headers>1{return Err(crate::locale::tr("Дубликат описания в архиве").into())}continue}let spec=expected.get(f.name()).ok_or(crate::locale::tr("В архиве есть посторонний файл"))?;
         if !seen.insert(spec.path.clone())||f.is_dir()||f.unix_mode().is_some_and(|m|m&0o170000==0o120000)||f.size()!=spec.size{return Err(crate::locale::tr("Неверный файл в архиве").into())}
         let mut h=Sha512::new();let mut count=0u64;let mut buffer=[0u8;65536];let mut reader=f.by_ref().take(spec.size+1);
-        loop{let n=reader.read(&mut buffer).map_err(|e|e.to_string())?;if n==0{break}count+=n as u64;h.update(&buffer[..n]);}
+        loop{crate::downloads::check()?;let n=reader.read(&mut buffer).map_err(|e|e.to_string())?;if n==0{break}count+=n as u64;h.update(&buffer[..n]);}
         if count!=spec.size||hex::encode(h.finalize())!=spec.sha512{return Err(crate::locale::formatted("Повреждён дополнительный файл: {}", &[format!("{}", spec.path)], &[]))}entries.insert(spec.path.clone(),i);
     }
     if entries.len()!=expected.len(){return Err(crate::locale::tr("В архиве не хватает файлов для точной копии").into())}Ok(entries)
 }
 
 pub fn import(paths:&AppPaths,recipe:&Recipe,extra:Option<&Path>,settings:&ContentSettings,progress:impl Fn(&str))->Result<Instance,String>{
-    let client=crate::network::client_builder().user_agent(&settings.user_agent).connect_timeout(std::time::Duration::from_secs(8)).timeout(std::time::Duration::from_secs(180)).redirect(reqwest::redirect::Policy::custom(|attempt|if attempt.previous().len()<3&&source_url(attempt.url().as_str()){attempt.follow()}else{attempt.error(crate::locale::tr("Недопустимое перенаправление файла сборки"))})).build().map_err(|e|e.to_string())?;
-    import_using(paths,recipe,extra,progress,|f,p|{
-        let response=client.get(&f.source.as_ref().ok_or(crate::locale::tr("Нет источника"))?.url).send().map_err(|e|e.to_string())?.error_for_status().map_err(|e|e.to_string())?;
-        if response.content_length().is_some_and(|s|s!=f.size){return Err(crate::locale::formatted("Размер файла изменился у источника: {}", &[format!("{}", f.path)], &[]))}
-        let count=std::io::copy(&mut response.take(f.size+1),&mut fs::File::create(p).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;if count!=f.size{return Err(crate::locale::formatted("Неполный файл: {}", &[format!("{}", f.path)], &[]))}Ok(())
+    import_using(paths,recipe,extra,progress,|file,path|{
+        let source=file.source.as_ref().ok_or(crate::locale::tr("Нет источника"))?;
+        let count=crate::network::stream::download_to_path(&source.url,&settings.user_agent,path,file.size,&mut |_,_|{})?;
+        if count!=file.size{return Err(crate::locale::formatted("Неполный файл: {}",&[file.path.clone()],&[]))}
+        Ok(())
     })
 }
-fn import_using(paths:&AppPaths,recipe:&Recipe,extra:Option<&Path>,progress:impl Fn(&str),fetch:impl Fn(&RecipeFile,&Path)->Result<(),String>)->Result<Instance,String>{
+pub(crate) fn import_using(paths:&AppPaths,recipe:&Recipe,extra:Option<&Path>,progress:impl Fn(&str),fetch:impl Fn(&RecipeFile,&Path)->Result<(),String>)->Result<Instance,String>{
     validate(recipe)?;let entries=archive_entries(extra,recipe)?;
     let mut archive=if entries.is_empty(){None}else{Some(zip::ZipArchive::new(fs::File::open(extra.ok_or(crate::locale::tr("Нет архива"))?).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?)};
     let id=uuid::Uuid::new_v4();let base=paths.instances.join(id.to_string());let game=base.join("game");fs::create_dir_all(&game).map_err(|e|e.to_string())?;
     let result=(||{
-        for (index,f) in recipe.files.iter().enumerate(){progress(&crate::locale::formatted("Файл {}/{}: {}", &[format!("{}", index+1), format!("{}", recipe.files.len()), format!("{}", f.path)], &[]));let dest=game.join(&f.path);fs::create_dir_all(dest.parent().ok_or(crate::locale::tr("Нет папки файла"))?).map_err(|e|e.to_string())?;
-            if let Some(b)=&f.inline{fs::write(&dest,B64.decode(b).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?}else if f.source.is_some(){fetch(f,&dest)?}else{let mut source=archive.as_mut().ok_or(crate::locale::tr("Нет архива"))?.by_index(*entries.get(&f.path).ok_or(crate::locale::tr("Нет дополнительного файла"))?).map_err(|e|e.to_string())?;std::io::copy(&mut source.by_ref().take(f.size+1),&mut fs::File::create(&dest).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;}
+        for (index,f) in recipe.files.iter().enumerate(){crate::downloads::check()?;progress(&crate::locale::formatted("Файл {}/{}: {}", &[format!("{}", index+1), format!("{}", recipe.files.len()), format!("{}", f.path)], &[]));let dest=game.join(&f.path);fs::create_dir_all(dest.parent().ok_or(crate::locale::tr("Нет папки файла"))?).map_err(|e|e.to_string())?;
+            if let Some(b)=&f.inline{fs::write(&dest,B64.decode(b).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?}else if f.source.is_some(){fetch(f,&dest)?}else{let mut source=archive.as_mut().ok_or(crate::locale::tr("Нет архива"))?.by_index(*entries.get(&f.path).ok_or(crate::locale::tr("Нет дополнительного файла"))?).map_err(|e|e.to_string())?;crate::network::copy_download(&mut source.by_ref().take(f.size+1),&mut fs::File::create(&dest).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;}
             if fs::metadata(&dest).map_err(|e|e.to_string())?.len()!=f.size||file_hash(&dest)?!=f.sha512{return Err(crate::locale::formatted("Контрольная сумма не совпала: {}", &[format!("{}", f.path)], &[]))}
         }
-        let instance=Instance{id,name:recipe.name.clone(),minecraft_version:recipe.minecraft.clone(),loader:recipe.loader.clone(),loader_version:recipe.loader_version.clone(),game_dir:game,icon_path:None,java_path:None,memory_mb:4096,launch:Default::default(),source:InstanceSource::Native,mods:vec![]};
+        let mut instance=Instance{id,name:recipe.name.clone(),minecraft_version:recipe.minecraft.clone(),loader:recipe.loader.clone(),loader_version:recipe.loader_version.clone(),game_dir:game,icon_path:None,java_path:None,memory_mb:4096,launch:Default::default(),source:InstanceSource::Native,mods:vec![]};
+        instance.mods=crate::content::scanner::scan_mod_directory(&instance.game_dir.join("mods")).unwrap_or_default();
         if !recipe.resource_pack_order.is_empty(){fs::write(instance.game_dir.join("options.txt"),format!("resourcePacks:{}\n",serde_json::to_string(&recipe.resource_pack_order).map_err(|e|e.to_string())?)).map_err(|e|e.to_string())?;}
         if let Some(shader)=recipe.legacy_shader_pack.as_ref(){fs::write(instance.game_dir.join("optionsshaders.txt"),format!("shaderPack={shader}\n")).map_err(|e|e.to_string())?;}
         fs::write(base.join("pack-lock.json"),serde_json::to_vec_pretty(recipe).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;save_instance(paths,&instance).map_err(|e|e.to_string())?;Ok(instance)

@@ -4,6 +4,7 @@ pub mod social;
 pub mod multiserver;
 pub mod cosmetics;
 pub mod pack_actions;
+pub mod exchange;
 pub mod inbox;
 pub mod outbox;
 
@@ -20,7 +21,7 @@ use serde::{Deserialize, Serialize};
 
 const PROTOCOL_MAGIC: &str = "IMLINK/1";
 const MAX_PACKET: usize = 4096;
-const PEER_TTL: Duration = Duration::from_secs(20);
+const PEER_TTL: Duration = Duration::from_secs(45);
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -40,6 +41,7 @@ pub struct Presence {
     pub world_name: Option<String>,
     pub mod_count: u32,
     pub sync_port: Option<u16>,
+    pub exchange_port: Option<u16>,
     pub world_port: Option<u16>,
     pub social_port: Option<u16>,
     pub multiserver_port: Option<u16>,
@@ -77,7 +79,8 @@ impl PeerStore {
         let mut guard = self.inner.lock().expect("imlink peers lock");
         guard.retain(|_, peer| peer.last_seen.elapsed() <= PEER_TTL);
         let mut peers: Vec<_> = guard.values().cloned().collect();
-        let verified=self.verified.lock().expect("verified routes");
+        let mut verified=self.verified.lock().expect("verified routes");
+        verified.retain(|_,at|at.elapsed()<Duration::from_secs(300));
         peers.sort_by(|a,b|verified.get(&b.address.ip()).cmp(&verified.get(&a.address.ip())).then_with(||b.last_seen.cmp(&a.last_seen)));
         let mut identities=std::collections::HashSet::new();peers.retain(|p|p.presence.profile_id.is_empty()||identities.insert(p.presence.profile_id.clone()));
         peers.sort_by(|a, b| a.presence.nickname.to_lowercase().cmp(&b.presence.nickname.to_lowercase()));

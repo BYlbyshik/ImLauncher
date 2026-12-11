@@ -95,6 +95,8 @@ pub struct Item {
     pub value: u8,
 }
 pub const ITEMS: &[Item] = &[
+    Item {id:"lib-cinema",name:"Кинотеатр",category:"Библиотека",description:"Широкие панорамные обложки с большими названиями.",price:0,slot:0,value:4},
+    Item {id:"lib-mosaic",name:"Мозаика",category:"Библиотека",description:"Компактная коллекция квадратных постеров.",price:0,slot:0,value:5},
     Item {id:"palette-arctic",name:"Арктика",category:"Темы",description:"Ледяные листы, тонкие синие линии и светлые прямые кнопки. Бесплатная тема.",price:0,slot:5,value:6},
     Item {id:"palette-sakura",name:"Сакура",category:"Темы",description:"Молочный фон, лепестки и мягкие капсулы. Порталы сборок и круглая рама профиля.",price:0,slot:5,value:7},
     Item {id:"palette-terminal",name:"Терминал",category:"Темы",description:"Фосфорный текст, квадратные панели и компактный диспетчер сборок. Без фоновых частиц.",price:0,slot:5,value:8},
@@ -460,7 +462,7 @@ impl Style {
     }
     pub fn set(&mut self, slot: u8, v: u8) {
         match slot {
-            0 => self.library = v.min(3),
+            0 => self.library = v.min(5),
             1 => self.cards = v.min(3),
             2 => self.menu = v.min(2),
             3 => self.profile = v.min(3),
