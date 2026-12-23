@@ -138,7 +138,7 @@ fn regression_download_body_error_is_retried() {
     let p=paths(); let http=MockHttp::new();
     let result=http.provider().download_verified_progress(&format!("{}/partial",http.base),None,None,&p.root.join("download.jar"),&mut |_,_|{});
     assert!(result.is_err());
-    assert_eq!(http.hits.lock().unwrap().iter().filter(|s| *s=="/partial").count(),3);
+    assert_eq!(http.hits.lock().unwrap().iter().filter(|s| *s=="/partial").count(),4);
 }
 
 fn sync_server(state: sync::SharedPackState) -> u16 {
@@ -442,6 +442,7 @@ fn settings_commit_preserves_edits_across_multiple_categories() {
         crate::ui_preview::snapshot(&ui,&window,&output,"library-filled",1100,680).unwrap();
         ui.set_page(16);ui.set_imcraft_instance_choices(slint::ModelRc::from(std::rc::Rc::new(slint::VecModel::from(vec!["ImCraft · 1.21.8 · Fabric".into()]))));ui.set_imcraft_selected_label("ImCraft · 1.21.8 · Fabric".into());ui.set_imcraft_target("Fabric · Minecraft 1.21.8".into());ui.set_imcraft_build_info("Minecraft 1.21.8 · Fabric 0.17.3".into());ui.set_imcraft_trust_info("Доступен ImTrust 0.6.0. Нужный файл подберётся с imcraft.ru.".into());ui.set_imcraft_status("Проверка компоновки · тестовые данные".into());ui.set_imcraft_can_install(true);ui.set_imcraft_checking(false);
         crate::ui_preview::snapshot(&ui,&window,&output,"imcraft",1440,860).unwrap();crate::ui_preview::snapshot(&ui,&window,&output,"imcraft-small",1100,680).unwrap();
+
     }
     crate::network::set_download_policy(8,0);
 }
@@ -1085,7 +1086,7 @@ fn catalog_switch_publishes_resourcepacks_before_slow_icons_and_clears_errors() 
     }
     let events:Events=Arc::new(Mutex::new(vec![]));
     let window=MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    slint::platform::set_platform(Box::new(TestPlatform(window,events.clone()))).unwrap();
+    slint::platform::set_platform(Box::new(TestPlatform(window.clone(),events.clone()))).unwrap();
     let ui=crate::MainWindow::new().unwrap();
     let p=paths();let http=MockHttp::new();
     let icon_listener=TcpListener::bind("127.0.0.1:0").unwrap();
@@ -1118,4 +1119,74 @@ fn catalog_switch_publishes_resourcepacks_before_slow_icons_and_clears_errors() 
     while ui.get_catalog_loading()&&std::time::Instant::now()<deadline {drain();thread::sleep(Duration::from_millis(10));}
     assert!(!ui.get_catalog_error().is_empty());
     assert_eq!(ui.get_catalog_items().row_count(),0,"failed shader lookup must not show old resourcepacks");
+
+    let build = instance(&p);
+    crate::core::config::save_instance(&p, &build).unwrap();
+    ui.set_catalog_error("".into());
+    // Hot installs must update only the affected content while keeping the open catalog.
+    let http = MockHttp::new();
+    let mut hot_config = AppConfig::default();
+    hot_config.content.active_provider = "modrinth".into();
+    hot_config.content.modrinth_api_base = http.base.clone();
+    let running = Arc::new(AtomicBool::new(true));
+    crate::content::details::register(&ui, &p, Arc::new(Mutex::new(hot_config)), running.clone());
+    ui.on_open_instance(|_| panic!("hot installs must not reopen an instance"));
+    ui.on_search_catalog(|_, _, _, _, _, _, _| panic!("hot installs must not search again"));
+    ui.set_active_instance_id(build.id.to_string().into());
+    ui.set_instance_loading(false);
+    ui.set_catalog_has_more(false);
+    ui.set_minecraft_running(true);
+    for (kind, folder, section) in [("resourcepack", "resourcepacks", 1), ("shader", "shaderpacks", 2)] {
+        let project = format!("hot-{kind}");
+        let mut version = http.version(&project, &project, "hot.zip", b"hot content".to_vec(), json!([]));
+        version["game_versions"] = json!(["1.20.1"]);
+        http.json(&format!("/version/{project}"), version);
+        ui.set_instance_section(section);
+        ui.set_search_query("keep this query".into());
+        ui.set_catalog_offset(60);
+        ui.set_catalog_scroll_y(-120.0);
+        let cards = slint::ModelRc::new(slint::VecModel::from(vec![crate::CatalogCard {
+            project_id: project.as_str().into(),
+            project_type: kind.into(),
+            ..Default::default()
+        }]));
+        ui.set_catalog_items(cards.clone());
+        ui.invoke_install_project_version(build.id.to_string().into(), project.as_str().into(), project.as_str().into(), kind.into());
+        assert!(ui.get_project_install_busy());
+        let deadline = std::time::Instant::now() + Duration::from_secs(8);
+        while ui.get_project_install_busy() && std::time::Instant::now() < deadline {
+            let callbacks = std::mem::take(&mut *events.lock().unwrap());
+            for callback in callbacks {
+                callback();
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!ui.get_project_install_busy(), "asset worker did not finish");
+        assert!(running.load(std::sync::atomic::Ordering::SeqCst));
+        assert_eq!(fs::read(build.game_dir.join(folder).join("hot.zip")).unwrap(), b"hot content");
+        assert!(crate::content::registry::ContentRegistry::load(&build.game_dir).contains(&project, kind));
+        assert!(cards.row_data(0).unwrap().installed);
+        let installed = if kind == "shader" { ui.get_shaderpacks() } else { ui.get_resourcepacks() };
+        assert!(installed.iter().any(|row| row.name.as_str() == "hot.zip"));
+        assert_eq!(ui.get_instance_section(), section);
+        assert_eq!(ui.get_catalog_offset(), 60);
+        assert_eq!(ui.get_catalog_scroll_y(), -120.0);
+        assert_eq!(ui.get_search_query().as_str(), "keep this query");
+        assert!(!ui.get_instance_loading());
+    }
+
+    if let Some(output) = std::env::var_os("IMLAUNCHER_UI_CHECKS_DIR") {
+        let output = std::path::PathBuf::from(output);
+        fs::create_dir_all(&output).unwrap();
+        ui.show().unwrap();
+        crate::settings::register(&ui, cfg.clone(), p.clone(), Arc::new(AtomicBool::new(false)));
+        ui.invoke_preview_theme_preset("slate".into());
+        ui.set_page(6);
+        ui.set_settings_section(6);
+        ui.set_launcher_version(env!("CARGO_PKG_VERSION").into());
+        ui.set_update_supported(true);
+        ui.set_update_version("0.2.0-beta.22".into());
+        ui.set_update_state(crate::LauncherUpdateState::Ready);
+        crate::ui_preview::snapshot(&ui, &window, &output, "about-updates", 1100, 680).unwrap();
+    }
 }

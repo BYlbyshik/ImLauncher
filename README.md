@@ -16,6 +16,10 @@
 
 Windows x64 packages are available from [Releases](https://github.com/BYlbyshik/ImLauncher/releases). Extract the ZIP and run the included `.exe`. Close any running launcher, including its tray icon, before replacing an older copy. Your existing library remains in the launcher data folder.
 
+Starting with Beta 21, the Windows x64 launcher can check GitHub Releases and download updates in the background. Open **Settings → About & updates** to check manually or restart and apply a downloaded update. You can turn off automatic checks there.
+
+To publish an update, create a release with a tag matching the version in Cargo.toml, such as v0.2.0-beta.21. Attach ImLauncher-0.2.0-beta.21-Windows-x64.zip with ImLauncher.exe at its root. The updater uses the SHA-256 digest reported by GitHub for the uploaded asset. Mark beta releases as prereleases.
+
 ## Features
 
 | Area | What you can do |

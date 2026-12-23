@@ -7,6 +7,7 @@ use super::{models::{Instance, OfflineProfile}, paths::AppPaths};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
+    pub auto_updates: bool,
     pub language: String,
     pub setup_completed: bool,
     pub game: super::models::LaunchSettings,
@@ -243,6 +244,7 @@ impl Default for AppConfig {
         Self {
             language: "ru".into(),
             setup_completed: false,
+            auto_updates: true,
             game: super::models::LaunchSettings { max_memory_mb: 4096, use_launcher_settings: false, ..Default::default() },
             runtime: RuntimeSettings::default(),
             content: ContentSettings::default(),

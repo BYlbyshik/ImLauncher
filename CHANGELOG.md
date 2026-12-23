@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-beta.21
+
+- Install resource packs and shaders while Minecraft is open without reloading the instance or losing catalog position.
+- Edit the mod install queue in the background and update the affected catalog row in place.
+- Keep Modrinth transfer retries bounded while preserving validated resumption and checksum verification.
+- Fix compilation of the mod description and host-list support examples after localization.
+- Add background checks and downloads from GitHub Releases on Windows x64, with a manual restart to apply the update.
+- Reorganize Settings, add the Slate palette and reduce navigation transition delays.
+- Add the developer's GitHub profile and support address to About & updates, translated into all supported languages.
+
 ## 0.2.0-beta.20 — 2026-12-11
 
 - Replace new link exports with a single .impack file containing a locked download recipe and unavailable offline files.

@@ -515,8 +515,8 @@ component MenuMotion inherits Rectangle {
     out property <int> shown: 0;
     out property <float> reveal: root.target == root.shown ? 1 : 0;
     width: 0px; height: 0px;
-    animate reveal { duration: !Studio.motion ? 0ms : root.target == root.shown ? 210ms : 140ms; easing: ease-in-out; }
-    Timer { interval: Studio.motion ? 150ms : 1ms; running: root.target != root.shown; triggered => { root.shown = root.target; } }
+    animate reveal { duration: !Studio.motion ? 0ms : root.target == root.shown ? 180ms : 85ms; easing: ease-out; }
+    Timer { interval: Studio.motion ? 90ms : 1ms; running: root.target != root.shown; triggered => { root.shown = root.target; } }
 }
 
 component BuildCard inherits Rectangle {
@@ -559,10 +559,11 @@ component BuildCard inherits Rectangle {
 component SettingRow inherits Rectangle {
     in property <string> title; in property <string> description;
     in-out property <bool> checked;
+    callback changed(bool);
     height: 77px; background: transparent;
     Text { x: 22px; y: 15px; width: parent.width - 112px; text: root.title; color: Theme.text; font-size: 14px; font-weight: 600; }
     Text { x: 22px; y: 39px; width: parent.width - 112px; text: root.description; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
-    ToggleSwitch { x: parent.width - 72px; y: 24px; checked <=> root.checked; }
+    ToggleSwitch { x: parent.width - 72px; y: 24px; checked <=> root.checked; changed(value) => { root.changed(value); } }
     Rectangle { x: 22px; y: parent.height - 1px; width: parent.width - 44px; height: 1px; background: Theme.border; opacity: 0.5; }
 }
 
@@ -964,7 +965,21 @@ component ActionRow inherits Rectangle {
     area := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
     keys := NavActivation { activate => { root.clicked(); } }
 }
+export enum LauncherUpdateState { idle, checking, downloading, current, ready, failed, restarting, occupied, retry, rollback }
+
 export component MainWindow inherits Window {
+    in-out property <bool> auto-updates: true;
+    in-out property <bool> update-supported: false;
+    in-out property <string> launcher-version;
+    in-out property <string> update-version;
+    in-out property <string> update-error;
+    in-out property <int> launcher-update-progress;
+    in-out property <LauncherUpdateState> update-state: LauncherUpdateState.idle;
+    out property <bool> update-ready: update-state == LauncherUpdateState.ready || update-state == LauncherUpdateState.occupied || update-state == LauncherUpdateState.retry;
+    callback set-auto-updates(bool);
+    callback check-launcher-update();
+    callback apply-launcher-update();
+    callback copy-support-address();
     in-out property <bool> setup-open;
     in-out property <string> setup-language;
     in property <[SetupLanguage]> setup-languages;
@@ -1707,8 +1722,7 @@ export component MainWindow inherits Window {
         Image { x: 22px; y: 28px; width: 38px; height: 38px; source: @image-url("../assets/imlauncher.png"); image-fit: contain; }
         Text { x: 70px; y: 31px; text: "ImLauncher"; color: Theme.text; font-size: 17px; font-weight: 600; }
         Text { x: 71px; y: 53px; text: "MINECRAFT · 0.2"; color: Theme.muted; font-size: 8px; letter-spacing: 1px; }
-        Text { x: 24px; y: 108px; text: @tr("WORKSPACE"); color: Theme.muted; font-size: 9px; letter-spacing: 1px; }
-        ScrollView { x: 12px; y: 135px; width: parent.width - 24px; height: max(180px,parent.height - 289px);
+        ScrollView { x: 12px; y: 96px; width: parent.width - 24px; height: max(180px, parent.height - 250px);
         VerticalLayout { width: 164px; spacing: 6px; padding: 0px;
             Text { height: 22px; text: @tr("PLAY"); color: Theme.muted; font-size: 9px; vertical-alignment: center; }
             NavItem { label: @tr("Library"); icon: @image-url("../assets/nav/library.svg"); active: root.page == 0 || root.page == 1; clicked => { root.page = 0; } }
@@ -1720,13 +1734,13 @@ export component MainWindow inherits Window {
             Text { height: 22px; text: @tr("CREATE"); color: Theme.muted; font-size: 9px; vertical-alignment: center; }
             NavItem { label: @tr("Screenshots"); icon: @image-url("../assets/nav/gallery.svg"); active: root.page == 11; clicked => { root.gallery-cover-mode = false; root.gallery-instance = "Все сборки"; root.gallery-query = ""; root.gallery-period = "За всё время"; root.gallery-format = "Все форматы"; root.gallery-favorites-only = false; root.gallery-limit = 60; root.page = 11; root.refresh-screenshots(); } }
             NavItem { label: Studio.hidden ? @tr("Studio") : @tr("Studio & arcade"); icon: @image-url("../assets/nav/atelier.svg"); active: root.page == 14; clicked => { root.page = 14; Studio.tab = 0; } }
-            NavItem { label: "Skin Studio"; icon: @image-url("../assets/nav/skin-editor.svg"); active: root.page == 15; clicked => { root.page = 15; SkinStudio.command("preview"); } }
         }
         }
         Rectangle { x: 22px; y: parent.height - 143px; width: parent.width - 44px; height: 1px; background: Theme.border; }
-        NavItem { x: 12px; y: parent.height - 126px; width: parent.width - 24px; label: @tr("Settings"); icon: @image-url("../assets/nav/settings.svg"); active: root.page == 6; clicked => { root.page = 6; root.settings-section = 0; root.settings-scroll-y = 0px; } }
+        NavItem { x: 12px; y: parent.height - 126px; width: parent.width - 24px; label: @tr("Settings"); icon: @image-url("../assets/nav/settings.svg"); active: root.page == 6; clicked => { if root.page != 6 { root.page = 6; } } }
+        if root.update-ready: Rectangle { x: parent.width - 30px; y: parent.height - 111px; width: 7px; height: 7px; border-radius: 4px; background: Theme.primary; }
         ProfileButton { x: 12px; y: parent.height - 70px; width: parent.width - 24px;
-            head: root.profile-head-preview; name: root.launch-profile-name; active: root.page == 10;
+            head: root.profile-head-preview; name: root.launch-profile-name; active: root.page == 10 || root.page == 15;
             clicked => { if root.page != 10 { root.previous-page = root.page; root.page = 10; } root.refresh-profile(); }
         }
 
@@ -2622,22 +2636,19 @@ export component MainWindow inherits Window {
     if root.displayed-page == 6: Rectangle {
         width: parent.width; height: parent.height;
         Text { x: 32px; y: 28px; text: @tr("Settings"); color: Theme.text; font-size: 30px; font-weight: 600; font-family: VisualFX.theme == 4 ? "Georgia" : (VisualFX.theme == 5 || VisualFX.theme == 8) ? "Consolas" : "Segoe UI"; }
-        Text { x: 33px; y: 70px; text: @tr("Make ImLauncher yours"); color: Theme.muted; font-size: 12px; }
-        SecondaryButton {
-            x: parent.width - 408px; y: 32px; width: 204px;
-            text: @tr("setup" => "Language & initial setup");
-            clicked => { root.open-setup(); }
-        }
-        PrimaryButton { x: parent.width - 190px; y: 32px; width: 158px; text: @tr("Save all"); clicked => { root.save-all-settings(); } }
-        HorizontalLayout { x: 32px; y: 106px; width: parent.width - 64px; height: 42px; spacing: 8px;
+        if root.settings-section != 6: PrimaryButton { x: parent.width - 190px; y: 28px; width: 158px; text: @tr("Save all"); clicked => { root.save-all-settings(); } }
+        HorizontalLayout { x: 32px; y: 85px; width: parent.width - 64px; height: 42px; spacing: 6px;
             TopTab { label: @tr("Appearance"); active: root.settings-section == 0; clicked => { root.settings-section = 0; root.settings-scroll-y = 0px; } }
             TopTab { label: @tr("Application"); active: root.settings-section == 1; clicked => { root.settings-section = 1; root.settings-scroll-y = 0px; } }
             TopTab { label: @tr("Downloads & network"); active: root.settings-section == 2; clicked => { root.settings-section = 2; root.settings-scroll-y = 0px; } }
             TopTab { label: @tr("Friends & skins"); active: root.settings-section == 3; clicked => { root.settings-section = 3; root.settings-scroll-y = 0px; } }
+        }
+        HorizontalLayout { x: 32px; y: 133px; width: parent.width - 64px; height: 42px; spacing: 6px;
             TopTab { label: @tr("Game & performance"); active: root.settings-section == 5; clicked => { root.settings-section = 5; root.settings-scroll-y = 0px; root.load-performance(true); } }
             TopTab { label: @tr("Versions"); active: root.settings-section == 4; clicked => { root.settings-section = 4; root.settings-scroll-y = 0px; } }
+            TopTab { label: @tr("About & updates"); badge: root.update-ready ? "●" : ""; active: root.settings-section == 6; clicked => { root.settings-section = 6; root.settings-scroll-y = 0px; } }
         }
-        settings-scroll := ScrollView { x: 32px; y: 172px + (1 - settings-motion.reveal) * 10px; opacity: settings-motion.reveal; width: parent.width - 64px; height: parent.height - 192px; content-width: settings-scroll.width; content-y <=> root.settings-scroll-y;
+        settings-scroll := ScrollView { x: 32px; y: 192px + (1 - settings-motion.reveal) * 6px; opacity: settings-motion.reveal; width: parent.width - 64px; height: parent.height - 212px; content-width: settings-scroll.width; content-y <=> root.settings-scroll-y;
             VerticalLayout { width: settings-scroll.content-width; spacing: 16px;
                 if settings-motion.shown == 5: PerformanceForm { gc-custom-args <=> root.gc-custom-args; gc-custom-enabled <=> root.gc-custom-enabled; gc-generational <=> root.gc-generational; gc-disable-explicit <=> root.gc-disable-explicit; gc-pre-touch <=> root.gc-pre-touch; gc-dedup <=> root.gc-dedup; gc-concurrent-threads <=> root.gc-concurrent-threads; gc-parallel-threads <=> root.gc-parallel-threads; gc-pause <=> root.gc-pause; gc-collector <=> root.gc-collector; launch-min-memory <=> root.launch-min-memory; launch-max-memory <=> root.launch-max-memory; launch-width <=> root.launch-width; launch-height <=> root.launch-height; launch-fullscreen <=> root.launch-fullscreen; launch-ignore-memory-limit <=> root.launch-ignore-memory-limit; launch-java-mode <=> root.launch-java-mode; launch-java-path <=> root.launch-java-path; launch-gc-preset <=> root.launch-gc-preset; performance-advanced <=> root.performance-advanced; performance-jvm-args <=> root.performance-jvm-args; performance-render <=> root.performance-render; performance-simulation <=> root.performance-simulation; performance-fps <=> root.performance-fps; performance-vsync <=> root.performance-vsync; performance-fancy <=> root.performance-fancy; performance-clouds <=> root.performance-clouds; performance-shadows <=> root.performance-shadows; performance-particles <=> root.performance-particles; performance-mipmaps <=> root.performance-mipmaps; performance-entities <=> root.performance-entities; total-memory: root.system-memory-mb; save => { root.save-performance(); } preset(name) => { root.performance-preset(name); } }
                 if settings-motion.shown == 0: Rectangle { height: 364px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
@@ -2658,6 +2669,7 @@ export component MainWindow inherits Window {
                     HorizontalLayout { x: 22px; y: 197px; width: parent.width - 44px; height: 46px; spacing: 10px;
                         AccentSwatch { name: @tr("Arctic"); hex: "arctic"; swatch: #78BADB; selected: root.setting-theme-preset == "arctic"; clicked => { root.preview-theme-preset("arctic"); } }
                         AccentSwatch { name: @tr("Cherry blossom"); hex: "sakura"; swatch: #DE91B0; selected: root.setting-theme-preset == "sakura"; clicked => { root.preview-theme-preset("sakura"); } }
+                        AccentSwatch { name: @tr("Slate"); hex: "slate"; swatch: #9BDCD5; selected: root.setting-theme-preset == "slate"; clicked => { root.preview-theme-preset("slate"); } }
                     }
                     HorizontalLayout { x: 22px; y: 254px; width: parent.width - 44px; height: 46px; spacing: 10px;
                         AccentSwatch { name: @tr("Terminal"); hex: "terminal"; swatch: #78E6A2; selected: root.setting-theme-preset == "terminal"; clicked => { root.preview-theme-preset("terminal"); } }
@@ -2702,6 +2714,52 @@ export component MainWindow inherits Window {
                         ColorField { label: @tr("VIOLET"); value <=> root.setting-color-violet; }
                         SecondaryButton { text: @tr("Apply palette"); clicked => { root.preview-custom-theme(); } }
                     }
+                }
+                if settings-motion.shown == 1: Rectangle {
+                    height: 76px; background: Theme.panel-glass; border-radius: 16px;
+                    Text { x: 22px; width: parent.width - 280px; height: parent.height; vertical-alignment: center; text: @tr("setup" => "Language & initial setup"); color: Theme.text; font-size: 16px; }
+                    SecondaryButton { x: parent.width - 206px; y: 18px; width: 184px; text: @tr("Open"); clicked => { root.open-setup(); } }
+                }
+                if settings-motion.shown == 6: Rectangle {
+                    height: 225px; background: Theme.panel-glass; border-radius: 16px; border-width: 1px; border-color: Theme.border;
+                    Rectangle { x: 22px; y: 22px; width: 4px; height: 43px; border-radius: 2px; background: Theme.primary; }
+                    Text { x: 38px; y: 18px; text: @tr("Launcher updates"); color: Theme.text; font-size: 21px; font-weight: 650; }
+                    Text { x: 38px; y: 49px; text: "ImLauncher " + root.launcher-version + " · GitHub Releases"; color: Theme.muted; font-size: 12px; }
+                    if root.update-supported: SettingRow {
+                        x: 10px; y: 73px; width: parent.width - 20px; height: 65px;
+                        title: @tr("Automatic updates");
+                        description: @tr("Check and download in the background when the launcher starts.");
+                        checked <=> root.auto-updates;
+                        changed(value) => { root.set-auto-updates(value); }
+                    }
+                    Text { x: 22px; y: 149px; width: parent.width - 280px; height: 28px;
+                        text: !root.update-supported ? @tr("Automatic updates are available for Windows x64.")
+                            : root.update-state == LauncherUpdateState.checking ? @tr("Checking GitHub…")
+                            : root.update-state == LauncherUpdateState.downloading ? @tr("Downloading update") + " " + root.update-version + " · " + root.launcher-update-progress + "%"
+                            : root.update-state == LauncherUpdateState.current ? @tr("You’re up to date.")
+                            : root.update-state == LauncherUpdateState.occupied ? @tr("Finish active tasks and close Minecraft or local servers before restarting.")
+                            : root.update-state == LauncherUpdateState.restarting ? @tr("Restarting…")
+                            : root.update-state == LauncherUpdateState.rollback ? @tr("Installation failed. The previous version is running.")
+                            : root.update-state == LauncherUpdateState.failed || root.update-state == LauncherUpdateState.retry ? @tr("Update failed")
+                            : root.update-ready ? @tr("Ready to install") + " " + root.update-version
+                            : @tr("Check for a newer release.");
+                        color: Theme.text-soft; font-size: 12px; wrap: word-wrap;
+                    }
+                    Text { x: 22px; y: 183px; width: parent.width - 44px; height: 32px; text: root.update-error; color: Theme.muted; font-size: 11px; overflow: elide; }
+                    if root.update-supported: PrimaryButton { x: parent.width - 246px; y: 139px; width: 224px; height: 39px;
+                        text: root.update-ready ? @tr("Restart & update") : @tr("Check for updates");
+                        enabled: root.update-state != LauncherUpdateState.checking && root.update-state != LauncherUpdateState.downloading && root.update-state != LauncherUpdateState.restarting;
+                        clicked => { if root.update-ready { root.apply-launcher-update(); } else { root.check-launcher-update(); } }
+                    }
+                }
+                if settings-motion.shown == 6: Rectangle {
+                    height: 168px; background: Theme.panel-glass; border-radius: 16px; border-width: 1px; border-color: Theme.border;
+                    Text { x: 22px; y: 18px; text: @tr("Developer"); color: Theme.text; font-size: 20px; font-weight: 650; }
+                    Text { x: 22px; y: 49px; text: "BYlbyshik"; color: Theme.text-soft; font-size: 13px; }
+                    SecondaryButton { x: parent.width - 206px; y: 22px; width: 184px; text: "GitHub ↗"; clicked => { root.open-document-link("https://github.com/BYlbyshik"); } }
+                    Text { x: 22px; y: 93px; text: @tr("Buy the developer a cookie"); color: Theme.muted; font-size: 12px; }
+                    Text { x: 22px; y: 118px; width: parent.width - 210px; text: "BTC  bc1qm43lfll2fm088jhnnaa37p48zxxc5dvuakzteu"; color: Theme.text-soft; font-size: 12px; overflow: elide; }
+                    QuietButton { x: parent.width - 168px; y: 104px; width: 146px; height: 36px; text: @tr("Copy"); clicked => { root.copy-support-address(); } }
                 }
                 if settings-motion.shown == 1: Rectangle { height: 413px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
                     Text { x: 22px; y: 20px; text: @tr("While playing"); color: Theme.text; font-size: 18px; font-weight: 600; }

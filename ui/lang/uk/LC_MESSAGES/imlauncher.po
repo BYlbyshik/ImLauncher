@@ -3256,3 +3256,60 @@ msgstr "Твоя збірка — твої правила"
 msgctxt "update20"
 msgid "Custom files and settings"
 msgstr "Сторонні файли та налаштування"
+
+msgid "About & updates"
+msgstr "Про програму"
+
+msgid "Launcher updates"
+msgstr "Оновлення лаунчера"
+
+msgid "Automatic updates"
+msgstr "Автооновлення"
+
+msgid "Check and download in the background when the launcher starts."
+msgstr "Перевіряти й завантажувати оновлення у фоновому режимі під час запуску лаунчера."
+
+msgid "Automatic updates are available for Windows x64."
+msgstr "Автооновлення доступні у Windows x64."
+
+msgid "Checking GitHub…"
+msgstr "Перевіряємо GitHub…"
+
+msgid "Downloading update"
+msgstr "Завантажуємо оновлення"
+
+msgid "You’re up to date."
+msgstr "Установлено актуальну версію."
+
+msgid "Finish active tasks and close Minecraft or local servers before restarting."
+msgstr "Перед перезапуском дочекайся завершення завдань і закрий Minecraft та локальні сервери."
+
+msgid "Restarting…"
+msgstr "Перезапуск…"
+
+msgid "Installation failed. The previous version is running."
+msgstr "Оновлення не встановилося. Запущено попередню версію."
+
+msgid "Update failed"
+msgstr "Помилка оновлення"
+
+msgid "Ready to install"
+msgstr "Готово до встановлення"
+
+msgid "Check for a newer release."
+msgstr "Перевір, чи вийшла нова версія."
+
+msgid "Restart & update"
+msgstr "Перезапустити й оновити"
+
+msgid "Check for updates"
+msgstr "Перевірити оновлення"
+
+msgid "Developer"
+msgstr "Розробник"
+
+msgid "Buy the developer a cookie"
+msgstr "Печиво розробнику"
+
+msgid "Slate"
+msgstr "Сланець"

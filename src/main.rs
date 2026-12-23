@@ -25,6 +25,7 @@ mod instance_view;
 mod runtime;
 mod server;
 mod onboarding;
+mod updater;
 mod settings;
 mod studio;
 mod skin_editor;
@@ -95,6 +96,7 @@ struct ScreenshotEntry {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if updater::handle_helper()? { return Ok(()); }
     let arguments=std::env::args().collect::<Vec<_>>();
     if crate::dialogs::run_helper(&arguments)? { return Ok(()); }
     if let Some(index) = arguments.iter().position(|arg| arg == "--probe-exchange") {
@@ -1778,74 +1780,73 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return;
             }
 
-            let result = (|| -> Result<(String, usize), String> {
-                if !matches!(project_type.as_str(), "mod" | "resourcepack" | "shader") {
-                    return Err(crate::locale::tr("Этот тип проекта нельзя добавить в очередь. Modpack устанавливается сразу отдельной сборкой.").into());
-                }
-                let instance = load_instances(&paths).map_err(|e| e.to_string())?.into_iter()
-                    .find(|item| item.id.to_string() == instance_id)
-                    .ok_or_else(|| crate::locale::tr("Сборка не найдена").to_string())?;
-                if project_type == "mod" && instance.loader.modrinth_slug().is_none() {
-                    return Err(crate::locale::tr("Для модов нужен Fabric/Quilt/Forge/NeoForge loader").into());
-                }
-                let registry = ContentRegistry::load(&instance.game_dir);
-                if registry.contains(&project_id, &project_type) {
-                    return Err(crate::locale::tr("Этот объект уже установлен в сборку").into());
-                }
-                let mut queue = PendingContentQueue::load(&instance.game_dir);
-                if !queue.enqueue(&project_id, &project_type, &title) {
-                    return Ok((instance.id.to_string(), queue.items.len()));
-                }
-                queue.save(&instance.game_dir)?;
-                Ok((instance.id.to_string(), queue.items.len()))
-            })();
-
-            if let Some(ui) = weak.upgrade() {
-                match result {
-                    Ok((id, queued)) => {
-                        populate_instances(&ui, &paths);
-                        populate_instance_detail(&ui, &paths, &id);
-                        mark_catalog_project_state(&ui, &project_id, false, true);
-                        ui.set_status_text(locale::message!(
-                            "{title} добавлен в очередь. Сейчас ничего не скачивается — {} объект(ов) установятся перед следующим запуском Minecraft.", "{title} queued. {} item(s) will be installed before the next Minecraft launch.",
-                            queued
-                        ; title).into());
+            let Some(ui) = weak.upgrade() else { return };
+            if content_queue_busy(&ui) { return; }
+            ui.set_content_operation_project(project_id.clone().into());
+            ui.set_content_operation_progress(0);
+            let weak = weak.clone();
+            thread::spawn(move || {
+                let result = (|| -> Result<usize, String> {
+                    if project_type != "mod" {
+                        return Err(crate::locale::tr("Этот тип проекта нельзя добавить в очередь. Modpack устанавливается сразу отдельной сборкой.").into());
                     }
-                    Err(err) => ui.set_status_text(locale::message!("Не удалось добавить в очередь: {err}", "Could not queue item: {err}"; err).into()),
-                }
-            }
+                    let instance = crate::import::metadata::resolve_instance(&paths, &instance_id)?;
+                    if instance.loader.modrinth_slug().is_none() {
+                        return Err(crate::locale::tr("Для модов нужен Fabric/Quilt/Forge/NeoForge loader").into());
+                    }
+                    if ContentRegistry::load(&instance.game_dir).contains(&project_id, &project_type) {
+                        return Err(crate::locale::tr("Этот объект уже установлен в сборку").into());
+                    }
+                    PendingContentQueue::edit(&instance.game_dir, |queue| {
+                        queue.enqueue(&project_id, &project_type, &title)
+                    })
+                })();
+                let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak.upgrade() {
+                    ui.set_content_operation_project("".into());
+                    match result {
+                        Ok(queued) => {
+                            if ui.get_active_instance_id().as_str() == instance_id {
+                                update_queued_content_row(&ui, &project_id, &project_type, Some(&title));
+                            }
+                            ui.set_status_text(locale::message!(
+                                "{title} добавлен в очередь. Сейчас ничего не скачивается — {} объект(ов) установятся перед следующим запуском Minecraft.", "{title} queued. {} item(s) will be installed before the next Minecraft launch.", queued; title
+                            ).into());
+                        }
+                        Err(err) => ui.set_status_text(locale::message!("Не удалось добавить в очередь: {err}", "Could not queue item: {err}"; err).into()),
+                    }
+                });
+            });
         });
     }
 
     {
         let weak = ui.as_weak();
-        let queue_paths = paths.clone();
-        ui.on_cancel_queued_content(move |instance_id, project_type, project_id| {
-            let instance_id = instance_id.to_string();
-            let project_type = project_type.to_string();
-            let project_id = project_id.to_string();
-            let result = (|| -> Result<(String, usize), String> {
-                let instance = load_instances(&queue_paths).map_err(|e| e.to_string())?.into_iter()
-                    .find(|item| item.id.to_string() == instance_id)
-                    .ok_or_else(|| crate::locale::tr("Сборка не найдена").to_string())?;
-                let mut queue = PendingContentQueue::load(&instance.game_dir);
-                if !queue.remove(&project_id, &project_type) {
-                    return Err(crate::locale::tr("Этого объекта уже нет в очереди").into());
-                }
-                queue.save(&instance.game_dir)?;
-                Ok((instance.id.to_string(), queue.items.len()))
-            })();
-            if let Some(ui) = weak.upgrade() {
-                match result {
-                    Ok((id, remaining)) => {
-                        populate_instances(&ui, &queue_paths);
-                        populate_instance_detail(&ui, &queue_paths, &id);
-                        mark_catalog_project_state(&ui, &project_id, false, false);
-                        ui.set_status_text(locale::message!("Убрано из очереди. Осталось: {remaining}.", "Removed from queue. {remaining} remaining."; remaining).into());
+        let paths = paths.clone();
+        ui.on_cancel_queued_content(move |id, kind, project| {
+            let Some(ui) = weak.upgrade() else { return };
+            if content_queue_busy(&ui) { return; }
+            ui.set_content_operation_project(project.clone());
+            ui.set_content_operation_progress(0);
+            let weak = weak.clone();
+            let paths = paths.clone();
+            thread::spawn(move || {
+                let result = crate::import::metadata::resolve_instance(&paths, id.as_str())
+                    .and_then(|instance| PendingContentQueue::edit(&instance.game_dir, |queue| {
+                        queue.remove(project.as_str(), kind.as_str())
+                    }));
+                let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak.upgrade() {
+                    ui.set_content_operation_project("".into());
+                    match result {
+                        Ok(remaining) => {
+                            if ui.get_active_instance_id() == id {
+                                update_queued_content_row(&ui, project.as_str(), kind.as_str(), None);
+                            }
+                            ui.set_status_text(locale::message!("Убрано из очереди. Осталось: {remaining}.", "Removed from queue. {remaining} remaining."; remaining).into());
+                        }
+                        Err(err) => ui.set_status_text(locale::message!("Не удалось изменить очередь: {err}", "Could not update queue: {err}"; err).into()),
                     }
-                    Err(err) => ui.set_status_text(locale::message!("Не удалось изменить очередь: {err}", "Could not update queue: {err}"; err).into()),
-                }
-            }
+                });
+            });
         });
     }
 
@@ -2557,6 +2558,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let imlink_share_allowed = Arc::clone(&imlink_share_allowed);
         let tray_weak = tray.as_weak();
         ui.on_launch_instance(move |instance_id| {
+            if weak.upgrade().is_some_and(|ui| {
+                ui.get_project_install_busy() || !ui.get_content_operation_project().is_empty()
+            }) {
+                return;
+            }
             let id = instance_id.to_string();
             let instances = load_instances(&launch_paths).unwrap_or_default();
             let Some(mut instance) = instances.into_iter().find(|i| i.id.to_string() == id) else {
@@ -4696,6 +4702,7 @@ error: {}
     // intentionally resident so LAN discovery, friend offers and background
     // ImLink state continue to work during Minecraft sessions.
     crate::downloads::register(&ui);
+    updater::register(&ui, paths.clone(), Arc::clone(&config), Arc::clone(&game_running), Arc::clone(&managed_server));
     crate::content::details::register(&ui, &paths, Arc::clone(&config), Arc::clone(&game_running));
     crate::imcraft::register(&ui,paths.clone(),Arc::clone(&game_running),Arc::clone(&pending_join_target));
     crate::gallery::register(&ui,paths.clone());
@@ -5795,19 +5802,7 @@ fn apply_instance_detail(ui:&MainWindow,paths:&AppPaths,detail:crate::instance_v
     ui.set_search_minecraft(instance.minecraft_version.clone().into());
     ui.set_search_loader(instance.loader.modrinth_slug().unwrap_or("").into());
 
-    let mut mods: Vec<InstalledModCard> = display_mods.into_iter().map(|row| {
-        let m=row.item;
-        InstalledModCard {
-            file_name: m.file_name.clone().into(),
-            disabled: crate::content::toggle::is_disabled(&m.file_name),
-            title: m.display_name.clone().into(),
-            version: m.display_version.as_ref().map(|v| locale::message!("Версия {v}", "Version {v}"; v)).unwrap_or_else(|| locale::text("Версия из metadata не определена", "Version not found in metadata").into()).into(),
-            meta: format!("{}{}{} • {}",if crate::content::toggle::is_disabled(&m.file_name){locale::text("Отключён · ", "Disabled · ")}else{""},if m.project_id.is_some(){"Modrinth · "}else{""},m.environment.label(),m.file_name).into(),
-            project_id: m.project_id.clone().unwrap_or_default().into(),
-            pending: false,
-            icon: crate::instance_view::image(row.icon),
-        }
-    }).collect();
+    let mut mods = installed_mod_cards(display_mods);
     for item in pending_queue.items.iter().filter(|item| item.project_type == "mod") {
         mods.push(InstalledModCard {
             file_name: "".into(),
@@ -6211,19 +6206,70 @@ fn refresh_catalog_states_for_instance(
     ui.set_catalog_items(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
-fn mark_catalog_project_state(ui: &MainWindow, project_id: &str, installed: bool, pending: bool) {
-    let current = ui.get_catalog_items();
-    let mut rows = Vec::with_capacity(current.row_count());
-    for index in 0..current.row_count() {
-        if let Some(mut row) = current.row_data(index) {
-            if row.project_id.as_str() == project_id {
-                row.installed = installed;
-                row.pending = pending;
-            }
-            rows.push(row);
+fn mark_catalog_project_state(ui: &MainWindow, project: &str, installed: bool, pending: bool) {
+    let model = ui.get_catalog_items();
+    for (index, mut row) in model.iter().enumerate() {
+        if row.project_id.as_str() == project && (row.installed != installed || row.pending != pending) {
+            row.installed = installed;
+            row.pending = pending;
+            model.set_row_data(index, row);
         }
     }
-    ui.set_catalog_items(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
+
+fn content_queue_busy(ui: &MainWindow) -> bool {
+    ui.get_project_install_busy() || !ui.get_content_operation_project().is_empty()
+        || (ui.get_launch_busy() && !ui.get_minecraft_running())
+}
+
+fn update_queued_content_row(ui: &MainWindow, project: &str, kind: &str, title: Option<&str>) {
+    mark_catalog_project_state(ui, project, false, title.is_some());
+    if kind == "mod" {
+        let mut model = ui.get_installed_mods_all();
+        if model.as_any().downcast_ref::<VecModel<InstalledModCard>>().is_none() {
+            model = ModelRc::new(VecModel::from(model.iter().collect::<Vec<_>>()));
+            ui.set_installed_mods_all(model.clone());
+        }
+        let rows = model.as_any().downcast_ref::<VecModel<InstalledModCard>>().unwrap();
+        if let Some(i) = model.iter().position(|row| row.pending && row.project_id.as_str() == project) {
+            rows.remove(i);
+        }
+        if let Some(title) = title {
+            let icon = ui.get_catalog_items().iter().find(|row| row.project_id.as_str() == project)
+                .map(|row| row.icon).unwrap_or_default();
+            rows.push(InstalledModCard {
+                title: title.into(),
+                version: locale::tr("Скачается перед следующим запуском").into(),
+                meta: locale::tr("Ожидает в очереди контента").into(),
+                project_id: project.into(), pending: true, icon,
+                ..Default::default()
+            });
+        }
+        populate_installed_mods_filtered(ui, ui.get_installed_mod_query().as_str());
+    } else {
+        let model = if kind == "shader" { ui.get_shaderpacks() } else { ui.get_resourcepacks() };
+        if let Some(rows) = model.as_any().downcast_ref::<VecModel<FileCard>>() {
+            if let Some(i) = model.iter().position(|row| row.pending && row.project_id.as_str() == project) {
+                rows.remove(i);
+            }
+        }
+    }
+}
+
+fn installed_mod_cards(rows: Vec<crate::instance_view::ModRow>) -> Vec<InstalledModCard> {
+    rows.into_iter().map(|row| {
+        let m=row.item;
+        InstalledModCard {
+            file_name: m.file_name.clone().into(),
+            disabled: crate::content::toggle::is_disabled(&m.file_name),
+            title: m.display_name.clone().into(),
+            version: m.display_version.as_ref().map(|v| locale::message!("Версия {v}", "Version {v}"; v)).unwrap_or_else(|| locale::text("Версия из metadata не определена", "Version not found in metadata").into()).into(),
+            meta: format!("{}{}{} • {}",if crate::content::toggle::is_disabled(&m.file_name){locale::text("Отключён · ", "Disabled · ")}else{""},if m.project_id.is_some(){"Modrinth · "}else{""},m.environment.label(),m.file_name).into(),
+            project_id: m.project_id.clone().unwrap_or_default().into(),
+            pending: false,
+            icon: crate::instance_view::image(row.icon),
+        }
+    }).collect()
 }
 
 fn update_primary_profile_identity(paths: &AppPaths, nickname: &str, model: &str) -> Result<OfflineProfile, String> {

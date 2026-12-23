@@ -3256,3 +3256,60 @@ msgstr "Dein Modpack, dein Stil"
 msgctxt "update20"
 msgid "Custom files and settings"
 msgstr "Eigene Dateien und Einstellungen"
+
+msgid "About & updates"
+msgstr "Info & Updates"
+
+msgid "Launcher updates"
+msgstr "Launcher-Updates"
+
+msgid "Automatic updates"
+msgstr "Automatische Updates"
+
+msgid "Check and download in the background when the launcher starts."
+msgstr "Beim Start im Hintergrund nach Updates suchen und sie herunterladen."
+
+msgid "Automatic updates are available for Windows x64."
+msgstr "Automatische Updates sind unter Windows x64 verfügbar."
+
+msgid "Checking GitHub…"
+msgstr "Suche auf GitHub…"
+
+msgid "Downloading update"
+msgstr "Update wird heruntergeladen"
+
+msgid "You’re up to date."
+msgstr "Dein Launcher ist aktuell."
+
+msgid "Finish active tasks and close Minecraft or local servers before restarting."
+msgstr "Beende laufende Aufgaben und schließe Minecraft und lokale Server vor dem Neustart."
+
+msgid "Restarting…"
+msgstr "Neustart…"
+
+msgid "Installation failed. The previous version is running."
+msgstr "Installation fehlgeschlagen. Die vorige Version läuft."
+
+msgid "Update failed"
+msgstr "Update fehlgeschlagen"
+
+msgid "Ready to install"
+msgstr "Bereit zur Installation"
+
+msgid "Check for a newer release."
+msgstr "Prüfe, ob eine neue Version verfügbar ist."
+
+msgid "Restart & update"
+msgstr "Neustart & Update"
+
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+msgid "Developer"
+msgstr "Entwickler"
+
+msgid "Buy the developer a cookie"
+msgstr "Ein Keks für den Entwickler"
+
+msgid "Slate"
+msgstr "Schiefer"

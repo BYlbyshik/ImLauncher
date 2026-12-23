@@ -31,7 +31,24 @@ pub struct PendingApplyReport {
     pub installed_files: usize,
 }
 
+static EDIT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 impl PendingContentQueue {
+    /// Read and commit the latest queue under a short lock. Installing files
+    /// does not hold this lock, so newly queued projects survive that install.
+    pub fn edit(game_dir: &Path, change: impl FnOnce(&mut Self) -> bool) -> Result<usize, String> {
+        let _lock = EDIT_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let mut queue = match fs::read(queue_path(game_dir)) {
+            Ok(bytes) => serde_json::from_slice::<Self>(&bytes).map_err(|error| error.to_string())?,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Self::default(),
+            Err(error) => return Err(error.to_string()),
+        };
+        if change(&mut queue) {
+            queue.save(game_dir)?;
+        }
+        Ok(queue.items.len())
+    }
+
     pub fn load(game_dir: &Path) -> Self {
         fs::read(queue_path(game_dir))
             .ok()
@@ -86,7 +103,7 @@ pub fn apply_pending_content(
     progress: &mut dyn FnMut(String),
 ) -> Result<PendingApplyReport, String> {
     let _download=crate::downloads::Scope::new(crate::locale::tr("Установка очереди содержимого"));crate::downloads::check()?;
-    let mut queue = PendingContentQueue::load(&instance.game_dir);
+    let queue = PendingContentQueue::load(&instance.game_dir);
     if queue.items.is_empty() {
         return Ok(PendingApplyReport::default());
     }
@@ -163,8 +180,9 @@ pub fn apply_pending_content(
         };
         ContentRegistry::record_saved(&instance.game_dir,&item.project_id,&item.project_type,&item.title,registry_files)?;
 
-        queue.remove(&item.project_id, &item.project_type);
-        queue.save(&instance.game_dir)?;
+        PendingContentQueue::edit(&instance.game_dir, |queue| {
+            queue.remove(&item.project_id, &item.project_type)
+        })?;
         report.installed_projects += 1;
         report.installed_files += files.len();
     }

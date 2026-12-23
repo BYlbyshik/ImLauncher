@@ -38,9 +38,17 @@ pub fn register(ui:&MainWindow, config:Arc<Mutex<AppConfig>>, paths:AppPaths, en
     let weak=ui.as_weak();ui.on_preview_theme_preset(move|name|if let Some(ui)=weak.upgrade(){
         let item=match name.as_str(){"arctic"=>Some("palette-arctic"),"sakura"=>Some("palette-sakura"),"terminal"=>Some("palette-terminal"),"sunset"=>Some("palette-sunset"),_=>None};
         if let Some(item)=item{ui.global::<crate::Studio>().invoke_command("equip".into(),item.into());return;}
-        let accent=match name.as_str(){"ocean"=>"#71B7FF","lavender"=>"#B1A0FF","amber"=>"#EBC17A","rose"=>"#EE9AAE","forest"=>"#82DFA8",_=>"#A4E3AD"};
+        let accent=match name.as_str(){"slate"=>"#9BDCD5","ocean"=>"#71B7FF","lavender"=>"#B1A0FF","amber"=>"#EBC17A","rose"=>"#EE9AAE","forest"=>"#82DFA8",_=>"#A4E3AD"};
         let Some(mut palette)=crate::derive_palette_from_accent(accent)else{return};
         if name.as_str()=="graphite" {palette.background="#111318".into();palette.panel="#1B1F27".into();palette.surface="#15191F".into();palette.border="#303640".into();palette.text="#EDF1F7".into();palette.muted="#939CA9".into();}
+        if name == "slate" {
+            palette.background = "#10151C".into();
+            palette.panel = "#1A2330".into();
+            palette.surface = "#141D28".into();
+            palette.border = "#354557".into();
+            palette.text = "#EFF6FA".into();
+            palette.muted = "#9CABBE".into();
+        }
         crate::set_palette_fields(&ui,&palette);crate::apply_theme_palette(&ui,&palette);ui.set_setting_theme_preset(name);
     });
 }

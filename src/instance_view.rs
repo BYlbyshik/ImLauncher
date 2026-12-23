@@ -30,12 +30,7 @@ pub fn prepare(paths:&AppPaths,id:&str,mut stage:impl FnMut(&str)->bool)->Result
     let launch=crate::performance::effective(paths,&instance);
     let pending=PendingContentQueue::load(&instance.game_dir);
     stage!(crate::locale::tr(crate::locale::tr("Готовим иконки и обложку…")));
-    let mut all=instance.mods.clone();all.extend(crate::content::toggle::scan_disabled(&instance.game_dir.join("mods")).unwrap_or_default());
-    crate::content::recognition::enrich(&instance.game_dir,&mut all);
-    let mods=all.into_iter().map(|item| {
-        let path=crate::cache_mod_icon(&instance.game_dir.join("mods").join(&item.file_name),&paths.cache);
-        ModRow{item,icon:Pixels::read(path.as_deref(),64)}
-    }).collect();
+    let mods = mods(&instance, &paths.cache);
     let resources=files(&instance.game_dir,&instance.game_dir.join("resourcepacks"),crate::locale::tr("Ресурспак"),&paths.cache,"resourcepack");
     let shaders=files(&instance.game_dir,&instance.game_dir.join("shaderpacks"),crate::locale::tr("Шейдер"),&paths.cache,"shader");
     stage!(crate::locale::tr(crate::locale::tr("Читаем сохранённые миры…")));
@@ -46,6 +41,15 @@ pub fn prepare(paths:&AppPaths,id:&str,mut stage:impl FnMut(&str)->bool)->Result
     let cover=Pixels::read(Some(&crate::gallery::cover_path(paths,id)),1600);
     Ok(Detail{instance,launch,pending,mods,resources,shaders,worlds,cover,profile_name,server})
 }
+pub fn mods(instance: &Instance, cache: &Path) -> Vec<ModRow> {
+    let mut all=instance.mods.clone();all.extend(crate::content::toggle::scan_disabled(&instance.game_dir.join("mods")).unwrap_or_default());
+    crate::content::recognition::enrich(&instance.game_dir,&mut all);
+    all.into_iter().map(|item| {
+        let path=crate::cache_mod_icon(&instance.game_dir.join("mods").join(&item.file_name),cache);
+        ModRow{item,icon:Pixels::read(path.as_deref(),64)}
+    }).collect()
+}
+
 pub fn files(game_dir:&Path,dir:&Path,kind:&str,cache:&Path,namespace:&str)->Vec<FileRow> {
     let registry=ContentRegistry::load(game_dir);let mut rows=vec![];
     let Ok(entries)=fs::read_dir(dir) else{return rows};

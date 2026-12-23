@@ -133,23 +133,59 @@ impl ModrinthProvider {
         self.download_verified_progress(url, sha512, sha1, destination, &mut |_, _| {})
     }
 
-    pub fn download_verified_progress(&self,url:&str,sha512:Option<&str>,sha1:Option<&str>,destination:&Path,progress:&mut dyn FnMut(u64,Option<u64>))->Result<(),String>{
-        let _download=crate::downloads::Scope::new(crate::locale::tr("Загрузка файлов"));crate::downloads::check()?;
-        if let Some(parent)=destination.parent(){fs::create_dir_all(parent).map_err(|e|e.to_string())?;}
-        let temp=destination.with_extension(format!("{}.part",uuid::Uuid::new_v4()));let mut errors=vec![];
-        for attempt in 1..=3u64{
-            crate::downloads::check()?;
-            let result=(|| -> Result<(),String>{
-                crate::network::stream::download_to_path(url,&self.settings.user_agent,&temp,2*1024*1024*1024,progress)?;
-                crate::downloads::check()?;
-                if let Some(expected)=sha512{if !sha512_file(&temp)?.eq_ignore_ascii_case(expected){return Err(crate::locale::tr("SHA-512 загруженного файла не совпала").into());}}
-                else if let Some(expected)=sha1{if !sha1_file(&temp)?.eq_ignore_ascii_case(expected){return Err(crate::locale::tr("SHA-1 загруженного файла не совпала").into());}}
-                crate::downloads::check()?;fs::rename(&temp,destination).map_err(|e|e.to_string())?;Ok(())
-            })();
-            match result{Ok(())=>return Ok(()),Err(error)=>{let _=fs::remove_file(&temp);if crate::downloads::is_cancelled_error(&error){return Err(error)}errors.push(format!("{attempt}/3: {error}"));}}
-            if attempt<3{thread::sleep(Duration::from_millis(300*attempt));}
+    pub fn download_verified_progress(
+        &self,
+        url: &str,
+        sha512: Option<&str>,
+        sha1: Option<&str>,
+        destination: &Path,
+        progress: &mut dyn FnMut(u64, Option<u64>),
+    ) -> Result<(), String> {
+        let _download = crate::downloads::Scope::new(crate::locale::tr("Загрузка файлов"));
+        crate::downloads::check()?;
+        if let Some(parent) = destination.parent() {
+            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
-        Err(crate::locale::formatted("Не удалось скачать {}: {}", &[format!("{}", destination.display()), format!("{}", errors.join("; "))], &[]))
+        let temp = destination.with_extension(format!("{}.part", uuid::Uuid::new_v4()));
+        let result = (|| {
+            for attempt in 1..=3 {
+                // The transport already retries interrupted transfers and resumes validated partial files.
+                crate::network::stream::download_to_path(
+                    url, &self.settings.user_agent, &temp, 2 * 1024 * 1024 * 1024, progress,
+                )?;
+                crate::downloads::check()?;
+                let mismatch = if let Some(expected) = sha512 {
+                    (!sha512_file(&temp)?.eq_ignore_ascii_case(expected))
+                        .then(|| crate::locale::tr("SHA-512 загруженного файла не совпала"))
+                } else if let Some(expected) = sha1 {
+                    (!sha1_file(&temp)?.eq_ignore_ascii_case(expected))
+                        .then(|| crate::locale::tr("SHA-1 загруженного файла не совпала"))
+                } else {
+                    None
+                };
+                if let Some(error) = mismatch {
+                    if attempt == 3 {
+                        return Err(error.to_owned());
+                    }
+                    thread::sleep(Duration::from_millis(300 * attempt));
+                    continue;
+                }
+                crate::downloads::check()?;
+                return fs::rename(&temp, destination).map_err(|error| error.to_string());
+            }
+            unreachable!("the last verification attempt always returns");
+        })();
+        result.map_err(|error| {
+            let _ = fs::remove_file(&temp);
+            if crate::downloads::is_cancelled_error(&error) {
+                return error;
+            }
+            crate::locale::formatted(
+                "Не удалось скачать {}: {}",
+                &[destination.display().to_string(), error],
+                &[],
+            )
+        })
     }
 
     pub fn version_by_id(&self,id:&str)->Result<ProjectVersion,String>{

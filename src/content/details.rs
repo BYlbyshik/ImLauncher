@@ -1,6 +1,8 @@
 use std::{sync::{Arc,Mutex,atomic::{AtomicBool,AtomicU64,Ordering}},thread};
-use slint::{ComponentHandle,ModelRc,VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use crate::{MainWindow,ModVersionCard,PackPreviewRow,core::{config::{AppConfig,save_instance},models::Instance,paths::AppPaths},content::{modrinth::{ModrinthProvider,ProjectVersion},registry::ContentRegistry,scanner::scan_mod_directory}};
+use crate::content::queue::PendingContentQueue;
+
 static REQUEST:AtomicU64=AtomicU64::new(0);
 static PACK_REQUEST:AtomicU64=AtomicU64::new(0);
 
@@ -85,26 +87,53 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
     ui.on_install_project_version(move|instance_id,project_id,version_id,kind|{
         let id=instance_id.to_string();let project=project_id.to_string();let version=version_id.to_string();let kind=kind.to_string();
         let hot=matches!(kind.as_str(),"resourcepack"|"shader");
-        if !hot && game_running.load(Ordering::SeqCst){if let Some(ui)=weak.upgrade(){ui.set_status_text(crate::locale::tr("Закрой Minecraft перед установкой содержимого.").into());}return}
-        let Some(ui)=weak.upgrade()else{return};if ui.get_project_install_busy()||!ui.get_content_operation_project().is_empty(){return}
-        let reserved=if !hot {if game_running.swap(true,Ordering::SeqCst){return}true}else{false};
-        ui.set_project_install_busy(true);ui.set_project_detail_status(crate::locale::tr("Устанавливаем выбранный выпуск…").into());
-        let weak=weak.clone();let p=p.clone();let cfg=config.clone();let running=game_running.clone();
+        let Some(ui) = weak.upgrade() else { return };
+        if crate::content_queue_busy(&ui) { return; }
+        let reservation = if hot {
+            None
+        } else {
+            let Some(guard) = crate::core::operation::MutationGuard::acquire(&game_running) else {
+                ui.set_status_text(crate::locale::tr("Закрой Minecraft перед установкой содержимого.").into());
+                return;
+            };
+            Some(guard)
+        };
+        ui.set_project_install_busy(true);
+        ui.set_content_operation_project(project.clone().into());
+        ui.set_content_operation_progress(0);
+        ui.set_project_detail_status(crate::locale::tr("Устанавливаем выбранный выпуск…").into());
+        let weak=weak.clone();let p=p.clone();let cfg=config.clone();
         thread::spawn(move||{
             let _download=crate::downloads::Scope::new(crate::locale::tr("Установка выбранного выпуска"));
             let progress_weak=weak.clone();let progress_project=project.clone();
-            let mut progress=move|name:String,done:u64,total:Option<u64>|{
-                let status=format!("{} · {}%",name,total.filter(|v|*v>0).map(|v|done.saturating_mul(100)/v).unwrap_or(0));
-                let w=progress_weak.clone();let project=progress_project.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){if ui.get_project_detail_id().as_str()==project{ui.set_project_detail_status(status.clone().into());}ui.set_status_text(status.into());});
+            let mut last_update = None::<std::time::Instant>;
+            let mut progress = move |name: String, done: u64, total: Option<u64>| {
+                let now = std::time::Instant::now();
+                if last_update.is_some_and(|last| now.duration_since(last).as_millis() < 100) {
+                    return;
+                }
+                last_update = Some(now);
+                let ratio = total.filter(|n| *n > 0).map(|n| (done as f32 / n as f32).min(1.0));
+                let status = ratio.map_or_else(|| name.clone(), |value| format!("{name} · {:.0}%", value * 100.0));
+                let w = progress_weak.clone();
+                let project = progress_project.clone();
+                let _ = slint::invoke_from_event_loop(move || if let Some(ui) = w.upgrade() {
+                    if ui.get_project_detail_id().as_str() == project {
+                        ui.set_project_detail_status(status.clone().into());
+                    }
+                    ui.set_content_operation_progress((ratio.unwrap_or_default() * 100.0) as i32);
+                    ui.set_content_operation_stage(status.clone().into());
+                    ui.set_status_text(status.into());
+                });
             };
-            let result=(||->Result<(String,bool),String>{
+            let result = (|| -> Result<InstallResult, String> {
                 crate::downloads::check()?;
                 let provider=ModrinthProvider::new(cfg.lock().unwrap().content.clone());let selected=provider.version_by_id(&version)?;
                 crate::downloads::check()?;
                 if selected.project_id!=project{return Err(crate::locale::tr("Версия принадлежит другому проекту").into());}
                 if kind=="modpack" {
                     let report=crate::content::mrpack::install_modrinth_pack_version(&p,&provider,&project,&selected,&mut|message,percent|progress(message,percent.max(0) as u64,Some(100)))?;
-                    return Ok((report.instance.id.to_string(),true));
+                    return Ok(InstallResult::NewPack(report.instance.id.to_string()));
                 }
                 let mut instance=crate::import::metadata::resolve_instance(&p,&id)?;
                 if !crate::import::metadata::is_game_version(&instance.minecraft_version){return Err(crate::locale::tr("Уточни версию Minecraft в параметрах сборки").into());}
@@ -112,22 +141,104 @@ pub fn register(ui:&MainWindow,paths:&AppPaths,config:Arc<Mutex<AppConfig>>,game
                     "mod"=>{crate::content::repair::create_update_backup(&instance,&instance.game_dir.join("mods"))?;provider.install_selected_version_progress(&selected,&instance.minecraft_version,instance.loader.modrinth_slug().ok_or(crate::locale::tr("Для модов нужен загрузчик"))?,&instance.game_dir.join("mods"),&mut progress)?},
                     "resourcepack"|"shader"=>{
                         if !selected.game_versions.is_empty()&&!selected.game_versions.contains(&instance.minecraft_version){return Err(crate::locale::tr("Версия не подходит выбранной сборке").into());}
-                        let dir=instance.game_dir.join(if kind=="shader"{"shaderpacks"}else{"resourcepacks"});vec![provider.install_primary_file_progress(&selected,&dir,&mut|a,b|progress(crate::locale::tr(crate::locale::tr("Загрузка")).into(),a,b))?]
+                        let dir=instance.game_dir.join(if kind=="shader"{"shaderpacks"}else{"resourcepacks"});vec![provider.install_primary_file_progress(&selected,&dir,&mut|a,b|progress(crate::locale::tr("Загрузка").into(),a,b))?]
                     },_=>return Err(crate::locale::tr("Неподдерживаемый тип содержимого").into())
                 };
-                ContentRegistry::record_saved(&instance.game_dir,&project,&kind,&selected.name,files.first().cloned().into_iter().collect())?;
-                if kind=="mod" {instance.mods=scan_mod_directory(&instance.game_dir.join("mods")).map_err(|e|e.to_string())?;save_instance(&p,&instance).map_err(|e|e.to_string())?;}
-                Ok((id.clone(),false))
+                ContentRegistry::record_saved(&instance.game_dir, &project, &kind, &selected.name,
+                    files.first().cloned().into_iter().collect())?;
+                PendingContentQueue::edit(&instance.game_dir, |queue| queue.remove(&project, &kind))?;
+                if kind == "mod" {
+                    instance.mods = scan_mod_directory(&instance.game_dir.join("mods")).map_err(|e| e.to_string())?;
+                    save_instance(&p, &instance).map_err(|e| e.to_string())?;
+                    Ok(InstallResult::Mods(crate::instance_view::mods(&instance, &p.cache)))
+                } else {
+                    let (folder, label) = if kind == "shader" {
+                        ("shaderpacks", crate::locale::tr("Шейдер"))
+                    } else {
+                        ("resourcepacks", crate::locale::tr("Ресурспак"))
+                    };
+                    let rows = crate::instance_view::files(
+                        &instance.game_dir, &instance.game_dir.join(folder), label, &p.cache, &kind,
+                    );
+                    Ok(InstallResult::Files(rows))
+                }
             })();
-            if reserved {running.store(false,Ordering::SeqCst);}
-            let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_project_install_busy(false);match result{
-                Ok((installed,new_pack))=>{
-                    if new_pack{ui.set_project_detail_open(false);crate::populate_instances(&ui,&p);ui.set_page(1);ui.set_active_instance_id(installed.clone().into());}
-                    ui.set_instance_loading(true);ui.invoke_open_instance(installed.into());ui.set_project_detail_status(crate::locale::tr("Выбранная версия установлена.").into());ui.set_status_text(if kind=="resourcepack"{crate::locale::tr("Ресурспак скачан. Выбери его в игре; для обновления активных ресурсов — F3+T.")}else if kind=="shader"{crate::locale::tr("Шейдер скачан. Выбери его в меню шейдеров Iris/Oculus; игра продолжает работать.")}else{crate::locale::tr("Выбранная версия установлена.")}.into());
-                },Err(e)=>{ui.set_project_detail_status(e.clone().into());ui.set_status_text(e.into());}}});
+            drop(reservation);
+            let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak.upgrade() {
+                ui.set_project_install_busy(false);
+                ui.set_content_operation_project("".into());
+                ui.set_content_operation_stage("".into());
+                match result {
+                    Ok(InstallResult::NewPack(installed)) => {
+                        ui.set_project_detail_open(false);
+                        crate::populate_instances(&ui, &p);
+                        ui.set_page(1);
+                        ui.set_active_instance_id(installed.clone().into());
+                        ui.set_instance_loading(true);
+                        ui.invoke_open_instance(installed.into());
+                    }
+                    Ok(result) => {
+                        if ui.get_active_instance_id().as_str() == id {
+                            patch_installed_content(&ui, result, &project, &kind);
+                        }
+                        if ui.get_project_detail_id().as_str() == project {
+                            ui.set_project_detail_status(crate::locale::tr("Выбранная версия установлена.").into());
+                        }
+                        ui.set_status_text(match kind.as_str() {
+                            "resourcepack" => crate::locale::tr("Ресурспак скачан. Выбери его в игре; для обновления активных ресурсов — F3+T."),
+                            "shader" => crate::locale::tr("Шейдер скачан. Выбери его в меню шейдеров Iris/Oculus; игра продолжает работать."),
+                            _ => crate::locale::tr("Выбранная версия установлена."),
+                        }.into());
+                    }
+                    Err(error) => {
+                        if ui.get_project_detail_id().as_str() == project {
+                            ui.set_project_detail_status(error.clone().into());
+                        }
+                        ui.set_status_text(error.into());
+                    }
+                }
+            });
         });
     });
 }
+
+enum InstallResult {
+    NewPack(String),
+    Mods(Vec<crate::instance_view::ModRow>),
+    Files(Vec<crate::instance_view::FileRow>),
+}
+
+fn patch_installed_content(ui: &MainWindow, result: InstallResult, project: &str, kind: &str) {
+    crate::mark_catalog_project_state(ui, project, true, false);
+    match result {
+        InstallResult::Mods(mods) => {
+            let mut rows = crate::installed_mod_cards(mods);
+            rows.extend(ui.get_installed_mods_all().iter().filter(|row| row.pending && row.project_id.as_str() != project));
+            let model = ui.get_installed_mods_all();
+            if let Some(existing) = model.as_any().downcast_ref::<VecModel<crate::InstalledModCard>>() {
+                existing.set_vec(rows);
+            } else {
+                ui.set_installed_mods_all(ModelRc::new(VecModel::from(rows)));
+            }
+            crate::populate_installed_mods_filtered(ui, ui.get_installed_mod_query().as_str());
+        }
+        InstallResult::Files(files) => {
+            let shaders = kind == "shader";
+            let current = if shaders { ui.get_shaderpacks() } else { ui.get_resourcepacks() };
+            let mut rows = crate::instance_view::file_cards(files);
+            rows.extend(current.iter().filter(|row| row.pending && row.project_id.as_str() != project));
+            if let Some(existing) = current.as_any().downcast_ref::<VecModel<crate::FileCard>>() {
+                existing.set_vec(rows);
+            } else if shaders {
+                ui.set_shaderpacks(ModelRc::new(VecModel::from(rows)));
+            } else {
+                ui.set_resourcepacks(ModelRc::new(VecModel::from(rows)));
+            }
+        }
+        InstallResult::NewPack(_) => {}
+    }
+}
+
 
 fn show(weak:slint::Weak<MainWindow>,paths:AppPaths,config:Arc<Mutex<AppConfig>>,instance:String,project:String,kind:String,all:bool,catalog:(String,String),available:Arc<Mutex<Vec<ModVersionCard>>>){
     let generation=REQUEST.fetch_add(1,Ordering::SeqCst)+1;
