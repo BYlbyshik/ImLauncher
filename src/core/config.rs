@@ -34,6 +34,7 @@ pub struct RuntimeSettings {
 #[serde(default)]
 pub struct ContentSettings {
     pub active_provider: String,
+    pub curseforge_first: bool,
     pub modrinth_api_base: String,
     pub modrinth_black_site: String,
     pub mirror_api_base: Option<String>,
@@ -166,6 +167,7 @@ impl Default for ContentSettings {
     fn default() -> Self {
         Self {
             active_provider: "modrinth_black".into(),
+            curseforge_first: false,
             modrinth_api_base: "https://api.modrinth.com/v2".into(),
             modrinth_black_site: "https://modrinth.black".into(),
             mirror_api_base: None,

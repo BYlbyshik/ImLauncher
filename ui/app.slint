@@ -84,6 +84,9 @@ export struct CatalogCard {
     icon: image,
     installed: bool,
     pending: bool,
+    identity: string,
+    website: string,
+    external-only: bool,
 }
 
 export struct DiagnosticModCard { file-name: string, name: string, evidence: string, selected: bool, }
@@ -625,7 +628,7 @@ component ScreenshotTile inherits Rectangle {
 
 component CatalogTile inherits Rectangle {
     in property <CatalogCard> item;
-    in property <string> action-text: item.pending ? @tr("Cancel") : item.installed ? @tr("Remove") : @tr("Install");
+    in property <string> action-text: item.pending ? @tr("Cancel") : item.installed ? @tr("Remove") : item.external-only ? @tr("Open on site") : @tr("Install");
     in property <bool> busy: false;
     in property <int> progress: 0;
     in property <string> stage: "";
@@ -1294,6 +1297,7 @@ export component MainWindow inherits Window {
     in-out property <[ModVersionCard]> project-versions;
     in-out property <[RichBlock]> project-body-blocks;
     in-out property <[RichBlock]> project-notes-blocks;
+    in-out property <string> project-detail-website;
     in-out property <int> project-detail-tab: 0;
     in-out property <string> project-version-query;
     in-out property <string> project-version-channel: "all";
@@ -1393,6 +1397,9 @@ export component MainWindow inherits Window {
     in-out property <string> shader-category: "Все категории";
     in-out property <string> shader-sort: "Загрузки";
     in-out property <bool> catalog-loading: false;
+    in-out property <bool> catalog-modrinth-more;
+    in-out property <bool> catalog-curseforge-more;
+    in-out property <int> catalog-curseforge-offset;
     in-out property <bool> catalog-has-more: true;
     in-out property <int> catalog-offset: 0;
     in-out property <bool> catalog-filters-open: false;
@@ -1496,6 +1503,10 @@ export component MainWindow inherits Window {
     in-out property <bool> setting-lower-priority: true;
     in-out property <bool> setting-pause-scans: true;
     in-out property <bool> setting-restore-after-game: true;
+    in-out property <bool> setting-curseforge-first;
+    in-out property <bool> curseforge-connected;
+    in-out property <string> curseforge-key-draft;
+    callback save-curseforge-key(string);
     in-out property <string> setting-provider: "modrinth_black";
     in-out property <bool> setting-show-releases: true;
     in-out property <bool> setting-show-snapshots: false;
@@ -2000,6 +2011,7 @@ export component MainWindow inherits Window {
                             action => {
                                 if item.pending { root.cancel-queued-content(root.active-instance-id, item.project-type, item.project-id); }
                                 else if item.installed { root.remove-catalog-project(item.project-id, root.active-instance-id, item.project-type, item.title); }
+                                else if item.external-only && item.website != "" { root.open-document-link(item.website); }
                                 else { root.install-catalog-project(item.project-id, root.active-instance-id, item.project-type, item.title); }
                             }
                         }
@@ -2790,6 +2802,19 @@ export component MainWindow inherits Window {
                     TopTab { x: 22px; y: 66px; width: 200px; label: @tr("Official Modrinth"); active: root.setting-provider == "modrinth"; clicked => { root.setting-provider = "modrinth"; } }
                     TopTab { x: 234px; y: 66px; width: 200px; label: @tr("Configured mirror"); active: root.setting-provider == "modrinth_black"; clicked => { root.setting-provider = "modrinth_black"; } }
                 }
+                if settings-motion.shown == 2: Rectangle { height: 274px; border-radius: 18px; background: Theme.panel-glass; PanelChrome { width: parent.width; height: parent.height; }
+                    Text { x: 22px; y: 17px; text: @tr("Preferred mod source"); color: Theme.text; font-size: 17px; font-weight: 600; }
+                    Text { x: 22px; y: 47px; width: parent.width - 44px; height: 28px; text: @tr("Both catalogs are searched. Preference applies to projects available on both."); color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                    TopTab { x: 22px; y: 77px; width: 200px; label: "Modrinth"; active: !root.setting-curseforge-first; clicked => { root.setting-curseforge-first = false; } }
+                    TopTab { x: 234px; y: 77px; width: 200px; label: "CurseForge"; active: root.setting-curseforge-first; clicked => { root.setting-curseforge-first = true; } }
+                    Text { x: 22px; y: 131px; text: root.curseforge-connected ? @tr("CurseForge key configured") : @tr("Add a CurseForge API key to include its mods."); color: Theme.text-soft; font-size: 12px; }
+                    QuietButton { x: parent.width - 202px; y: 119px; width: 180px; height: 32px; text: @tr("How to get a key"); clicked => { root.open-document-link("https://support.curseforge.com/support/solutions/articles/9000208346-about-the-curseforge-api-and-how-to-apply-for-a-key"); } }
+                    Text { x: 22px; y: 161px; width: parent.width - 44px; height: 22px; text: @tr("1. Request developer access using the CurseForge guide."); color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                    Text { x: 22px; y: 186px; width: parent.width - 44px; height: 22px; text: @tr("2. After approval, paste your Core API key below and save it."); color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                    AppLineEdit { x: 22px; y: 216px; width: parent.width - 310px; height: 38px; input-type: password; text <=> root.curseforge-key-draft; placeholder-text: @tr("CurseForge API key"); }
+                    SecondaryButton { x: parent.width - 276px; y: 216px; width: 118px; height: 38px; text: @tr("Save key"); enabled: root.curseforge-key-draft != ""; clicked => { root.save-curseforge-key(root.curseforge-key-draft); } }
+                    QuietButton { x: parent.width - 150px; y: 216px; width: 128px; height: 38px; text: @tr("Remove key"); enabled: root.curseforge-connected; clicked => { root.save-curseforge-key(""); } }
+                }
                 if settings-motion.shown == 2: Rectangle { height: 236px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
                     Text { x: 22px; y: 20px; text: @tr("Connection help"); color: Theme.text; font-size: 18px; font-weight: 600; }
                     Text { x: 22px; y: 52px; text: @tr("Select your zapret installation if Minecraft services are unavailable."); color: Theme.muted; font-size: 12px; }
@@ -3137,6 +3162,7 @@ export component MainWindow inherits Window {
             Text { x: 28px; y: 69px; width: parent.width - 56px; text: root.project-detail-status; color: Theme.muted; font-size: 12px; overflow: elide; }
             TopTab { x: 28px; y: 106px; width: 160px; height: 40px; label: @tr("Description"); active: root.project-detail-tab == 0; clicked => { root.project-detail-tab = 0; } }
             TopTab { x: 200px; y: 106px; width: 180px; height: 40px; label: @tr("Versions · ") + root.project-version-total; active: root.project-detail-tab == 1; clicked => { root.project-detail-tab = 1; } }
+            if root.project-detail-website != "": SecondaryButton { x: 392px; y: 106px; width: 160px; height: 40px; text: @tr("Open on site"); clicked => { root.open-document-link(root.project-detail-website); } }
             if root.project-detail-kind == "modpack": TopTab { x: 392px; y: 106px; width: 144px; height: 40px; label: @tr("Contents"); active: root.project-detail-tab == 2; enabled: root.project-pack-version != ""; clicked => { root.project-detail-tab = 2; } }
             Text { x: root.project-detail-kind == "modpack" ? 552px : 404px; y: 119px; width: parent.width - self.x - 28px; text: root.project-build-label; color: Theme.primary; font-size: 11px; overflow: elide; }
             Rectangle { x: 28px; y: 160px; width: parent.width - 56px; height: 1px; background: Theme.border; }

@@ -84,6 +84,9 @@ struct CatalogCardData {
     icon_path: Option<PathBuf>,
     installed: bool,
     pending: bool,
+    identity: String,
+    website: String,
+    external_only: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -1804,11 +1807,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         return Err(crate::locale::tr("Этот тип проекта нельзя добавить в очередь. Modpack устанавливается сразу отдельной сборкой.").into());
                     }
                     let instance = crate::import::metadata::resolve_instance(&paths, &instance_id)?;
-                    if instance.loader.modrinth_slug().is_none() {
-                        return Err(crate::locale::tr("Для модов нужен Fabric/Quilt/Forge/NeoForge loader").into());
-                    }
+                    let loader = instance.loader.modrinth_slug()
+                        .ok_or(crate::locale::tr("Для модов нужен Fabric/Quilt/Forge/NeoForge loader"))?;
                     if ContentRegistry::load(&instance.game_dir).contains(&project_id, &project_type) {
                         return Err(crate::locale::tr("Этот объект уже установлен в сборку").into());
+                    }
+                    if let Some(id) = crate::content::curseforge::project_id(&project_id) {
+                        crate::content::curseforge::Provider::required()?.check_installable(id, &instance.minecraft_version, loader)?;
                     }
                     PendingContentQueue::edit(&instance.game_dir, |queue| {
                         queue.enqueue(&project_id, &project_type, &title)
@@ -1941,6 +1946,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let _operation=operation;
                 let instances = load_instances(&paths).unwrap_or_default();
                 let Some(mut instance) = instances.into_iter().find(|i| i.id.to_string() == instance_id) else { return; };
+                if let Some(item) = ContentRegistry::load(&instance.game_dir).curseforge_mod(&file_name) {
+                    let project = item.project_id.clone();
+                    drop(_operation);
+                    let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak.upgrade() {
+                        ui.invoke_open_project_details(instance_id.into(), project.into(), "mod".into(), false);
+                    });
+                    return;
+                }
                 let content = config.lock().expect("config lock").content.clone();
                 let provider = ModrinthProvider::new(content);
                 let result = update_single_mod(&instance, &file_name, &provider);
@@ -4945,6 +4958,7 @@ fn apply_config_to_ui(ui: &MainWindow, config: &AppConfig) {
     ui.set_setting_pause_scans(config.runtime.pause_background_scans);
     ui.set_setting_restore_after_game(config.runtime.restore_after_game);
     ui.set_setting_provider(config.content.active_provider.clone().into());
+    ui.set_setting_curseforge_first(config.content.curseforge_first);
     ui.set_setting_zapret_path(config.network.zapret_path.clone().into());
     ui.set_setting_show_releases(config.versions.show_releases);
     ui.set_setting_show_snapshots(config.versions.show_snapshots);
@@ -5833,7 +5847,7 @@ fn apply_instance_detail(ui:&MainWindow,paths:&AppPaths,detail:crate::instance_v
             meta: crate::locale::tr("Ожидает в очереди контента").into(),
             project_id: item.project_id.clone().into(),
             pending: true,
-            icon: load_image_or_default(cached_project_icon(&paths.cache, &item.project_id).as_deref()),
+            icon: load_image_or_default(cached_project_icon(&paths.cache, &catalog_icon_key(&item.project_id)).as_deref()),
         });
     }
     ui.set_installed_mods_all(ModelRc::from(Rc::new(VecModel::from(mods))));
@@ -6057,6 +6071,13 @@ fn format_migration_analysis(analysis: &crate::content::repair::MigrationAnalysi
 
 static CATALOG_GENERATION: AtomicU64 = AtomicU64::new(0);
 
+fn catalog_is_installed(registry: &ContentRegistry, titles: &HashSet<String>, project: &str, title: &str, kind: &str) -> bool {
+    use crate::content::curseforge::project_id;
+    registry.contains(project, kind)
+        || (kind == "mod" && project_id(project).is_none() && titles.contains(&title.to_ascii_lowercase())
+            && !registry.items.iter().any(|entry| entry.title.eq_ignore_ascii_case(title) && project_id(&entry.project_id).is_some()))
+}
+
 fn fetch_catalog_async(
     weak: slint::Weak<MainWindow>,
     config: Arc<Mutex<AppConfig>>,
@@ -6072,13 +6093,20 @@ fn fetch_catalog_async(
     append: bool,
     active_instance_id: String,
 ) {
+    use crate::content::{curseforge, modrinth::SearchResponse};
+    const LIMIT: u32 = 30;
     let key = serde_json::to_string(&(&query,&minecraft,&loader,&project_type,&category,&sort,&environment,&active_instance_id)).unwrap_or_default();
     let Some(ui) = weak.upgrade() else { return; };
     if append && ui.get_catalog_request_key().as_str() != key { ui.set_catalog_loading(false); return; }
+    let modrinth_enabled = !append || ui.get_catalog_modrinth_more();
+    let curseforge_enabled = project_type == "mod" && (!append || ui.get_catalog_curseforge_more())
+        && curseforge::supports_filters(&category, &environment);
+    let cf_offset = if append { ui.get_catalog_curseforge_offset().max(0) as u32 } else { 0 };
     if !append {
         ui.set_catalog_request_key(key.clone().into());
         ui.set_catalog_items(ModelRc::default());
         ui.set_catalog_offset(0);
+        ui.set_catalog_curseforge_offset(0);
         ui.set_catalog_has_more(false);
         ui.set_catalog_scroll_y(0.0);
     }
@@ -6087,6 +6115,7 @@ fn fetch_catalog_async(
     let generation = if append { CATALOG_GENERATION.load(Ordering::SeqCst) } else { CATALOG_GENERATION.fetch_add(1, Ordering::SeqCst) + 1 };
     thread::spawn(move || {
         let content = config.lock().expect("config lock").content.clone();
+        let cf_first = content.curseforge_first;
         let provider = ModrinthProvider::new(content);
         let installed_context = load_instances(&paths).unwrap_or_default().into_iter()
             .find(|instance| instance.id.to_string() == active_instance_id)
@@ -6096,87 +6125,122 @@ fn fetch_catalog_async(
                 let mod_titles = instance.mods.iter().map(|m| m.display_name.to_ascii_lowercase()).collect::<HashSet<_>>();
                 (registry, queue, mod_titles)
             });
-        let result = provider.search_projects_page(
-            &query, &minecraft, &loader, &project_type, &category, &sort, &environment, offset, 30,
-        ).map(|response| {
-            let total_hits = response.total_hits;
-            let count = response.hits.len() as u32;
-            hydrate_catalog_icons_async(weak.clone(), provider.clone(), paths.clone(), response.hits.clone(), generation, key.clone());
-            let icon_paths = response.hits.iter().map(|project| cached_project_icon(&paths.cache,&project.project_id)).collect::<Vec<_>>();
-            let rows = response.hits.into_iter().zip(icon_paths).map(|(project, icon)| {
-                let installed = installed_context.as_ref().is_some_and(|(registry, _queue, mod_titles)| {
-                    registry.contains(&project.project_id, &project_type)
-                        || (project_type == "mod" && mod_titles.contains(&project.title.to_ascii_lowercase()))
-                });
-                let pending = installed_context.as_ref().is_some_and(|(_registry, queue, _mod_titles)| {
-                    queue.contains(&project.project_id, &project_type)
-                });
-                CatalogCardData {
-                    title: project.title,
-                    description: project.description,
-                    meta: crate::locale::formatted("{} загрузок • {}", &[format!("{}", format_number(project.downloads)), format!("{}", content_type_label(&project.project_type))], &[]),
-                    project_id: project.project_id,
-                    project_type: project.project_type,
-                    icon_path: icon,
-                    installed,
-                    pending,
+        let (mr, cf) = thread::scope(|scope| {
+            let other = scope.spawn(|| {
+                if !curseforge_enabled { return None; }
+                match curseforge::Provider::configured() {
+                    Ok(Some(client)) => Some(client.search(&query, &minecraft, &loader, &category, &sort, cf_offset, LIMIT)),
+                    Ok(None) => None,
+                    Err(error) => Some(Err(error)),
                 }
-            }).collect::<Vec<_>>();
-            (rows, total_hits, count)
+            });
+            let official = modrinth_enabled.then(|| provider.search_projects_page(
+                &query, &minecraft, &loader, &project_type, &category, &sort, &environment, offset, LIMIT,
+            ));
+            (official, other.join().unwrap_or_else(|_| Some(Err("CurseForge: search worker failed.".into()))))
         });
-        let _ = slint::invoke_from_event_loop(move || {
-            if let Some(ui) = weak.upgrade() {
-                if generation != CATALOG_GENERATION.load(Ordering::SeqCst) || ui.get_catalog_request_key().as_str() != key { return; }
-                ui.set_catalog_loading(false);
-                match result {
-                    Ok((new_rows, total_hits, count)) => {
-                        let mut rows = Vec::new();
-                        if append {
-                            let current = ui.get_catalog_items();
-                            for index in 0..current.row_count() {
-                                if let Some(row) = current.row_data(index) { rows.push(row); }
-                            }
-                        }
-                        rows.extend(new_rows.into_iter().map(|row| CatalogCard {
-                            title: row.title.into(),
-                            description: row.description.into(),
-                            meta: row.meta.into(),
-                            project_id: row.project_id.into(),
-                            project_type: row.project_type.into(),
-                            icon: load_image_or_default(row.icon_path.as_deref()),
-                            installed: row.installed,
-                            pending: row.pending,
-                        }));
-                        let next_offset = offset.saturating_add(count);
-                        let has_more = if total_hits > 0 {
-                            count > 0 && (next_offset as u64) < total_hits
-                        } else {
-                            count >= 30
-                        };
-                        ui.set_catalog_offset(next_offset as i32);
-                        ui.set_catalog_has_more(has_more);
-                        ui.set_catalog_items(ModelRc::from(Rc::new(VecModel::from(rows))));
-                        ui.set_status_text(if append {
-                            if total_hits > 0 {
-                                crate::locale::formatted("Каталог: загружено {} из {} результатов.", &[format!("{}", (next_offset as u64).min(total_hits)), format!("{}", total_hits)], &[]).into()
-                            } else {
-                                crate::locale::formatted("Каталог: загружено {next_offset} результатов.", &[], &[("next_offset", format!("{}", next_offset))]).into()
-                            }
-                        } else if total_hits > 0 {
-                            crate::locale::formatted("Каталог: найдено {total_hits}. Листай вниз — следующие страницы загрузятся автоматически.", &[], &[("total_hits", format!("{}", total_hits))]).into()
-                        } else {
-                            crate::locale::tr("Каталог загружен. Листай вниз — страницы подгружаются автоматически.").into()
-                        });
-                    }
-                    Err(err) => {
-                        ui.set_catalog_has_more(false);
-                        ui.set_catalog_error(err.clone().into());
-                        ui.set_status_text(locale::message!("Каталог недоступен: {err}", "Catalog unavailable: {err}"; err).into());
-                    }
-                }
+        let next_page = |result: &Option<Result<SearchResponse, String>>, offset: u32| {
+            result.as_ref().and_then(|result| result.as_ref().ok()).map_or((offset, false), |page| {
+                let count = page.hits.len() as u32;
+                let next = offset.saturating_add(count);
+                (next, count > 0 && (if page.total_hits == 0 { count >= LIMIT } else { u64::from(next) < page.total_hits }))
+            })
+        };
+        let (next_mr, mr_more) = next_page(&mr, offset);
+        let (next_cf, cf_more) = next_page(&cf, cf_offset);
+        let success = [&mr, &cf].into_iter().any(|page| matches!(page, Some(Ok(_))));
+        let errors = [&mr, &cf].into_iter().flatten().filter_map(|result| result.as_ref().err())
+            .cloned().collect::<Vec<_>>().join(" · ");
+        let mut pages = [mr, cf];
+        if cf_first { pages.swap(0, 1); }
+        let projects = pages.into_iter().flatten().filter_map(Result::ok)
+            .flat_map(|page| page.hits).collect::<Vec<_>>();
+        let rows = projects.iter().map(|project| {
+            let installed = installed_context.as_ref().is_some_and(|(registry, _, mod_titles)| {
+                catalog_is_installed(registry, mod_titles, &project.project_id, &project.title, &project_type)
+            });
+            let pending = installed_context.as_ref().is_some_and(|(_, queue, _)| queue.contains(&project.project_id, &project_type));
+            let source = if curseforge::project_id(&project.project_id).is_some() { "CurseForge" } else { "Modrinth" };
+            let identity = if project.slug.trim().is_empty() || project.author.trim().is_empty() {
+                String::new()
+            } else {
+                format!("{}\n{}", project.slug.trim().to_lowercase(), project.author.trim().to_lowercase())
+            };
+            let icon_key = catalog_icon_key(&project.project_id);
+            CatalogCardData {
+                title: project.title.clone(),
+                description: project.description.clone(),
+                meta: format!("{source} · {}", crate::locale::formatted(
+                    "{} загрузок • {}", &[format_number(project.downloads), content_type_label(&project.project_type).into()], &[],
+                )),
+                project_id: project.project_id.clone(),
+                project_type: project.project_type.clone(),
+                icon_path: cached_project_icon(&paths.cache, &icon_key),
+                installed, pending, identity, website: project.website.clone(), external_only: project.external_only,
             }
+        }).collect::<Vec<_>>();
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = weak.upgrade() else { return; };
+            if generation != CATALOG_GENERATION.load(Ordering::SeqCst) || ui.get_catalog_request_key().as_str() != key { return; }
+            ui.set_catalog_loading(false);
+            ui.set_catalog_offset(next_mr as i32);
+            ui.set_catalog_curseforge_offset(next_cf as i32);
+            ui.set_catalog_modrinth_more(mr_more);
+            ui.set_catalog_curseforge_more(cf_more);
+            ui.set_catalog_has_more(mr_more || cf_more);
+            if !success && !errors.is_empty() {
+                ui.set_catalog_error(errors.clone().into());
+                let err = errors;
+                ui.set_status_text(locale::message!("Каталог недоступен: {err}", "Catalog unavailable: {err}"; err).into());
+                return;
+            }
+            let previous = if append { ui.get_catalog_items().iter().collect() } else { Vec::new() };
+            let incoming = rows.into_iter().map(|row| CatalogCard {
+                title: row.title.into(), description: row.description.into(), meta: row.meta.into(),
+                project_id: row.project_id.into(), project_type: row.project_type.into(),
+                icon: load_image_or_default(row.icon_path.as_deref()), installed: row.installed, pending: row.pending,
+                identity: row.identity.into(), website: row.website.into(), external_only: row.external_only,
+            });
+            let rows = merge_catalog_rows(previous.into_iter().chain(incoming), cf_first);
+            let next_offset = rows.len();
+            ui.set_catalog_items(ModelRc::new(VecModel::from(rows)));
+            ui.set_status_text(if errors.is_empty() {
+                crate::locale::formatted("Каталог: загружено {next_offset} результатов.", &[], &[("next_offset", next_offset.to_string())]).into()
+            } else { errors.into() });
+            hydrate_catalog_icons_async(weak.clone(), provider, paths, projects, generation, key);
         });
     });
+}
+
+fn catalog_icon_key(project_id: &str) -> String {
+    crate::content::curseforge::project_id(project_id).map_or_else(|| project_id.to_owned(), |id| format!("curseforge-{id}"))
+}
+
+fn merge_catalog_rows(rows: impl IntoIterator<Item = CatalogCard>, cf_first: bool) -> Vec<CatalogCard> {
+    let mut ids = HashSet::new();
+    let mut identities = std::collections::HashMap::<slint::SharedString, usize>::new();
+    let mut merged = Vec::<CatalogCard>::new();
+    let prefer = |row: &CatalogCard| {
+        let cf = crate::content::curseforge::project_id(row.project_id.as_str()).is_some();
+        (row.installed || row.pending, !row.external_only, cf == cf_first)
+    };
+    for row in rows {
+        if !ids.insert(row.project_id.clone()) { continue; }
+        if !row.identity.is_empty() {
+            if let Some(&index) = identities.get(&row.identity) {
+                let current = &mut merged[index];
+                let kind = |row: &CatalogCard| crate::content::curseforge::project_id(row.project_id.as_str()).is_some();
+                if kind(current) != kind(&row) {
+                    if prefer(&row) > prefer(current) { *current = row; }
+                    continue;
+                }
+            } else {
+                identities.insert(row.identity.clone(), merged.len());
+            }
+        }
+        merged.push(row);
+    }
+    merged
 }
 
 fn hydrate_catalog_icons_async(weak: slint::Weak<MainWindow>, provider: ModrinthProvider, paths: AppPaths,
@@ -6185,7 +6249,7 @@ fn hydrate_catalog_icons_async(weak: slint::Weak<MainWindow>, provider: Modrinth
         for project in projects {
             if generation != CATALOG_GENERATION.load(Ordering::SeqCst) { return; }
             let Some(url) = project.icon_url.as_deref() else { continue; };
-            let Ok(icon) = cache_catalog_icon(&provider,&paths,&project.project_id,url) else { continue; };
+            let Ok(icon) = cache_catalog_icon(&provider,&paths,&catalog_icon_key(&project.project_id),url) else { continue; };
             let weak=weak.clone();let key=key.clone();
             let _=slint::invoke_from_event_loop(move || {
                 let Some(ui)=weak.upgrade() else {return;};
@@ -6219,8 +6283,7 @@ fn refresh_catalog_states_for_instance(
             let project_id = row.project_id.as_str();
             let project_type = row.project_type.as_str();
             row.pending = queue.contains(project_id, project_type);
-            row.installed = registry.contains(project_id, project_type)
-                || (project_type == "mod" && mod_titles.contains(&row.title.as_str().to_ascii_lowercase()));
+            row.installed = catalog_is_installed(&registry, &mod_titles, project_id, row.title.as_str(), project_type);
             rows.push(row);
         }
     }

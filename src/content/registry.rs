@@ -51,6 +51,13 @@ impl ContentRegistry {
         })
     }
 
+    pub fn curseforge_mod(&self, name: &str) -> Option<&ContentRegistryItem> {
+        let relative = format!("mods/{name}");
+        self.items.iter().find(|item| item.project_type == "mod"
+            && super::curseforge::project_id(&item.project_id).is_some()
+            && item.files.iter().any(|file| file.eq_ignore_ascii_case(&relative)))
+    }
+
     pub fn record(
         &mut self,
         project_id: &str,

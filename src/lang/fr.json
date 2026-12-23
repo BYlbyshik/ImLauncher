@@ -1667,5 +1667,8 @@
   "Cinema": "Cinéma",
   "Mosaic": "Mosaïque",
   "Wide panoramic covers with large titles.": "Couvertures panoramiques avec de grands titres.",
-  "A compact collection of square posters.": "Une collection compacte d’affiches carrées."
+  "A compact collection of square posters.": "Une collection compacte d’affiches carrées.",
+  "Minecraft is already running or preparing to launch.": "Minecraft est déjà lancé ou en cours de démarrage.",
+  "Wait for the installation to finish.": "Attends la fin de l’installation.",
+  "An external server can only be joined.": "Il est seulement possible de rejoindre un serveur externe."
 }

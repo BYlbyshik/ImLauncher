@@ -7,6 +7,20 @@ pub(crate) fn appearance(ui: &MainWindow) -> AppearanceSettings {
 }
 
 pub fn register(ui:&MainWindow, config:Arc<Mutex<AppConfig>>, paths:AppPaths, enabled:Arc<AtomicBool>) {
+    use crate::content::curseforge::credential;
+    ui.set_curseforge_connected(credential::get().is_some());
+    let weak = ui.as_weak();
+    ui.on_save_curseforge_key(move |key| {
+        let Some(ui) = weak.upgrade() else { return };
+        match credential::save(key.as_str()) {
+            Ok(()) => {
+                let connected = credential::get().is_some();
+                ui.set_curseforge_connected(connected);
+                ui.set_curseforge_key_draft("".into());
+            }
+            Err(error) => ui.set_status_text(format!("CurseForge: {error}").into()),
+        }
+    });
     let weak=ui.as_weak();
     ui.on_save_all_settings(move || {
         let Some(ui)=weak.upgrade() else{return};
@@ -24,6 +38,7 @@ pub fn register(ui:&MainWindow, config:Arc<Mutex<AppConfig>>, paths:AppPaths, en
         next.runtime.pause_background_scans=ui.get_setting_pause_scans();
         next.runtime.restore_after_game=ui.get_setting_restore_after_game()||next.runtime.minimize_on_launch;
         next.content.active_provider=ui.get_setting_provider().to_string();
+        next.content.curseforge_first=ui.get_setting_curseforge_first();
         next.network.zapret_path=ui.get_setting_zapret_path().trim().to_string();
         next.versions.show_releases=ui.get_setting_show_releases();next.versions.show_snapshots=ui.get_setting_show_snapshots();next.versions.show_old_beta=ui.get_setting_show_old_beta();next.versions.show_old_alpha=ui.get_setting_show_old_alpha();
         next.imlink.enabled=ui.get_imlink_enabled();next.imlink.show_playing=ui.get_imlink_show_playing();next.imlink.show_pack_name=ui.get_imlink_show_pack_name();next.imlink.show_joinable_session=ui.get_imlink_show_session();next.imlink.lan_skins=ui.get_setting_lan_skins();

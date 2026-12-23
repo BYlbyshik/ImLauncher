@@ -189,12 +189,17 @@ pub fn update_all_mods(
     let staging_mods = staging_root.join("mods");
     copy_dir_contents(&mods_dir, &staging_mods).map_err(|e| crate::locale::formatted("Не удалось подготовить staging: {e}", &[], &[("e", format!("{}", e))]))?;
 
+    let registry = super::registry::ContentRegistry::load(&instance.game_dir);
     let total = installed.len().max(1);
     let mut planned_versions = std::collections::HashMap::<String,String>::new();
     for (index, current) in installed.iter().enumerate() {
         let percent = ((index * 90) / total) as i32;
         progress(percent, crate::locale::formatted("Проверяем {}", &[format!("{}", current.display_name)], &[]));
 
+        if registry.curseforge_mod(&current.file_name).is_some() {
+            report.unresolved.push(format!("{} · CurseForge", current.display_name));
+            continue;
+        }
         let remote_current = if let Some(hash) = current.sha512.as_deref() {
             match provider.version_from_sha512(hash) {
                 Ok(value) => value,

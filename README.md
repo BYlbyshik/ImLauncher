@@ -106,6 +106,18 @@ Offline player profiles are supported. Individual servers can require their own 
 
 The launcher uses Modrinth, Minecraft's runtime services, loader metadata, and Java distribution endpoints. Supported NeoForge and Minecraft downloads have fallback routes through BMCLAPI. Downloads support retries and validated resumption; completed files are checked against available metadata.
 
+### Modrinth and CurseForge
+
+The mod catalog includes popular projects and search results from both sources after CurseForge is connected. In **Settings → Downloads & network**, choose the preferred source and save the settings. Projects with matching slugs and authors share a card, and unique projects from either source remain available. Client-only and server-only filters use Modrinth because CurseForge does not expose equivalent side metadata.
+
+To connect CurseForge:
+
+1. Open **Settings → Downloads & network → Preferred mod source** and click **How to get a key**. Follow the [official CurseForge guide](https://support.curseforge.com/support/solutions/articles/9000208346-about-the-curseforge-api-and-how-to-apply-for-a-key) to request developer access for your integration.
+2. After Overwolf approves the request, use the Core API key associated with your approved access. See the [API authentication documentation](https://docs.curseforge.com/rest-api/#authentication) for the developer console.
+3. In ImLauncher, paste the key into **CurseForge API key**, click **Save key**, then reopen the mod search. To remove the saved key, click **Remove key**.
+
+Windows stores the key in Credential Manager. Developers can also set the CURSEFORGE_API_KEY environment variable. Modrinth is available before setup. Files and required dependencies use the official API and CDN. Projects that restrict third-party distribution link to their page.
+
 ### Orbit widget
 
 Open ImLauncher Beta 21 once. In [Orbit](https://github.com/BYlbyshik/orbit-launcher), add the ImLauncher widget and choose a pack or server. Link a client pack in the server settings to make it available for joining. For Minecraft versions with Quick Play, ImLauncher connects automatically. Older versions get a saved server entry in Multiplayer.

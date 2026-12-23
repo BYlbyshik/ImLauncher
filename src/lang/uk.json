@@ -1667,5 +1667,8 @@
   "Cinema": "Кінотеатр",
   "Mosaic": "Мозаїка",
   "Wide panoramic covers with large titles.": "Широкі панорамні обкладинки з великими назвами.",
-  "A compact collection of square posters.": "Компактна колекція квадратних постерів."
+  "A compact collection of square posters.": "Компактна колекція квадратних постерів.",
+  "Minecraft is already running or preparing to launch.": "Minecraft уже запущено або він готується до запуску.",
+  "Wait for the installation to finish.": "Дочекайся завершення встановлення.",
+  "An external server can only be joined.": "До зовнішнього сервера можна лише приєднатися."
 }

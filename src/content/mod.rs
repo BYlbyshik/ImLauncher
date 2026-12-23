@@ -1,4 +1,5 @@
 pub mod modrinth;
+pub mod curseforge;
 pub mod details;
 pub mod scanner;
 pub mod repair;

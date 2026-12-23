@@ -122,19 +122,20 @@ pub fn apply_pending_content(
                     .loader
                     .modrinth_slug()
                     .ok_or_else(|| crate::locale::tr("Для модов нужен Fabric/Quilt/Forge/NeoForge loader").to_string())?;
-                provider.install_project_with_dependencies_progress(
-                    &item.project_id,
-                    &instance.minecraft_version,
-                    loader,
-                    &instance.game_dir.join("mods"),
-                    &mut |file_name, done, total_bytes| {
-                        let suffix = total_bytes
-                            .filter(|value| *value > 0)
-                            .map(|value| format!(" • {}%", done.saturating_mul(100) / value))
-                            .unwrap_or_default();
-                        progress(crate::locale::formatted("Скачиваем {file_name}{suffix}", &[], &[("file_name", format!("{}", file_name)), ("suffix", format!("{}", suffix))]));
-                    },
-                )
+                let mods = instance.game_dir.join("mods");
+                let update = &mut |file_name: String, done: u64, total_bytes: Option<u64>| {
+                    let suffix = total_bytes.filter(|value| *value > 0)
+                        .map(|value| format!(" • {}%", done.saturating_mul(100) / value))
+                        .unwrap_or_default();
+                    progress(crate::locale::formatted(
+                        "Скачиваем {file_name}{suffix}", &[], &[("file_name", file_name), ("suffix", suffix)],
+                    ));
+                };
+                if let Some(id) = super::curseforge::project_id(&item.project_id) {
+                    super::curseforge::Provider::required()?.install(id, None, &instance.minecraft_version, loader, &mods, update)
+                } else {
+                    provider.install_project_with_dependencies_progress(&item.project_id, &instance.minecraft_version, loader, &mods, update)
+                }
             }
             "resourcepack" => provider
                 .install_project_primary_progress(

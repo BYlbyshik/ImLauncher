@@ -34,6 +34,10 @@ pub struct SearchHit {
     pub icon_url: Option<String>,
     #[serde(default = "default_project_type")]
     pub project_type: String,
+    #[serde(default)] pub slug: String,
+    #[serde(default)] pub author: String,
+    #[serde(skip)] pub website: String,
+    #[serde(skip)] pub external_only: bool,
 }
 
 fn default_project_type() -> String { "mod".into() }
@@ -488,7 +492,7 @@ fn normalize_project_type(value: &str) -> &str {
     }
 }
 
-fn normalize_filter_value(value: &str) -> String {
+pub(super) fn normalize_filter_value(value: &str) -> String {
     let normalized = value.trim().to_lowercase().replace('ё', "е");
     match normalized.as_str() {
         "" | "all" | "any" | "все" | "все категории" | "любое" | "любой" => "all".into(),
@@ -526,7 +530,7 @@ fn normalize_filter_value(value: &str) -> String {
     }
 }
 
-fn normalize_sort(value: &str) -> &'static str {
+pub(super) fn normalize_sort(value: &str) -> &'static str {
     match value.trim().to_lowercase().as_str() {
         "downloads" | "загрузки" | "популярные" => "downloads",
         "follows" | "подписки" => "follows",
@@ -545,6 +549,12 @@ pub fn _io_to_string(err: io::Error) -> String { err.to_string() }
 /// Prepare a complete replacement directory before touching the live mod set.
 /// Old dependencies are identified by mod ID, rather than guessed filenames.
 pub fn apply_downloaded_mods(files: &[PathBuf], destination: &Path) -> Result<Vec<PathBuf>, String> {
+    apply_downloaded_mods_replacing(files, destination, &[])
+}
+
+pub(super) fn apply_downloaded_mods_replacing(
+    files: &[PathBuf], destination: &Path, replaced_names: &[&str],
+) -> Result<Vec<PathBuf>, String> {
     let parent = destination.parent().ok_or(crate::locale::tr("Папка модов без родительского каталога"))?;
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let stage = parent.join(format!(".mods-{}", uuid::Uuid::new_v4()));
@@ -564,7 +574,11 @@ pub fn apply_downloaded_mods(files: &[PathBuf], destination: &Path) -> Result<Ve
         let replacement_ids: HashSet<_> = files.iter().filter_map(|f| super::scanner::inspect_mod_jar(f).ok()?.mod_id).collect();
         for entry in fs::read_dir(&stage).map_err(|e| e.to_string())? {
             let path = entry.map_err(|e| e.to_string())?.path();
-            if path.extension().is_some_and(|v| v == "jar") && super::scanner::inspect_mod_jar(&path).ok().and_then(|v| v.mod_id).is_some_and(|id| replacement_ids.contains(&id)) {
+            let replaces_known_name = path.file_name().and_then(|name| name.to_str())
+                .is_some_and(|name| replaced_names.iter().any(|old| old.eq_ignore_ascii_case(name)));
+            if path.is_file() && (replaces_known_name || (path.extension().is_some_and(|v| v == "jar")
+                && super::scanner::inspect_mod_jar(&path).ok().and_then(|v| v.mod_id)
+                    .is_some_and(|id| replacement_ids.contains(&id)))) {
                 fs::remove_file(path).map_err(|e| e.to_string())?;
             }
         }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-beta.22
+
+- Search Modrinth and CurseForge in one mod catalog, with source labels and a configurable preference for matching projects.
+- Browse and install compatible CurseForge releases and required dependencies using the official API. Store the API key in Windows Credential Manager and follow the setup guide from Settings.
+
 ## 0.2.0-beta.21
 
 - Add the Orbit widget integration for launching a pack, joining a linked server, or starting a local server.

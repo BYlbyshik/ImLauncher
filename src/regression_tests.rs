@@ -1190,3 +1190,22 @@ fn catalog_switch_publishes_resourcepacks_before_slow_icons_and_clears_errors() 
         crate::ui_preview::snapshot(&ui, &window, &output, "about-updates", 1100, 680).unwrap();
     }
 }
+
+#[test]
+fn curseforge_and_modrinth_preferences_merge_only_shared_projects_across_pages() {
+    let card = |id: &str, identity: &str, pending| crate::CatalogCard {
+        project_id: id.into(), identity: identity.into(), pending, title: "Same visible name".into(), ..Default::default()
+    };
+    let rows = vec![
+        card("modrinth1", "shared\nowner", false),
+        card("modrinth2", "same-slug\nother-author", false),
+        card("curseforge:10", "same-slug\nauthor", false),
+        card("curseforge:11", "shared\nowner", false),
+        card("curseforge:11", "shared\nowner", false),
+    ];
+    let ids = |rows: Vec<crate::CatalogCard>| rows.into_iter().map(|row| row.project_id.to_string()).collect::<Vec<_>>();
+    assert_eq!(ids(crate::merge_catalog_rows(rows.clone(), false)), ["modrinth1", "modrinth2", "curseforge:10"]);
+    assert_eq!(ids(crate::merge_catalog_rows(rows, true)), ["curseforge:11", "modrinth2", "curseforge:10"]);
+    let pending = [card("modrinth1","shared\nowner", false), card("curseforge:11","shared\nowner", true)];
+    assert_eq!(ids(crate::merge_catalog_rows(pending, false)), ["curseforge:11"]);
+}

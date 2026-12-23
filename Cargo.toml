@@ -1,6 +1,6 @@
 [package]
 name = "imlauncher"
-version = "0.2.0-beta.21"
+version = "0.2.0-beta.22"
 edition = "2024"
 authors = ["ImLauncher"]
 description = "Native low-overhead Minecraft instance manager and launcher"
@@ -41,6 +41,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "native-tls", "rustls-tls-native-roots", "rustls-tls-webpki-roots", "system-proxy"] }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Security_Credentials",
     "Win32_Media_Audio",
     "Win32_Networking_WinSock",
     "Win32_NetworkManagement_IpHelper",

@@ -3313,3 +3313,37 @@ msgstr "Ein Keks für den Entwickler"
 
 msgid "Slate"
 msgstr "Schiefer"
+
+msgid "Open on site"
+msgstr "Auf Website öffnen"
+
+msgid "Preferred mod source"
+msgstr "Bevorzugte Mod-Quelle"
+
+msgid "Both catalogs are searched. Preference applies to projects available on both."
+msgstr "Beide Kataloge werden durchsucht. Der Vorrang gilt für Projekte, die in beiden verfügbar sind."
+
+msgid "CurseForge key configured"
+msgstr "CurseForge-Schlüssel eingerichtet"
+
+msgid "Add a CurseForge API key to include its mods."
+msgstr "Füge einen CurseForge-API-Schlüssel hinzu, um dessen Mods einzubeziehen."
+
+
+msgid "CurseForge API key"
+msgstr "CurseForge-API-Schlüssel"
+
+msgid "Save key"
+msgstr "Schlüssel speichern"
+
+msgid "Remove key"
+msgstr "Schlüssel löschen"
+
+msgid "How to get a key"
+msgstr "Wie erhalte ich einen Schlüssel?"
+
+msgid "1. Request developer access using the CurseForge guide."
+msgstr "1. Beantrage den Entwicklerzugang über die CurseForge-Anleitung."
+
+msgid "2. After approval, paste your Core API key below and save it."
+msgstr "2. Füge nach der Freigabe deinen Core-API-Schlüssel unten ein und speichere ihn."

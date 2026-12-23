@@ -3313,3 +3313,37 @@ msgstr "Печиво розробнику"
 
 msgid "Slate"
 msgstr "Сланець"
+
+msgid "Open on site"
+msgstr "Відкрити на сайті"
+
+msgid "Preferred mod source"
+msgstr "Бажане джерело модів"
+
+msgid "Both catalogs are searched. Preference applies to projects available on both."
+msgstr "Пошук охоплює обидва каталоги. Пріоритет діє для проєктів, доступних на обох майданчиках."
+
+msgid "CurseForge key configured"
+msgstr "Ключ CurseForge додано"
+
+msgid "Add a CurseForge API key to include its mods."
+msgstr "Додай ключ API CurseForge, щоб увімкнути його моди."
+
+
+msgid "CurseForge API key"
+msgstr "Ключ API CurseForge"
+
+msgid "Save key"
+msgstr "Зберегти ключ"
+
+msgid "Remove key"
+msgstr "Видалити ключ"
+
+msgid "How to get a key"
+msgstr "Як отримати ключ"
+
+msgid "1. Request developer access using the CurseForge guide."
+msgstr "1. Запроси доступ розробника за інструкцією CurseForge."
+
+msgid "2. After approval, paste your Core API key below and save it."
+msgstr "2. Після схвалення встав ключ Core API нижче та збережи його."
