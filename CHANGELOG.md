@@ -2,6 +2,8 @@
 
 ## 0.2.0-beta.21
 
+- Add the Orbit widget integration for launching a pack, joining a linked server, or starting a local server.
+
 - Install resource packs and shaders while Minecraft is open without reloading the instance or losing catalog position.
 - Edit the mod install queue in the background and update the affected catalog row in place.
 - Keep Modrinth transfer retries bounded while preserving validated resumption and checksum verification.

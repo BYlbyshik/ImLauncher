@@ -106,6 +106,10 @@ Offline player profiles are supported. Individual servers can require their own 
 
 The launcher uses Modrinth, Minecraft's runtime services, loader metadata, and Java distribution endpoints. Supported NeoForge and Minecraft downloads have fallback routes through BMCLAPI. Downloads support retries and validated resumption; completed files are checked against available metadata.
 
+### Orbit widget
+
+Open ImLauncher Beta 21 once. In [Orbit](https://github.com/BYlbyshik/orbit-launcher), add the ImLauncher widget and choose a pack or server. Link a client pack in the server settings to make it available for joining. For Minecraft versions with Quick Play, ImLauncher connects automatically. Older versions get a saved server entry in Multiplayer.
+
 Network diagnostics have a one-minute overall budget and report hosts that do not answer in time. The optional zapret integration updates domain lists in a folder you select; it does not install a system service.
 
 See [network services](docs/NETWORK.md) for the fixed endpoints and mirror behavior.

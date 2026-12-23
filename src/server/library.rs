@@ -645,6 +645,18 @@ fn join(
     Ok(())
 }
 
+pub fn orbit_start(ui: &MainWindow, paths: &AppPaths, id: &str, play: bool) -> Result<(), String> {
+    let record = find(paths, id)?;
+    if !play && record.external {
+        return Err(crate::locale::text("Внешний сервер можно только открыть для игры.", "An external server can only be joined.").into());
+    }
+    populate(ui, paths);
+    select(ui, paths, id);
+    ui.set_page(13);
+    ui.invoke_start_normal_server(id.into(), play);
+    Ok(())
+}
+
 pub fn register(
     ui: &MainWindow,
     paths: AppPaths,

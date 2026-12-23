@@ -16,6 +16,7 @@ mod network;
 mod performance;
 mod client_options;
 mod pack_link;
+mod orbit_integration;
 mod gc;
 mod markup;
 mod enhancements;
@@ -99,6 +100,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if updater::handle_helper()? { return Ok(()); }
     let arguments=std::env::args().collect::<Vec<_>>();
     if crate::dialogs::run_helper(&arguments)? { return Ok(()); }
+    let orbit_action = match arguments.get(1).map(String::as_str) {
+        Some("--orbit-catalog") if arguments.len() == 2 => {
+            return Ok(crate::orbit_integration::publish_catalog(&AppPaths::resolve()?)?);
+        }
+        Some("--orbit") => {
+            let [_, _, mode, id] = arguments.as_slice() else { return Err("Usage: --orbit <launch|join|host> <uuid>".into()); };
+            Some(crate::orbit_integration::Action::parse(mode, id).ok_or("Invalid Orbit action")?)
+        }
+        _ => None,
+    };
     if let Some(index) = arguments.iter().position(|arg| arg == "--probe-exchange") {
         return crate::imlink::exchange::probe::run(Path::new(arguments.get(index+1).ok_or("Missing report directory")?));
     }
@@ -181,7 +192,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let paths = AppPaths::resolve()?;
     paths.ensure()?;
     let _session=match crate::core::session::SessionLock::acquire(&paths.root){Ok(lock)=>lock,Err(error)=>{
-        if crate::core::activation::request(&paths.root){return Ok(());}
+        if crate::core::activation::request(&paths.root, orbit_action){return Ok(());}
         rfd::MessageDialog::new().set_title("ImLauncher").set_description(crate::locale::formatted("Не удалось открыть данные лаунчера. Возможно, другой экземпляр уже запущен — проверь трей.\n\n{error}", &[], &[("error", format!("{}", error))])).set_level(rfd::MessageLevel::Warning).show();
         return Ok(());
     }};
@@ -189,6 +200,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     crate::network::append_startup_diagnostic(&paths);
     // Bulk-update rollback snapshots are intentionally short-lived. Prune them
     // at every launcher start as well as when the update page is opened.
+    let orbit_paths = paths.clone();
+    thread::spawn(move || { let _ = crate::orbit_integration::publish_catalog(&orbit_paths); });
     let cleanup_paths=paths.clone();
     thread::spawn(move||{for instance in load_instances(&cleanup_paths).unwrap_or_default(){let _=prune_expired_update_backups(&instance);}});
     let mut initial_config = AppConfig::load_or_create(&paths)?;
@@ -366,7 +379,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let ui = MainWindow::new()?;
     onboarding::register(&ui, &primary_profile, &paths, &config, &imlink_presence)?;
-    activation.attach(&ui);
+
     let tray = AppTray::new()?;
     ui.set_system_memory_mb(system_memory_mb().clamp(4096, 262_144) as i32);
     ui.set_status_text(locale::text("Готов. ImLauncher работает без браузерного движка.", "Ready to play.").into());
@@ -2558,6 +2571,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let imlink_share_allowed = Arc::clone(&imlink_share_allowed);
         let tray_weak = tray.as_weak();
         ui.on_launch_instance(move |instance_id| {
+            let quick_join_target = pending_join_target.lock().expect("pending join lock").take();
             if weak.upgrade().is_some_and(|ui| {
                 ui.get_project_install_busy() || !ui.get_content_operation_project().is_empty()
             }) {
@@ -2617,7 +2631,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_launch_log_tail(crate::locale::formatted("Запуск: {}\nMinecraft {} • {}", &[format!("{}", instance.name), format!("{}", instance.minecraft_version), format!("{}", instance.loader.label())], &[]).into());
                 ui.set_launch_details_open(false);
             }
-            let quick_join_target = pending_join_target.lock().expect("pending join lock").take();
             let weak_thread = weak.clone();
             let paths_thread = launch_paths.clone();
             let game_running = Arc::clone(&game_running);
@@ -4736,6 +4749,14 @@ error: {}
         let tray=tray.as_weak();
         ui.window().on_close_requested(move || { if let Some(tray)=tray.upgrade(){tray.invoke_quit_app();} slint::CloseRequestResponse::KeepWindowShown });
         ui.set_status_text(locale::text("Системный трей недоступен; лаунчер работает в обычном окне.", "System tray unavailable. The launcher will use its main window.").into());
+    }
+    {
+        let paths = paths.clone();
+        let running = game_running.clone();
+        activation.attach(&ui, move |ui, action| crate::orbit_integration::dispatch(ui, &paths, &running, action));
+    }
+    if let Some(action) = orbit_action {
+        crate::orbit_integration::dispatch(&ui, &paths, &game_running, action);
     }
     slint::run_event_loop()?;
     Ok(())
