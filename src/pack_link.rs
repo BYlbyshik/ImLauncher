@@ -2,6 +2,7 @@
 pub mod ui;
 pub mod portable;
 mod presentation;
+mod loader;
 use std::{collections::{HashMap,HashSet},fs,io::{Read,Write},path::{Path,PathBuf}};
 use base64::{Engine as _,engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use serde::{Serialize,Deserialize};
@@ -49,7 +50,14 @@ fn pack_exists(r:&Recipe,folder:&str,name:&str)->bool{!name.is_empty()&&name.len
 fn resource_selection(r:&Recipe,value:&str)->bool{value=="vanilla"||value=="mod_resources"||value.strip_prefix("mod/").is_some_and(|s|!s.is_empty()&&s.chars().all(|c|c.is_ascii_alphanumeric()||"_-".contains(c)))||value.strip_prefix("file/").is_some_and(|s|pack_exists(r,"resourcepacks",s))}
 pub fn validate(r:&Recipe)->Result<(),String>{
     if r.format!=1||r.name.trim().is_empty()||r.name.chars().count()>128||r.name.chars().any(char::is_control)||r.minecraft.is_empty()||r.minecraft.len()>64||r.minecraft.contains("..")||r.minecraft.ends_with('.')||!r.minecraft.chars().any(|c|c.is_ascii_digit())||!r.minecraft.chars().all(|c|c.is_ascii_alphanumeric()||"._-".contains(c))||r.files.len()>MAX_FILES{return Err(crate::locale::tr("Некорректная ссылка сборки").into())}
-    if matches!(r.loader,LoaderKind::Unknown)||(!matches!(r.loader,LoaderKind::Vanilla)&&r.loader_version.as_deref().is_none_or(|v|v.is_empty()||v.len()>96||!v.chars().all(|c|c.is_ascii_alphanumeric()||"._-+".contains(c)))){return Err(crate::locale::tr("В ссылке не закреплена точная версия загрузчика").into())}
+    let pinned_loader = r.loader_version.as_deref().is_some_and(|version| {
+        version.len() <= 96
+            && version.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._-+".contains(&byte))
+            && loader::exact_version(&r.loader, &r.minecraft, version).is_some()
+    });
+    if r.loader == LoaderKind::Unknown || (r.loader != LoaderKind::Vanilla && !pinned_loader) {
+        return Err(crate::locale::tr("В ссылке не закреплена точная версия загрузчика").into());
+    }
     let mut seen=HashSet::new();let mut total=0u64;
     if r.resource_pack_order.len()>1000||r.resource_pack_order.iter().any(|v|!resource_selection(r,v))||r.legacy_shader_pack.as_deref().is_some_and(|v|v!="OFF"&&!pack_exists(r,"shaderpacks",v)){return Err(crate::locale::tr("Недопустимый выбранный пак или шейдер").into())}
     for f in &r.files{
@@ -76,8 +84,9 @@ pub fn decode(link:&str)->Result<Recipe,String>{
 }
 pub fn extras(r:&Recipe)->usize{r.files.iter().filter(|f|f.source.is_none()&&f.inline.is_none()).count()}
 
-pub fn export(instance:&Instance,settings:&ContentSettings,output:&Path,progress:impl Fn(&str))->Result<Export,String>{
-    let mut exported=export_using(instance,output,&progress,|hashes|{
+pub fn export(paths:&AppPaths,instance:&Instance,settings:&ContentSettings,output:&Path,progress:impl Fn(&str))->Result<Export,String>{
+    let instance=loader::pin(paths,instance,&progress)?;
+    let mut exported=export_using(&instance,output,&progress,|hashes|{
         let mut result=HashMap::new();let mut last_error=None;
         for chunk in hashes.chunks(100){
             crate::downloads::check()?;
@@ -222,7 +231,7 @@ pub fn summary(r:&Recipe)->String{crate::locale::formatted("{}\nMinecraft {} · 
     }
     #[test]fn bad_paths_duplicates_unpinned_loader_and_private_urls_are_rejected(){
         let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();for path in ["../outside.jar","mods/../outside.jar","mods/a.exe","mods/a.lnk","mods/a:stream.jar","mods/CON.jar","config/accounts.json"]{let mut r=e.recipe.clone();r.files[0].path=path.into();assert!(encode(&r).is_err(),"{path}");}
-        let mut r=e.recipe.clone();r.files.push(r.files[0].clone());assert!(encode(&r).is_err());r=e.recipe.clone();r.loader_version=None;assert!(encode(&r).is_err());r=e.recipe.clone();r.minecraft="..".into();assert!(encode(&r).is_err());r=e.recipe;r.files[0].source.as_mut().unwrap().url="http://127.0.0.1/private".into();assert!(encode(&r).is_err());
+        let mut r=e.recipe.clone();r.files.push(r.files[0].clone());assert!(encode(&r).is_err());r=e.recipe.clone();r.loader_version=None;assert!(encode(&r).is_err());r.loader_version=Some("auto".into());assert!(encode(&r).is_err());r=e.recipe.clone();r.minecraft="..".into();assert!(encode(&r).is_err());r=e.recipe;r.files[0].source.as_mut().unwrap().url="http://127.0.0.1/private".into();assert!(encode(&r).is_err());
     }
     #[test]fn offline_export_keeps_exact_files_instead_of_guessing_a_new_version(){
         let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},|_|Err("offline".into())).unwrap();assert!(e.lookup_warning.is_some());assert_eq!(extras(&e.recipe),5);assert!(e.recipe.files.iter().all(|f|f.source.is_none()));let zip=archive(&e,&i.game_dir).unwrap();let dest=paths();assert!(import_using(&dest,&e.recipe,Some(&zip),|_|{},|_,_|panic!("no download needed")).is_ok());

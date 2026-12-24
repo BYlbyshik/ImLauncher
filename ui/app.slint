@@ -1505,8 +1505,11 @@ export component MainWindow inherits Window {
     in-out property <bool> setting-restore-after-game: true;
     in-out property <bool> setting-curseforge-first;
     in-out property <bool> curseforge-connected;
+    in-out property <bool> curseforge-checking;
+    in-out property <string> curseforge-status;
     in-out property <string> curseforge-key-draft;
     callback save-curseforge-key(string);
+    callback check-curseforge-key();
     in-out property <string> setting-provider: "modrinth_black";
     in-out property <bool> setting-show-releases: true;
     in-out property <bool> setting-show-snapshots: false;
@@ -2802,18 +2805,20 @@ export component MainWindow inherits Window {
                     TopTab { x: 22px; y: 66px; width: 200px; label: @tr("Official Modrinth"); active: root.setting-provider == "modrinth"; clicked => { root.setting-provider = "modrinth"; } }
                     TopTab { x: 234px; y: 66px; width: 200px; label: @tr("Configured mirror"); active: root.setting-provider == "modrinth_black"; clicked => { root.setting-provider = "modrinth_black"; } }
                 }
-                if settings-motion.shown == 2: Rectangle { height: 274px; border-radius: 18px; background: Theme.panel-glass; PanelChrome { width: parent.width; height: parent.height; }
+                if settings-motion.shown == 2: Rectangle { height: root.curseforge-status != "" || root.curseforge-checking ? 316px : 274px; border-radius: 18px; background: Theme.panel-glass; PanelChrome { width: parent.width; height: parent.height; }
                     Text { x: 22px; y: 17px; text: @tr("Preferred mod source"); color: Theme.text; font-size: 17px; font-weight: 600; }
                     Text { x: 22px; y: 47px; width: parent.width - 44px; height: 28px; text: @tr("Both catalogs are searched. Preference applies to projects available on both."); color: Theme.muted; font-size: 11px; wrap: word-wrap; }
                     TopTab { x: 22px; y: 77px; width: 200px; label: "Modrinth"; active: !root.setting-curseforge-first; clicked => { root.setting-curseforge-first = false; } }
                     TopTab { x: 234px; y: 77px; width: 200px; label: "CurseForge"; active: root.setting-curseforge-first; clicked => { root.setting-curseforge-first = true; } }
                     Text { x: 22px; y: 131px; text: root.curseforge-connected ? @tr("CurseForge key configured") : @tr("Add a CurseForge API key to include its mods."); color: Theme.text-soft; font-size: 12px; }
+                    SecondaryButton { x: parent.width - 350px; y: 119px; width: 140px; height: 32px; text: @tr("Check key"); enabled: root.curseforge-connected && !root.curseforge-checking; clicked => { root.check-curseforge-key(); } }
                     QuietButton { x: parent.width - 202px; y: 119px; width: 180px; height: 32px; text: @tr("How to get a key"); clicked => { root.open-document-link("https://support.curseforge.com/support/solutions/articles/9000208346-about-the-curseforge-api-and-how-to-apply-for-a-key"); } }
                     Text { x: 22px; y: 161px; width: parent.width - 44px; height: 22px; text: @tr("1. Request developer access using the CurseForge guide."); color: Theme.muted; font-size: 11px; wrap: word-wrap; }
                     Text { x: 22px; y: 186px; width: parent.width - 44px; height: 22px; text: @tr("2. After approval, paste your Core API key below and save it."); color: Theme.muted; font-size: 11px; wrap: word-wrap; }
-                    AppLineEdit { x: 22px; y: 216px; width: parent.width - 310px; height: 38px; input-type: password; text <=> root.curseforge-key-draft; placeholder-text: @tr("CurseForge API key"); }
-                    SecondaryButton { x: parent.width - 276px; y: 216px; width: 118px; height: 38px; text: @tr("Save key"); enabled: root.curseforge-key-draft != ""; clicked => { root.save-curseforge-key(root.curseforge-key-draft); } }
-                    QuietButton { x: parent.width - 150px; y: 216px; width: 128px; height: 38px; text: @tr("Remove key"); enabled: root.curseforge-connected; clicked => { root.save-curseforge-key(""); } }
+                    AppLineEdit { x: 22px; y: 216px; width: parent.width - 310px; height: 38px; input-type: password; read-only: root.curseforge-checking; text <=> root.curseforge-key-draft; placeholder-text: @tr("CurseForge API key"); }
+                    SecondaryButton { x: parent.width - 276px; y: 216px; width: 118px; height: 38px; text: @tr("Save key"); enabled: root.curseforge-key-draft != "" && !root.curseforge-checking; clicked => { root.save-curseforge-key(root.curseforge-key-draft); } }
+                    QuietButton { x: parent.width - 150px; y: 216px; width: 128px; height: 38px; text: @tr("Remove key"); enabled: root.curseforge-connected && !root.curseforge-checking; clicked => { root.save-curseforge-key(""); } }
+                    if root.curseforge-status != "" || root.curseforge-checking: Text { x: 22px; y: 265px; width: parent.width - 44px; height: 38px; text: root.curseforge-checking ? @tr("Checking…") : root.curseforge-status; color: Theme.text-soft; font-size: 12px; wrap: word-wrap; overflow: elide; }
                 }
                 if settings-motion.shown == 2: Rectangle { height: 236px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
                     Text { x: 22px; y: 20px; text: @tr("Connection help"); color: Theme.text; font-size: 18px; font-weight: 600; }

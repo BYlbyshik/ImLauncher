@@ -1670,5 +1670,13 @@
   "A compact collection of square posters.": "Компактна колекція квадратних постерів.",
   "Minecraft is already running or preparing to launch.": "Minecraft уже запущено або він готується до запуску.",
   "Wait for the installation to finish.": "Дочекайся завершення встановлення.",
-  "An external server can only be joined.": "До зовнішнього сервера можна лише приєднатися."
+  "An external server can only be joined.": "До зовнішнього сервера можна лише приєднатися.",
+  "Invalid CurseForge Core API key format.": "Неправильний формат ключа CurseForge Core API.",
+  "Add a CurseForge Core API key in Downloads & network.": "Додай ключ CurseForge Core API в розділі «Завантаження й мережа».",
+  "CurseForge returned HTTP 401. Check the Core API key.": "CurseForge повернув HTTP 401. Перевір ключ Core API.",
+  "CurseForge denied access (HTTP 403). Check whether Overwolf approved Core API access for this key.": "CurseForge відмовив у доступі (HTTP 403). Перевір, чи схвалив Overwolf доступ до Core API для цього ключа.",
+  "CurseForge rate limit reached (HTTP 429). Try again later.": "Досягнуто ліміту запитів CurseForge (HTTP 429). Повтори перевірку пізніше.",
+  "Key accepted. CurseForge mod search works.": "Ключ прийнято. Пошук модів CurseForge працює.",
+  "Finding the exact loader version…": "Визначаємо точну версію завантажувача…",
+  "Could not determine the exact loader version. Launch the instance or choose a loader version in its settings.": "Не вдалося визначити точну версію завантажувача. Запусти збірку або вибери версію завантажувача в її налаштуваннях."
 }

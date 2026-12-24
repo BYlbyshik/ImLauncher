@@ -18,11 +18,13 @@ pub fn run(output:&Path)->Result<(),Box<dyn std::error::Error>> {
     fs::write(game.join("mods/offline.jar"),&bytes)?;
     fs::write(game.join("config/gameplay.toml"),b"difficulty=3\n")?;
     fs::write(game.join("config/accounts.json"),br#"{"token":"private"}"#)?;
-    let instance=crate::core::models::Instance{id,name:"Exchange test".into(),minecraft_version:"1.21.8".into(),loader:crate::core::models::LoaderKind::Fabric,loader_version:Some("0.18.1".into()),game_dir:game.clone(),icon_path:None,java_path:None,memory_mb:4096,launch:Default::default(),source:crate::core::models::InstanceSource::Native,mods:vec![]};
-    let (export,file)=portable::create_offline(&instance,&root.join("exports"),|_|{})?;
+    fs::create_dir_all(game.join("logs"))?;
+    fs::write(game.join("logs/latest.log"), b"[main/INFO]: Loading Minecraft 1.21.8 with Fabric Loader 0.21.1\n")?;
+    let instance=crate::core::models::Instance{id,name:"Exchange test".into(),minecraft_version:"1.21.8".into(),loader:crate::core::models::LoaderKind::Fabric,loader_version:None,game_dir:game.clone(),icon_path:None,java_path:None,memory_mb:4096,launch:Default::default(),source:crate::core::models::InstanceSource::Native,mods:vec![]};
+    let (export,file)=portable::create_offline(&paths,&instance,&root.join("exports"),|_|{})?;
     assert_eq!(export.recipe.files.len(),2);
     assert!(!serde_json::to_string(&export.recipe)?.contains("accounts"));
-    let recipe=portable::inspect(&file)?;assert_eq!(recipe.loader_version.as_deref(),Some("0.18.1"));
+    let recipe=portable::inspect(&file)?;assert_eq!(recipe.loader_version.as_deref(),Some("0.21.1"));
     let mut mixed=export.clone();mixed.directory=root.join("mixed");fs::create_dir_all(&mixed.directory)?;
     let source=mixed.recipe.files.iter_mut().find(|f|f.path=="mods/offline.jar").unwrap();
     source.source=Some(crate::pack_link::Source{project:"fixed-project".into(),version:"fixed-version".into(),version_name:"1.2.3".into(),title:"Fixture mod".into(),icon:String::new(),url:"https://cdn.modrinth.com/data/fixed-project/versions/fixed-version/mod.jar".into()});
@@ -51,6 +53,7 @@ pub fn run(output:&Path)->Result<(),Box<dyn std::error::Error>> {
     assert!(send(address,&Request::Decision{id:first.clone(),token:uuid::Uuid::new_v4().to_string(),accepted:true}).is_err(),"Wrong token accepted");
     Exchange::decide(&incoming,false)?;assert_eq!(sender.status(&first).as_deref(),Some("declined"));receiver.remove(&first);
     let second=send_one()?;let incoming=receiver.pending().ok_or("Second offer missing")?;
+    assert_eq!(incoming.offer.recipe.loader_version.as_deref(),Some("0.21.1"));
     let cancel=Arc::new(AtomicBool::new(false));let c=cancel.clone();
     let result=receive(&incoming,&paths.cache,&cancel,|done,_|{if done>=128*1024{c.store(true,Ordering::Relaxed);}});
     assert!(result.is_err());let partial=paths.cache.join(format!("{}.partial",incoming.offer.sha512));let length=fs::metadata(&partial)?.len();assert!(length>0&&length<incoming.offer.size);
@@ -60,7 +63,7 @@ pub fn run(output:&Path)->Result<(),Box<dyn std::error::Error>> {
     assert_eq!(digest(&received)?,digest(&file)?);
     let imported=portable::import(&paths,&received,&crate::core::config::ContentSettings::default(),|_|{})?;
     assert_eq!(fs::read(imported.game_dir.join("mods/offline.jar"))?,bytes);assert_ne!(imported.id,instance.id);
-    assert_eq!(imported.loader_version.as_deref(),Some("0.18.1"));
+    assert_eq!(imported.loader_version.as_deref(),Some("0.21.1"));
     assert_eq!(imported.mods.len(),1);assert_eq!(imported.mods[0].display_version.as_deref(),Some("1.2.3"));
     assert!(!imported.game_dir.join("config/accounts.json").exists());
     Exchange::complete(&incoming)?;assert_eq!(sender.status(&second).as_deref(),Some("done"));

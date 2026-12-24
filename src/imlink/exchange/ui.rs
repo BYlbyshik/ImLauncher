@@ -21,7 +21,11 @@ pub fn register(ui:&MainWindow,service:Exchange,paths:AppPaths,config:Arc<Mutex<
         thread::spawn(move||{
             let _scope=crate::downloads::Scope::inherit(Some(cancel));
             let result=(||{let instance=load_instances(&p).map_err(|e|e.to_string())?.into_iter().find(|i|i.id.to_string()==id).ok_or("Instance not found")?;
-                let export=crate::pack_link::export(&instance,&settings,&p.root.join("exports"),|_|{})?;
+                let export=crate::pack_link::export(&p,&instance,&settings,&p.root.join("exports"),|stage|{
+                    let status=stage.to_owned();
+                    let weak=w.clone();
+                    let _=slint::invoke_from_event_loop(move||if let Some(ui)=weak.upgrade(){ui.set_exchange_status(status.into());});
+                })?;
                 let file=portable::create(&export,&instance.game_dir)?;
                 Ok::<_,String>((file,export.recipe))})();
             let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_exchange_busy(false);match result{
@@ -78,7 +82,7 @@ pub fn register(ui:&MainWindow,service:Exchange,paths:AppPaths,config:Arc<Mutex<
             "cancelled"=>ui.set_exchange_status(message("Передача отменена.","Transfer cancelled.").into()),_=>{}}}}
         if !ui.get_exchange_open()&&!ui.get_pack_dialog_open()&&!ui.get_setup_open(){if let Some(incoming)=svc.pending(){
             show(&ui,&incoming.offer.recipe);ui.set_exchange_open(true);ui.set_exchange_mode("receive".into());ui.set_exchange_progress(0.0);
-            ui.set_exchange_subtitle(format!("{} · {} · {}",incoming.offer.nickname,incoming.address,crate::format_bytes(incoming.offer.size)).into());
+            ui.set_exchange_subtitle(format!("{} · {} · {} · {}",ui.get_exchange_subtitle(),incoming.offer.nickname,incoming.address,crate::format_bytes(incoming.offer.size)).into());
             ui.set_exchange_status(message("Друг предлагает сборку. Проверь файлы из LAN и загрузки из Modrinth перед импортом.","A friend shared a modpack. Review LAN files and Modrinth downloads before accepting.").into());
             let mut state=st.lock().unwrap();state.incoming=Some(incoming);state.outgoing=None;
         }}

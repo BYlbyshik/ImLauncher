@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.23
+
+- Recover the exact loader version from instance logs or profiles when exporting an automatic instance. Include it in .impack and LAN previews.
+- Check CurseForge catalog access before saving a new key, and add an in-app check for a saved key.
+- Report HTTP 401, 403 and 429 separately. Prefer the key saved in Windows Credential Manager over the development environment variable.
+
 ## 0.2.0-beta.22
 
 - Search Modrinth and CurseForge in one mod catalog, with source labels and a configurable preference for matching projects.

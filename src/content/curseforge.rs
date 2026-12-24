@@ -235,8 +235,22 @@ impl Provider {
         let Some(key) = credential::get() else {
             return Ok(None);
         };
-        let mut key = HeaderValue::from_str(key.trim())
-            .map_err(|_| "Invalid CurseForge API key".to_owned())?;
+        Self::with_key(&key).map(Some)
+    }
+
+    pub fn with_key(key: &str) -> Result<Self, String> {
+        let key = key.trim();
+        let invalid = || {
+            crate::locale::text(
+                "Неверный формат ключа CurseForge Core API.",
+                "Invalid CurseForge Core API key format.",
+            )
+            .to_owned()
+        };
+        if key.is_empty() || key.len() > 1024 || !key.bytes().all(|byte| byte.is_ascii_graphic()) {
+            return Err(invalid());
+        }
+        let mut key = HeaderValue::from_str(key).map_err(|_| invalid())?;
         key.set_sensitive(true);
         let client = Client::builder()
             .user_agent(concat!("ImLauncher/", env!("CARGO_PKG_VERSION")))
@@ -255,12 +269,22 @@ impl Provider {
             }))
             .build()
             .map_err(|error| error.to_string())?;
-        Ok(Some(Self { client, key }))
+        Ok(Self { client, key })
     }
 
     pub fn required() -> Result<Self, String> {
-        Self::configured()?
-            .ok_or_else(|| "CurseForge: add an API key in Settings → Downloads & network.".into())
+        Self::configured()?.ok_or_else(|| {
+            crate::locale::text(
+                "Добавь ключ CurseForge Core API в разделе «Загрузки и сеть».",
+                "Add a CurseForge Core API key in Downloads & network.",
+            )
+            .into()
+        })
+    }
+
+    pub fn check_access(&self) -> Result<(), String> {
+        // Check the same endpoint used by the launcher against the Minecraft mod catalog.
+        self.search("", "", "", "", "downloads", 0, 1).map(|_| ())
     }
 
     fn get<T: serde::de::DeserializeOwned>(
@@ -276,8 +300,8 @@ impl Provider {
             .query(params)
             .send()
             .map_err(|error| format!("CurseForge: {error}"))?;
-        if matches!(response.status().as_u16(), 401 | 403) {
-            return Err("CurseForge: access denied. Check the API key and permissions.".into());
+        if let Some(message) = access_error(response.status().as_u16()) {
+            return Err(message.into());
         }
         let mut body = Vec::new();
         response
@@ -595,6 +619,24 @@ impl Provider {
     }
 }
 
+fn access_error(status: u16) -> Option<&'static str> {
+    Some(match status {
+        401 => crate::locale::text(
+            "CurseForge ответил HTTP 401. Проверь ключ Core API.",
+            "CurseForge returned HTTP 401. Check the Core API key.",
+        ),
+        403 => crate::locale::text(
+            "CurseForge отказал в доступе (HTTP 403). Проверь, что Overwolf одобрил доступ к Core API для этого ключа.",
+            "CurseForge denied access (HTTP 403). Check whether Overwolf approved Core API access for this key.",
+        ),
+        429 => crate::locale::text(
+            "CurseForge ограничил число запросов (HTTP 429). Повтори проверку позже.",
+            "CurseForge rate limit reached (HTTP 429). Try again later.",
+        ),
+        _ => return None,
+    })
+}
+
 fn trusted_cdn(url: &Url) -> bool {
     forge_cdn_origin(url) && url.path().starts_with("/files/")
 }
@@ -665,10 +707,11 @@ fn category_slug(category: &str) -> Option<&'static str> {
 
 pub mod credential {
     pub fn get() -> Option<String> {
-        std::env::var("CURSEFORGE_API_KEY")
-            .ok()
-            .filter(|key| !key.trim().is_empty())
-            .or_else(read)
+        read().or_else(|| {
+            std::env::var("CURSEFORGE_API_KEY")
+                .ok()
+                .filter(|key| !key.trim().is_empty())
+        })
     }
 
     #[cfg(windows)]
@@ -763,6 +806,17 @@ pub mod credential {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn curseforge_separates_access_errors_and_rejects_malformed_keys() {
+        for status in [401, 403, 429] {
+            assert!(access_error(status).unwrap().contains(&status.to_string()));
+        }
+        assert!(access_error(500).is_none());
+        for key in ["", "  ", "not a key", "value\r\nX-Invalid: header"] {
+            assert!(Provider::with_key(key).is_err());
+        }
+    }
 
     #[test]
     fn curseforge_accepts_only_available_verified_files_for_the_exact_build() {

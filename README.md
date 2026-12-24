@@ -114,9 +114,9 @@ To connect CurseForge:
 
 1. Open **Settings → Downloads & network → Preferred mod source** and click **How to get a key**. Follow the [official CurseForge guide](https://support.curseforge.com/support/solutions/articles/9000208346-about-the-curseforge-api-and-how-to-apply-for-a-key) to request developer access for your integration.
 2. After Overwolf approves the request, use the Core API key associated with your approved access. See the [API authentication documentation](https://docs.curseforge.com/rest-api/#authentication) for the developer console.
-3. In ImLauncher, paste the key into **CurseForge API key**, click **Save key**, then reopen the mod search. To remove the saved key, click **Remove key**.
+3. In ImLauncher, paste the key into **CurseForge API key**, click **Save key**, then reopen the mod search. The launcher checks access before saving. Use **Check key** to verify a saved key or **Remove key** to remove it.
 
-Windows stores the key in Credential Manager. Developers can also set the CURSEFORGE_API_KEY environment variable. Modrinth is available before setup. Files and required dependencies use the official API and CDN. Projects that restrict third-party distribution link to their page.
+Windows stores the key in Credential Manager. Developers can also set the CURSEFORGE_API_KEY environment variable as a fallback when a Windows credential is absent. Modrinth is available before setup. Files and required dependencies use the official API and CDN. Projects that restrict third-party distribution link to their page.
 
 ### Orbit widget
 

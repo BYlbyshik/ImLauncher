@@ -12,13 +12,26 @@ pub fn register(ui:&MainWindow, config:Arc<Mutex<AppConfig>>, paths:AppPaths, en
     let weak = ui.as_weak();
     ui.on_save_curseforge_key(move |key| {
         let Some(ui) = weak.upgrade() else { return };
-        match credential::save(key.as_str()) {
+        if ui.get_curseforge_checking() { return; }
+        if !key.is_empty() {
+            check_curseforge_key(&ui, Some(key.to_string()));
+            return;
+        }
+        match credential::save("") {
             Ok(()) => {
-                let connected = credential::get().is_some();
-                ui.set_curseforge_connected(connected);
+                ui.set_curseforge_connected(credential::get().is_some());
+                ui.set_curseforge_status("".into());
                 ui.set_curseforge_key_draft("".into());
             }
-            Err(error) => ui.set_status_text(format!("CurseForge: {error}").into()),
+            Err(error) => ui.set_curseforge_status(format!("CurseForge: {error}").into()),
+        }
+    });
+    let weak = ui.as_weak();
+    ui.on_check_curseforge_key(move || {
+        if let Some(ui) = weak.upgrade() {
+            if !ui.get_curseforge_checking() {
+                check_curseforge_key(&ui, None);
+            }
         }
     });
     let weak=ui.as_weak();
@@ -65,5 +78,39 @@ pub fn register(ui:&MainWindow, config:Arc<Mutex<AppConfig>>, paths:AppPaths, en
             palette.muted = "#9CABBE".into();
         }
         crate::set_palette_fields(&ui,&palette);crate::apply_theme_palette(&ui,&palette);ui.set_setting_theme_preset(name);
+    });
+}
+
+
+fn check_curseforge_key(ui: &MainWindow, draft: Option<String>) {
+    use crate::content::curseforge::{Provider, credential};
+
+    ui.set_curseforge_checking(true);
+    ui.set_curseforge_status("".into());
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let result = match draft {
+            Some(key) => Provider::with_key(&key).and_then(|provider| {
+                provider.check_access()?;
+                credential::save(&key).map_err(|error| error.to_string())
+            }).map(|()| true),
+            None => Provider::required().and_then(|provider| provider.check_access()).map(|()| false),
+        };
+        let connected = credential::get().is_some();
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = weak.upgrade() else { return };
+            ui.set_curseforge_checking(false);
+            ui.set_curseforge_connected(connected);
+            match result {
+                Ok(saved) => {
+                    if saved { ui.set_curseforge_key_draft("".into()); }
+                    ui.set_curseforge_status(crate::locale::text(
+                        "Ключ принят. Поиск модов CurseForge работает.",
+                        "Key accepted. CurseForge mod search works.",
+                    ).into());
+                }
+                Err(error) => ui.set_curseforge_status(error.into()),
+            }
+        });
     });
 }

@@ -3347,3 +3347,6 @@ msgstr "1. Beantrage den Entwicklerzugang über die CurseForge-Anleitung."
 
 msgid "2. After approval, paste your Core API key below and save it."
 msgstr "2. Füge nach der Freigabe deinen Core-API-Schlüssel unten ein und speichere ihn."
+
+msgid "Check key"
+msgstr "Schlüssel prüfen"

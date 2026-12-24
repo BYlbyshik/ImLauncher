@@ -61,8 +61,9 @@ pub fn inspect(path: &Path) -> Result<Recipe, String> {
     Ok(recipe)
 }
 
-pub fn create_offline(instance: &crate::core::models::Instance, output: &Path, progress: impl Fn(&str)) -> Result<(Export, PathBuf), String> {
-    let exported = super::export_using(instance, output, progress, |_| Ok(HashMap::new()))?;
+pub fn create_offline(paths: &crate::core::paths::AppPaths, instance: &crate::core::models::Instance, output: &Path, progress: impl Fn(&str)) -> Result<(Export, PathBuf), String> {
+    let instance = super::loader::pin(paths, instance, &progress)?;
+    let exported = super::export_using(&instance, output, progress, |_| Ok(HashMap::new()))?;
     let path = create(&exported, &instance.game_dir)?;
     Ok((exported, path))
 }

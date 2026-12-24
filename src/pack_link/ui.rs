@@ -30,7 +30,7 @@ pub fn register(ui:&MainWindow,paths:AppPaths,config:Arc<Mutex<AppConfig>>){
         thread::spawn(move||{
             let _scope=crate::downloads::Scope::inherit(Some(c));
             let result=(||{let i=load_instances(&p).map_err(|e|e.to_string())?.into_iter().find(|i|i.id.to_string()==id).ok_or("Instance not found")?;
-                let e=super::export(&i,&settings,&p.root.join("exports"),|stage|progress(w.clone(),stage))?;
+                let e=super::export(&p,&i,&settings,&p.root.join("exports"),|stage|progress(w.clone(),stage))?;
                 let path=portable::create(&e,&i.game_dir)?;Ok::<_,String>((e,path))})();
             let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{
                 Ok((e,file))=>{contents(&ui,&e.recipe);ui.set_pack_dialog_ready(true);ui.set_pack_dialog_summary(crate::locale::text("Точные версии и SHA-512. Личные данные исключены.","Exact versions and SHA-512. Personal data excluded.").into());
@@ -80,7 +80,7 @@ pub fn register(ui:&MainWindow,paths:AppPaths,config:Arc<Mutex<AppConfig>>){
             let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_pack_dialog_busy(false);match result{Ok(i)=>{
                 crate::populate_instances(&ui,&p);ui.set_pack_dialog_mode("done".into());ui.set_pack_dialog_ready(false);
                 ui.set_pack_dialog_summary(crate::locale::text("Сборка создана. Все файлы проверены по SHA-512.","Instance created. All files verified with SHA-512.").into());
-                ui.set_pack_dialog_status(format!("{} · Minecraft {} · {}",i.name,i.minecraft_version,i.loader.label()).into());
+                ui.set_pack_dialog_status(format!("{} · Minecraft {} · {} {}",i.name,i.minecraft_version,i.loader.label(),i.loader_version.as_deref().unwrap_or("")).into());
             },Err(e)=>ui.set_pack_dialog_status(crate::locale::display(&e).into())}});
         });
     });
@@ -88,7 +88,8 @@ pub fn register(ui:&MainWindow,paths:AppPaths,config:Arc<Mutex<AppConfig>>){
 
 pub fn probe(instance_json:&Path,game:&Path,output:&Path)->Result<(),Box<dyn std::error::Error>>{
     let mut i:Instance=serde_json::from_slice(&fs::read(instance_json)?)?;i.game_dir=game.into();
-    let e=super::export(&i,&ContentSettings::default(),output,|_|{})?;
+    let paths=AppPaths::resolve()?;
+    let e=super::export(&paths,&i,&ContentSettings::default(),output,|_|{})?;
     let r=decode(&e.link)?;let report=serde_json::json!({"name":r.name,"minecraft":r.minecraft,"loader":r.loader,"loader_version":r.loader_version,"files":r.files.len(),"catalog_files":r.files.iter().filter(|f|f.source.is_some()).count(),"inline_files":r.files.iter().filter(|f|f.inline.is_some()).count(),"extra_files":extras(&r),"link_bytes":e.link.len(),"excluded_files":e.excluded,"lookup_warning":e.lookup_warning,"directory":e.directory});
     fs::create_dir_all(output)?;fs::write(output.join("result.json"),serde_json::to_vec_pretty(&report)?)?;Ok(())
 }

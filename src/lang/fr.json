@@ -1670,5 +1670,13 @@
   "A compact collection of square posters.": "Une collection compacte d’affiches carrées.",
   "Minecraft is already running or preparing to launch.": "Minecraft est déjà lancé ou en cours de démarrage.",
   "Wait for the installation to finish.": "Attends la fin de l’installation.",
-  "An external server can only be joined.": "Il est seulement possible de rejoindre un serveur externe."
+  "An external server can only be joined.": "Il est seulement possible de rejoindre un serveur externe.",
+  "Invalid CurseForge Core API key format.": "Format de clé CurseForge Core API invalide.",
+  "Add a CurseForge Core API key in Downloads & network.": "Ajoute une clé CurseForge Core API dans Téléchargements et réseau.",
+  "CurseForge returned HTTP 401. Check the Core API key.": "CurseForge a renvoyé HTTP 401. Vérifie la clé Core API.",
+  "CurseForge denied access (HTTP 403). Check whether Overwolf approved Core API access for this key.": "CurseForge a refusé l’accès (HTTP 403). Vérifie qu’Overwolf a approuvé l’accès à la Core API pour cette clé.",
+  "CurseForge rate limit reached (HTTP 429). Try again later.": "Limite de requêtes CurseForge atteinte (HTTP 429). Réessaie plus tard.",
+  "Key accepted. CurseForge mod search works.": "Clé acceptée. La recherche de mods CurseForge fonctionne.",
+  "Finding the exact loader version…": "Recherche de la version exacte du chargeur…",
+  "Could not determine the exact loader version. Launch the instance or choose a loader version in its settings.": "Impossible de déterminer la version exacte du chargeur. Lance l’instance ou choisis une version du chargeur dans ses paramètres."
 }

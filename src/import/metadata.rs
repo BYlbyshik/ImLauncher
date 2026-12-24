@@ -254,6 +254,14 @@ pub fn from_document(id: &str, value: &Value) -> Detected {
             }
         }
     }
+    if out.loader == LoaderKind::Unknown {
+        let hint = id.to_ascii_lowercase();
+        if hint.starts_with("quilt-loader-") {
+            out.loader = LoaderKind::Quilt;
+        } else if hint.starts_with("fabric-loader-") {
+            out.loader = LoaderKind::Fabric;
+        }
+    }
     if let Some(libs) = value.get("libraries").and_then(Value::as_array) {
         for lib in libs {
             let Some(name) = lib
@@ -281,12 +289,12 @@ pub fn from_document(id: &str, value: &Value) -> Detected {
             };
             if family != LoaderKind::Unknown {
                 if out.loader == LoaderKind::Unknown || out.loader == LoaderKind::Vanilla {
-                    out.loader = family;
+                    out.loader = family.clone();
                 }
-                if out.loader_version.is_none() {
+                if out.loader == family && out.loader_version.is_none() {
                     out.loader_version = version.map(str::to_string);
                 }
-                if out.minecraft.is_none() {
+                if out.loader == family && out.minecraft.is_none() {
                     out.minecraft = version
                         .and_then(|v| v.split('-').next())
                         .filter(|v| is_game_version(v))
@@ -480,24 +488,23 @@ pub fn refine(instance: &mut Instance, force: bool) -> bool {
         }
         if detected.minecraft.is_some()
             && detected.loader != LoaderKind::Unknown
-            && (!matches!(detected.loader, LoaderKind::Forge | LoaderKind::NeoForge)
-                || detected.loader_version.is_some())
+            && (detected.loader == LoaderKind::Vanilla || detected.loader_version.is_some())
         {
             break;
         }
     }
     if (force || !is_game_version(&instance.minecraft_version)) && detected.minecraft.is_some() {
-        instance.minecraft_version = detected.minecraft.unwrap();
+        instance.minecraft_version = detected.minecraft.clone().unwrap();
     }
     if force || instance.loader == LoaderKind::Unknown {
         if detected.loader != LoaderKind::Unknown {
-            instance.loader = detected.loader;
+            instance.loader = detected.loader.clone();
         }
     }
-    if force || instance.loader_version.is_none() {
-        if detected.loader_version.is_some() {
-            instance.loader_version = detected.loader_version;
-        }
+    if (force || instance.loader_version.is_none()) && detected.loader == instance.loader
+        && detected.minecraft.as_deref().is_none_or(|version| version == instance.minecraft_version)
+        && detected.loader_version.is_some() {
+        instance.loader_version = detected.loader_version;
     }
     instance.loader_version = instance
         .loader_version
@@ -510,6 +517,24 @@ pub fn refine(instance: &mut Instance, force: bool) -> bool {
             instance.loader_version.clone(),
         )
 }
+pub(crate) fn matching_loader_profiles(root: &Path, loader: &LoaderKind, minecraft: &str) -> Vec<String> {
+    let mut results = Vec::new();
+    let roots = [root.to_path_buf()];
+    let Ok(entries) = fs::read_dir(root) else { return results };
+    for entry in entries.flatten() {
+        if !entry.file_type().is_ok_and(|kind| kind.is_dir()) { continue; }
+        let name = entry.file_name();
+        let Some(id) = name.to_str() else { continue; };
+        let path = entry.path().join(format!("{id}.json"));
+        let Some(document) = read_json(&path) else { continue; };
+        let detected = chain(id, &document, &roots, &mut HashSet::new());
+        if detected.loader == *loader && detected.minecraft.as_deref() == Some(minecraft) {
+            if let Some(version) = detected.loader_version { results.push(version); }
+        }
+    }
+    results
+}
+
 pub fn ensure_launchable(instance: &mut Instance) -> io::Result<()> {
     refine(instance, false);
     if !is_game_version(&instance.minecraft_version) || instance.loader == LoaderKind::Unknown {

@@ -3347,3 +3347,6 @@ msgstr "1. Запроси доступ разработчика по инстр�
 
 msgid "2. After approval, paste your Core API key below and save it."
 msgstr "2. После одобрения вставь ключ Core API ниже и сохрани его."
+
+msgid "Check key"
+msgstr "Проверить ключ"
