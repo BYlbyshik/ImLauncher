@@ -148,3 +148,12 @@ Original ImLauncher source is licensed under [MIT](LICENSE). Third-party compone
 
 <sub>If you ever feel like buying me a cookie, a small BTC tip is always appreciated.</sub><br>
 <sub>BTC: <code>bc1qm43lfll2fm088jhnnaa37p48zxxc5dvuakzteu</code></sub>
+
+
+---
+
+## 🥔 [Bulba Launcher](https://github.com/BYlbyshik/Bulba-Launcher)
+
+**[Download for Windows](https://github.com/BYlbyshik/Bulba-Launcher/releases/latest/download/Bulba-Launcher.exe) · [Download for Android](https://github.com/BYlbyshik/Bulba-Launcher/releases/latest/download/Bulba-Launcher.apk)**
+
+Browse, install and update BYlbyshik apps from one catalog. Each app also remains available on its own release page.
