@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "versions": [
+    {
+      "version": "1.21.123",
+      "package": "com.mojang.minecraftpe",
+      "size": 123456789,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "url": "https://example.org/private/bedrock-1.21.123.apk"
+    }
+  ]
+}

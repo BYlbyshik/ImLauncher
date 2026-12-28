@@ -14,6 +14,16 @@
 
 ## Download
 
+**[Android 0.3.0 Beta · APK](https://github.com/BYlbyshik/ImLauncher/releases/download/android-v0.3.0/ImLauncher-Android-0.3.0-beta.apk)** · [Android guide and source](android/README.md)
+
+ImLauncher for Android 8 and later lets you choose a Minecraft PE version, review the package size and start a download from MCPEHub. Android asks before installing. Browse add-ons, textures and maps from the same catalog. Minecraft is not included. MCPEHub is a third-party source and its APKs may be modified. This Android beta uses a test signing certificate.
+
+<p align="center">
+  <img src="android/screenshots/home.png" alt="Android home" width="26%"/>
+  <img src="android/screenshots/version.png" alt="PE version selection" width="26%"/>
+  <img src="android/screenshots/installed.png" alt="Installation confirmation" width="26%"/>
+</p>
+
 **[Download ImLauncher Beta 26 for Windows x64](https://github.com/BYlbyshik/ImLauncher/releases/download/v0.2.0-beta.26/ImLauncher-0.2.0-beta.26-Windows-x64.zip)** · [All releases](https://github.com/BYlbyshik/ImLauncher/releases)
 
 Extract the ZIP and run the included `.exe`. Close any running launcher, including its tray icon, before replacing an older copy. Your existing library remains in the launcher data folder.
