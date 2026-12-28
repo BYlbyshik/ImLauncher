@@ -90,6 +90,18 @@ public final class McpeHubTest {
         result[0] = download;
         McpeHub.DownloadFile resolved = hub.resolve(file,null);
         check(resolved.name.equals("addon.mcaddon") && resolved.url.endsWith("?id=1&v=12345678"));
+        String cdn = download.replace("//mcpehub.org/", "https://dl1.mcpehub.org/");
+        result[0] = cdn;
+        check(hub.resolve(file,null).url.equals("https://dl1.mcpehub.org/engine/getfile.php?id=1&v=12345678"));
+        for (String invalid : new String[] {
+                cdn.replace("dl1.mcpehub.org","dl1.mcpehub.org.other"),
+                cdn.replace("dl1.mcpehub.org","user@dl1.mcpehub.org"),
+                cdn.replace("dl1.mcpehub.org","dl1.mcpehub.org:444"),
+                cdn.replace("https:", "http:"), cdn.replace("getfile.php", "dlfile.php"),
+                cdn.replace("id=1&", "id=2&"), cdn.replace("v=12345678", "redirect=abc")}) {
+            result[0] = invalid;
+            rejected(() -> hub.resolve(file,null));
+        }
         result[0] = download.replace("&amp;v=12345678", "");
         check(hub.resolve(file,null).url.endsWith("?id=1"));
         result[0] = download.replace("v=12345678", "next=http://example.com");
@@ -109,6 +121,14 @@ public final class McpeHubTest {
         } catch (InterruptedIOException expected) {
             check(Thread.interrupted());
         }
+        result[0] = attachment(1,"Скачать карту Мир и моды (.ZIP)");
+        McpeHub.DownloadFile bundle = hub.detail(item).files.get(0);
+        check(bundle.name.equals("MCPEHUB-1.zip"));
+        result[0] = cdn.replace("addon.mcaddon", "Map with dependencies.ZIP");
+        check(hub.resolve(bundle,null).name.equals("Map with dependencies.ZIP"));
+        rejected(() -> hub.resolve(file,null));
+        result[0] = cdn.replace("addon.mcaddon", "NotAnArchive.apk");
+        rejected(() -> hub.resolve(bundle,null));
         String releaseTitle = "Майнкрафт ПЕ 1.21.99 [Полная версия]";
         String releaseCard = "<div class='download-item border-radius'><div class='item-content'>"
                 + "<span>Скачать Minecraft 1.21 (xbox + servers)</span>"
@@ -153,6 +173,8 @@ public final class McpeHubTest {
         McpeHub.DownloadFile resolvedApk = hub.resolveApk(apk, sec -> check(sec == 1));
         check(resolvedApk.name.equals("minecraft-1-21-99-xbox-servers.apk"));
         check(resolvedApk.url.equals("https://mcpehub.org/engine/getfile.php?id=44"));
+        result[0] = apkPage.replace("//mcpehub.org/", "//dl1.mcpehub.org/");
+        check(hub.resolveApk(apk,sec -> check(sec==1)).url.equals("https://dl1.mcpehub.org/engine/getfile.php?id=44"));
         rejected(() -> hub.resolve(apk,null));
         for (String invalid : new String[] {"minecraft-1-21-990.apk","minecraft-1-21-99-clone.apk",
                 "minecraft-1-21-99-xbox-compressed.apk","minecraft-1-21-99.xapk","../minecraft-1-21-99.apk"}) {

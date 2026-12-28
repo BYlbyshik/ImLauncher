@@ -26,7 +26,7 @@ public final class HubTransferTest {
         public int getResponseCode() {
             if(getInstanceFollowRedirects() || !PAGE.equals(getRequestProperty("Referer")))
                 throw new AssertionError("Wrong redirect or referer policy");
-            return next==null?200:302;
+            return next==null || next.equals(url.toExternalForm()) && next.contains("//dl1.") ? 200 : 302;
         }
         public String getHeaderField(String key){return "Location".equals(key)?next:null;}
         public long getContentLengthLong(){return body.length+delta;}
@@ -45,7 +45,7 @@ public final class HubTransferTest {
     public static void main(String[] args) throws Exception {
         URL.setURLStreamHandlerFactory(s->!"https".equals(s)?null:new URLStreamHandler(){
             protected URLConnection openConnection(URL u) {
-                if(!"mcpehub.org".equals(u.getHost()) || u.getPort()!=-1)throw new AssertionError(u);
+                if(!("mcpehub.org".equals(u.getHost()) || "dl1.mcpehub.org".equals(u.getHost())) || u.getPort()!=-1)throw new AssertionError(u);
                 opens++;
                 return new Response(u);
             }
@@ -83,6 +83,25 @@ public final class HubTransferTest {
             next=FILE;
             rejected(output,FILE,PAGE,max,null);
             require(opens==9);
+            body=new byte[]{80,75,3,4,0};
+            String cdn=FILE.replace("//mcpehub.","//dl1.mcpehub.");
+            next=null;
+            require(Download.hubApk(cdn,PAGE,output,max,null)==body.length);
+            Files.delete(output.toPath());
+            require(Download.file(cdn+"&v=12345",PAGE,output,max,null)==body.length);
+            Files.delete(output.toPath());
+            next=cdn;
+            require(Download.hubApk(FILE,PAGE,output,max,null)==body.length);
+            Files.delete(output.toPath());
+            opens=0;
+            for (String bad : new String[] {cdn+"3",cdn.replace("dl1.","dl1.other."),cdn+"#fragment",
+                cdn+"&next=other",cdn.replace("https:", "http:"),cdn.replace("getfile","dlfile")}) {
+                next=bad;
+                rejected(output,FILE,PAGE,max,null);
+                try { Download.file(FILE,PAGE,output,max,null); throw new AssertionError("Unexpected content redirect"); }
+                catch(IOException expected) { require(!output.exists()); }
+            }
+            require(opens==12);
         }finally{
             Files.deleteIfExists(output.toPath());Files.deleteIfExists(dir.toPath());
         }

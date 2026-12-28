@@ -20,6 +20,7 @@ public final class MainActivity extends LibraryUi {
     private final java.util.Set<String> automatic = new java.util.HashSet<>();
     private static final String MANUAL_CLIENTS = "manual_clients";
     private SharedPreferences prefs;
+    private LauncherUpdates updates;
 
     private List<String> manualClients() {
         List<String> result = new ArrayList<>();
@@ -91,6 +92,7 @@ public final class MainActivity extends LibraryUi {
             return i.consumeSystemWindowInsets();
         });
         setContentView(root);
+        updates=new LauncherUpdates(this);
         startLibrary();
         layoutScreen();
     }
@@ -103,9 +105,11 @@ public final class MainActivity extends LibraryUi {
     @Override protected void onResume(){
         super.onResume();
         PeVersions.resume(this);
+        updates.resume();
         refreshClients();
     }
     @Override protected void onDestroy(){
+        updates.close();
         PeVersions.stop(this); catalogue.close();
         ++scanId; clients.shutdownNow(); art.stop(); stopLibrary();super.onDestroy();
     }
@@ -114,6 +118,7 @@ public final class MainActivity extends LibraryUi {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(updates.handle(requestCode,resultCode))return;
         if(PeVersions.handle(this,requestCode,resultCode,data))return;
         if(LocalNickname.handle(this,requestCode,resultCode,data))return;
         if(data==null||resultCode!=RESULT_OK)return;
@@ -320,7 +325,7 @@ public final class MainActivity extends LibraryUi {
         shell.removeAllViews();
         LinearLayout header=put(shell,row(),FILL,dp(wide?53:64),0);
         header.setPadding(dp(18),0,dp(19),0);
-        ImageView brand=put(header,new ImageView(this),dp(36),dp(36),0);brand.setImageResource(R.drawable.imlauncher);
+        ImageView brand=put(header,new ImageView(this),dp(36),dp(36),0);brand.setImageResource(R.mipmap.launcher);
         gap(header,6);
         TextView wordmark=put(header,nowrap("ImLauncher",20,BRIGHT,true),AUTO,AUTO,0);
         wordmark.setLetterSpacing(-.035f);
@@ -331,6 +336,7 @@ public final class MainActivity extends LibraryUi {
         profileName=put(identity,nowrap(userName(),14,BRIGHT,true),AUTO,AUTO,0);
         profileName.setMaxWidth(dp(Math.max(60,Math.min(180,c.screenWidthDp-245))));
         identity.setContentDescription("Открыть профиль");tap(identity,0,14,0,()->go(2));
+        updates.attach(shell);
         stage=put(shell,new FrameLayout(this),FILL,0,1);
         nav=put(shell,row(),FILL,dp(wide?58:74),0);
         nav.setBackgroundColor(0xf2091421);nav.setPadding(dp(8),dp(4),dp(8),dp(5));
@@ -494,6 +500,8 @@ public final class MainActivity extends LibraryUi {
             gap(card,15);
             put(card,text("«Сохранить» меняет имя в лаунчере. Для игры закрой Minecraft и выбери его options.txt. Если Android не даёт доступ, скопируй ник и смени его в игре.",14,MUTED,false));
         }
+        gap(page,16);
+        updates.profile(page);
         return scroll(page);
     }
 }

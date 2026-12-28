@@ -378,6 +378,7 @@ final class HubUi {
                         String title=file.title.isEmpty()?file.name:file.title;
                         if(title.isEmpty())title="Скачать";
                         String meta=(file.version.isEmpty()||file.version.equals(info.version)?"":file.version+"  ")+file.size;
+                        if(file.name.endsWith(".zip"))meta="ZIP · Вложенные пакеты  "+meta;
                         gap(choices,10);
                         LinearLayout btn=a.put(choices,a.row());
                         btn.setPadding(px(13),px(13),px(14),px(13));
@@ -415,7 +416,8 @@ final class HubUi {
                     if(open(sheet))status.setText("MCPEHub готовит ссылку · "+sec+" с");
                 }));
                 if(Thread.currentThread().isInterrupted())return;
-                ContentStore.Item saved=a.store.fetch(source.name,source.url,file.url,(done,total)->a.runOnUiThread(()->{
+                List<String> skipped=new ArrayList<>();
+                List<ContentStore.Item> saved=a.store.fetch(source.name,source.url,file.url,skipped,(done,total)->a.runOnUiThread(()->{
                     if(!open(sheet))return;
                     bar.setIndeterminate(total<=0);
                     if(total>0)bar.setProgress((int)(1000L*done/total));
@@ -426,7 +428,22 @@ final class HubUi {
                     if(!active())return;
                     if(open(sheet)){
                         sheet.close();
-                        a.addedFromCatalog(saved);
+                        if(saved.size()==1&&skipped.isEmpty())a.addedFromCatalog(saved.get(0));
+                        else {
+                            a.syncLibrary();
+                            Ui.Sheet group=a.new Sheet("Сохранено в «Моё»");
+                            a.put(group.body,a.text("Открой дополнения в Minecraft по очереди, затем импортируй мир.",14,MUTED,false));
+                            if(!skipped.isEmpty()){
+                                gap(group.body,10);
+                                a.put(group.body,a.text("Не прошли проверку и пропущены\\n"+String.join("\\n",skipped)+
+                                    "\\nБез этих файлов мир может работать иначе.",14,ERROR,false));
+                            }
+                            saved.sort(Comparator.comparingInt(entry->entry.extension.equals("mcworld")?1:0));
+                            for(ContentStore.Item entry:saved){
+                                action(group.body,entry.originalName,FILE,false,()->a.showItem(entry));
+                            }
+                            group.show();
+                        }
                     } else a.syncLibrary();
                 });
             }catch(IOException|RuntimeException e){

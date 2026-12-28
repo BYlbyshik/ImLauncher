@@ -97,6 +97,53 @@ public final class PackArchiveTest {
         check(!PackArchive.validKey("../" + key));
         check(!PackArchive.validKey(key + ".info"));
         check(!PackArchive.validKey(key + "/abc"));
+        File folder=Files.createTempDirectory("hub-bundle").toFile();
+        File bundle=File.createTempFile("hub-bundle", ".zip");
+        java.util.List<String> skipped=new java.util.ArrayList<>();
+        byte[] map=zip("level.dat","world","levelname.txt","Village");
+        byte[] mod=zip("MyPack.mcpack",resource);
+        try {
+            Files.write(bundle.toPath(),zip("карта/world.mcworld",map,"моды/addon.mcaddon",mod,
+                "ignored.exe","ignored","readme.txt","description"));
+            java.util.List<PackArchive.Part> parts=PackArchive.bundle(bundle,folder,map.length+mod.length,skipped);
+            check(parts.size()==2 && folder.list().length==2);
+            check(parts.get(0).metadata.type.equals("world") && parts.get(0).metadata.name.equals("Village"));
+            check(parts.get(1).metadata.type.equals("addon") && parts.get(1).metadata.originalName.equals("addon.mcaddon"));
+            for(PackArchive.Part part:parts) {
+                check(part.file.getName().endsWith(".partial") && part.file.getParentFile().equals(folder));
+                Files.delete(part.file.toPath());
+            }
+            reject(()->PackArchive.bundle(bundle,folder,map.length+mod.length-1,skipped));
+            check(folder.list().length==0);
+            for (byte[] bad : new byte[][] {
+                    zip("../escape.mcpack",resource),zip("C:/bad.mcpack",resource),
+                    zip("nested.zip",zip("hello.mcpack",resource)),zip("file.exe","exe"),
+                    zip("bad.mcworld",resource), zip("bad.mcaddon","not zip")}) {
+                Files.write(bundle.toPath(),bad);
+                reject(()->PackArchive.bundle(bundle,folder,PackArchive.MAX_BYTES,skipped));
+                check(folder.list().length==0);
+            }
+            skipped.clear();
+            Files.write(bundle.toPath(),zip("map.mcworld",map,"broken.mcaddon",zip("bad\\\\manifest.json",manifest("data"))));
+            parts = PackArchive.bundle(bundle,folder,PackArchive.MAX_BYTES,skipped);
+            check(parts.size()==1 && parts.get(0).metadata.type.equals("world"));
+            check(skipped.size()==1 && skipped.get(0).equals("broken.mcaddon"));
+            check(folder.list().length==1);
+            Files.delete(parts.get(0).file.toPath());
+            Object[] many = new Object[50];
+            for(int i=0;i<25;i++){many[i*2]="pack"+i+".mcpack"; many[i*2+1]=resource;}
+            Files.write(bundle.toPath(),zip(many));
+            reject(()->PackArchive.bundle(bundle,folder,PackArchive.MAX_BYTES,skipped));
+            check(folder.list().length==0);
+            Thread.currentThread().interrupt();
+            try { reject(()->PackArchive.bundle(bundle,folder,PackArchive.MAX_BYTES,skipped)); }
+            finally {Thread.interrupted();}
+            check(folder.list().length==0);
+        } finally {
+            Files.deleteIfExists(bundle.toPath());
+            for(File leftover:folder.listFiles())Files.deleteIfExists(leftover.toPath());
+            Files.deleteIfExists(folder.toPath());
+        }
         System.out.println("PackArchive: " + checked + " checks passed");
     }
 }

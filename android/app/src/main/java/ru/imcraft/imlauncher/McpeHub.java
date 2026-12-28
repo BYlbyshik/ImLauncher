@@ -80,9 +80,9 @@ final class McpeHub {
     private static final Pattern ATTACHMENT = Pattern.compile(
         "https://mcpehub\\.org/engine/dlfile\\.php\\?id=([0-9]{1,10})");
     private static final Pattern FILE_LINK = Pattern.compile(
-        "https://mcpehub\\.org/engine/getfile\\.php\\?id=([0-9]{1,10})(?:&v=[0-9]{1,20})?");
+        "https://(?:dl1\\.)?mcpehub\\.org/engine/getfile\\.php\\?id=([0-9]{1,10})(?:&v=[0-9]{1,20})?");
     private static final Pattern EXTENSION = Pattern.compile(
-        "(?i)\\.(mcaddon|mcworld|mcpack|mctemplate)(?=\\s*\\)?\\s*$)");
+        "(?i)\\.(mcaddon|mcworld|mcpack|mctemplate|zip)(?=\\s*\\)?\\s*$)");
     private static final Pattern ANCHOR = Pattern.compile("(?i)<a\\s[^>]{0,2048}>");
     private static final Pattern DIV = Pattern.compile("(?i)<div\\s[^>]{0,1024}>");
     private static final Pattern ATTR = Pattern.compile(
@@ -96,7 +96,7 @@ final class McpeHub {
     private static final Pattern SIZE = Pattern.compile("\\[([^<>\\[\\]]{1,30})\\]");
     private static final Pattern TIMER = Pattern.compile("\\bvar\\s+targettime\\s*=\\s*(\\d{1,3})\\s*;");
     private static final Pattern NAME = Pattern.compile(
-        "(?is)<p\\b[^>]{0,200}>\\s*([^<>]{1,225}\\.(?:mcpack|mcaddon|mcworld|mctemplate))\\s*</p>");
+        "(?is)<p\\b[^>]{0,200}>\\s*([^<>]{1,225}\\.(?:mcpack|mcaddon|mcworld|mctemplate|zip))\\s*</p>");
     private static final Pattern NEXT = Pattern.compile("\\blist_submit\\(\\s*(\\d{1,5})\\s*\\)");
     private static final Pattern PREFIX = Pattern.compile("(?i)^(?:Мод|Аддон|Карта|Текстуры)\\s*:\\s*");
     private static final Pattern DOWNLOAD_PREFIX = Pattern.compile(
@@ -519,6 +519,15 @@ final class McpeHub {
         return resolveFile(file, wait, false);
     }
 
+    // Catalog and timer pages stay on the main origin. Only the matching file endpoint
+    // may use the download host, including on HTTP redirects after the countdown.
+    static boolean matchesFile(String page, String address) {
+        if (page == null || address == null) return false;
+        Matcher source = ATTACHMENT.matcher(page);
+        Matcher file = FILE_LINK.matcher(address);
+        return source.matches() && file.matches() && source.group(1).equals(file.group(1));
+    }
+
     private DownloadFile resolveFile(DownloadFile file, Wait wait, boolean apk) throws IOException {
         Matcher attachment = ATTACHMENT.matcher(file.url);
         if (!attachment.matches()) throw browser();
@@ -531,10 +540,11 @@ final class McpeHub {
                 break;
             }
         }
-        String address = url(attr(button,"href"));
-        Matcher fileLink = FILE_LINK.matcher(address);
+        String address;
+        try { address = ROOT.resolve(attr(button,"href")).toASCIIString(); }
+        catch (IllegalArgumentException e) { throw browser(); }
         Matcher filename = (apk ? APK_NAME : NAME).matcher(html);
-        if (!fileLink.matches() || !attachment.group(1).equals(fileLink.group(1)) || !filename.find())
+        if (!matchesFile(file.url,address) || !filename.find())
             throw browser();
         String name = plain(filename.group(1),225);
         if (name.isEmpty() || name.contains("/") || name.contains("\\") || name.contains(":")
@@ -560,6 +570,6 @@ final class McpeHub {
     }
 
     private static IOException browser() {
-        return new IOException("Скачивание этого файла доступно на странице MCPEHUB.");
+        return new IOException("Не удалось подтвердить ссылку или имя файла MCPEHub. Попробуй ещё раз или открой публикацию на сайте.");
     }
 }

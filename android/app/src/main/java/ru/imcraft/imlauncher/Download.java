@@ -3,12 +3,18 @@ package ru.imcraft.imlauncher;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 
 /** Foreground HTTPS transfers. Follow only HTTPS redirects and never forward credentials. */
 final class Download {
     interface Progress { void update(long received, long total) throws IOException; }
-    private enum Source { GENERAL, HUB_PAGE, HUB_APK }
+    private enum Source { GENERAL, HUB_PAGE, HUB_PACK, HUB_APK, GITHUB_API, GITHUB_APK }
+    private static final String RELEASES =
+        "https://api.github.com/repos/BYlbyshik/ImLauncher/releases?per_page=50";
+    private static final Pattern ANDROID_ASSET = Pattern.compile(
+        "/BYlbyshik/ImLauncher/releases/download/android-v([0-9]+\\.[0-9]+\\.[0-9]+)" +
+        "/ImLauncher-Android-\\1(?:-beta)?\\.apk");
     private Download() {}
 
     static String hubText(String url) throws IOException {
@@ -22,6 +28,16 @@ final class Download {
         return file(url,page,target,limit,progress,Source.HUB_APK);
     }
 
+    static String githubReleases() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(8192);
+        read(RELEASES, null, out, 4L << 20, null, Source.GITHUB_API);
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    static long githubApk(String url, File target, long limit, Progress progress) throws IOException {
+        checkGithubAsset(new URL(url), false);
+        return file(url, null, target, limit, progress, Source.GITHUB_APK);
+    }
 
     static String text(String url) throws IOException {
         return new String(bytes(url, 4L << 20), StandardCharsets.UTF_8);
@@ -38,7 +54,7 @@ final class Download {
     }
 
     static long file(String url, String referer, File target, long limit, Progress progress) throws IOException {
-        return file(url,referer,target,limit,progress,Source.GENERAL);
+        return file(url,referer,target,limit,progress,referer == null ? Source.GENERAL : Source.HUB_PACK);
     }
 
     private static long file(String url,String referer,File target,long limit,Progress progress,Source source) throws IOException {
@@ -69,6 +85,30 @@ final class Download {
             throw new IOException("MCPEHub перенаправил запрос за пределы сайта. Загрузка остановлена.");
     }
 
+    private static void checkGithub(URL target) throws IOException {
+        check(target);
+        if (target.getRef() != null || (!target.getHost().equalsIgnoreCase(target.getAuthority())
+                && !(target.getHost() + ":443").equalsIgnoreCase(target.getAuthority())))
+            throw new IOException("Недопустимый адрес обновления.");
+    }
+
+    static void checkGithubApi(URL target) throws IOException {
+        checkGithub(target);
+        if (!"api.github.com".equalsIgnoreCase(target.getHost()))
+            throw new IOException("Запрос обновлений покинул API GitHub.");
+    }
+
+    static void checkGithubAsset(URL target, boolean redirected) throws IOException {
+        checkGithub(target);
+        String host = target.getHost();
+        // Signed CDN URLs may contain a query, but are never valid starting URLs.
+        if (redirected && ("release-assets.githubusercontent.com".equalsIgnoreCase(host) ||
+                "objects.githubusercontent.com".equalsIgnoreCase(host))) return;
+        if (!redirected && "github.com".equalsIgnoreCase(host) && target.getQuery() == null &&
+                ANDROID_ASSET.matcher(target.getPath()).matches()) return;
+        throw new IOException("Ссылка ведёт за пределы выпусков ImLauncher для Android.");
+    }
+
     private static void interrupted() throws IOException {
         if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Загрузка отменена.");
     }
@@ -77,17 +117,29 @@ final class Download {
         URL target = new URL(url);
         for (int hops = 0; hops <= 5; hops++) {
             interrupted();
-            if (source==Source.GENERAL) check(target); else checkHub(target);
+            switch (source) {
+                case GENERAL: check(target); break;
+                case GITHUB_API: checkGithubApi(target); break;
+                case GITHUB_APK: checkGithubAsset(target, hops != 0); break;
+                case HUB_APK:
+                case HUB_PACK:
+                    if (!McpeHub.matchesFile(referer, target.toExternalForm()))
+                        throw new IOException("Ссылка MCPEHub не соответствует выбранному файлу.");
+                    break;
+                default: checkHub(target);
+            }
             HttpsURLConnection http = (HttpsURLConnection) target.openConnection();
             try {
                 http.setInstanceFollowRedirects(false);
                 http.setUseCaches(false);
                 http.setConnectTimeout(12000);
                 http.setReadTimeout(18000);
-                http.setRequestProperty("User-Agent", "ImLauncher/0.3 (Android; Mobile)");
+                http.setRequestProperty("User-Agent", "ImLauncher/0.3.1 (Android; Mobile)");
+                if (source == Source.GITHUB_API)
+                    http.setRequestProperty("Accept", "application/vnd.github+json");
                 http.setRequestProperty("Accept-Encoding", "identity");
-                if (referer != null && target.getHost().equalsIgnoreCase("mcpehub.org")
-                        && referer.startsWith("https://mcpehub.org/")) http.setRequestProperty("Referer",referer);
+                if (source == Source.HUB_PACK || source == Source.HUB_APK)
+                    http.setRequestProperty("Referer", referer);
                 int status = http.getResponseCode();
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     String next = http.getHeaderField("Location");
@@ -99,7 +151,7 @@ final class Download {
                 long size = http.getContentLengthLong();
                 if (size>limit) throw new IOException("Слишком большой файл или не хватает места.");
                 try (BufferedInputStream stream = new BufferedInputStream(http.getInputStream())) {
-                    if(source==Source.HUB_APK) {
+                    if(source==Source.HUB_APK || source==Source.GITHUB_APK) {
                         stream.mark(4);
                         if(stream.read()!='P'||stream.read()!='K'||stream.read()!=3||stream.read()!=4)
                             throw new IOException("Вместо APK сайт вернул другой файл. Попробуй скачать ещё раз.");

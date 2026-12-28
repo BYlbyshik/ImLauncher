@@ -466,25 +466,30 @@ final class PeVersions {
             s.show();
             return;
         }
-        // Delegate to the system APK installer. An ACTION_VIEW handler could be a third-party app.
-        Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE)
-            .setDataAndType(VersionProvider.uri(apk.item), VersionProvider.MIME)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            .putExtra(Intent.EXTRA_RETURN_RESULT,true);
         try {
-            int flags=PackageManager.MATCH_DEFAULT_ONLY|PackageManager.MATCH_SYSTEM_ONLY;
-            for(ResolveInfo candidate:a.getPackageManager().queryIntentActivities(install,flags)) {
-                if(candidate.activityInfo!=null && candidate.activityInfo.exported) {
-                    install.setClassName(candidate.activityInfo.packageName,candidate.activityInfo.name);
-                    break;
-                }
-            }
-            if(install.getComponent()==null) throw new ActivityNotFoundException();
+            Intent install=installer(a,VersionProvider.uri(apk.item));
             pending=apk;
             prefs.edit().putString("pending-key",apk.item.key()).apply();
             a.startActivityForResult(install,INSTALL);
             close();
         } catch(RuntimeException e) {pending=null; prefs.edit().remove("pending-key").apply(); a.toast("Системный установщик недоступен. Копия файла сохранена.");ready(apk);}
+    }
+
+    static Intent installer(MainActivity a, Uri uri) {
+        // Delegate to the system APK installer. An ACTION_VIEW handler could be a third-party app.
+        Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE)
+            .setDataAndType(uri, VersionProvider.MIME)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_RETURN_RESULT,true);
+        int flags=PackageManager.MATCH_DEFAULT_ONLY|PackageManager.MATCH_SYSTEM_ONLY;
+        for(ResolveInfo candidate:a.getPackageManager().queryIntentActivities(install,flags)) {
+            if(candidate.activityInfo!=null && candidate.activityInfo.exported) {
+                install.setClassName(candidate.activityInfo.packageName,candidate.activityInfo.name);
+                break;
+            }
+        }
+        if(install.getComponent()==null) throw new ActivityNotFoundException();
+        return install;
     }
 
     private void checkInstalled(VersionApk apk) {

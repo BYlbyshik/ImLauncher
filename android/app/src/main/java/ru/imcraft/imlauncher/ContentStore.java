@@ -128,8 +128,44 @@ final class ContentStore {
         return save(name,advertised,uri,null,null,null);
     }
 
-    Item fetch(String filename, String url, String referer, Download.Progress progress) throws IOException {
-        return save(filename,-1,null,url,referer,progress);
+    List<Item> fetch(String filename, String url, String referer, List<String> skipped, Download.Progress progress) throws IOException {
+        if (!filename.toLowerCase(java.util.Locale.ROOT).endsWith(".zip"))
+            return java.util.Collections.singletonList(save(filename,-1,null,url,referer,progress));
+        File folder = library(context);
+        if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("Не удалось открыть библиотеку.");
+        File archive = File.createTempFile("hub-", ".partial", folder);
+        List<PackArchive.Part> parts = java.util.Collections.emptyList();
+        List<Item> saved = new ArrayList<>();
+        boolean committed = false;
+        try {
+            long available = folder.getUsableSpace() - (32L << 20);
+            if (available <= 0) throw new IOException("На устройстве недостаточно места.");
+            Download.file(url,referer,archive,Math.min(available,PackArchive.MAX_BYTES),progress);
+            parts = PackArchive.bundle(archive, folder, folder.getUsableSpace() - (32L << 20), skipped);
+            // Publish only validated members after parsing the entire container.
+            for (PackArchive.Part part : parts) {
+                if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException();
+                PackArchive m = part.metadata;
+                String key = UUID.randomUUID().toString().replace("-", "") + "." + m.extension;
+                File pack = file(context, key);
+                Item item = new Item(key, m.name, m.type, m.version, m.originalName,
+                        part.file.length(), System.currentTimeMillis());
+                if (pack.exists() || index(pack).exists()) throw new IOException("Повтори импорт.");
+                saved.add(item);
+                writeInfo(index(pack), item);
+                if (!part.file.renameTo(pack)) throw new IOException("Не удалось сохранить пакет.");
+            }
+            committed = true;
+            return saved;
+        } finally {
+            archive.delete();
+            for (PackArchive.Part part : parts) part.file.delete();
+            if (!committed) for (Item item : saved) {
+                File pack = file(context, item.key());
+                pack.delete();
+                index(pack).delete();
+            }
+        }
     }
 
     private Item save(String name,long advertised,Uri uri,String url,String referer,Download.Progress progress) throws IOException {

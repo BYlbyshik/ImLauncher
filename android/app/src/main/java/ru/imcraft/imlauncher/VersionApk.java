@@ -29,15 +29,15 @@ final class VersionApk {
     }
 
     @SuppressWarnings("deprecation")
-    private static int flags() {
+    static int flags() {
         return Build.VERSION.SDK_INT>=28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
     }
     @SuppressWarnings("deprecation")
-    private static long versionCode(PackageInfo info) {
+    static long versionCode(PackageInfo info) {
         return Build.VERSION.SDK_INT>=28 ? info.getLongVersionCode() : info.versionCode;
     }
     @SuppressWarnings("deprecation")
-    private static String signer(PackageInfo info) throws IOException {
+    static String signer(PackageInfo info) throws IOException {
         Signature[] sig=Build.VERSION.SDK_INT>=28 ?
             (info.signingInfo==null?null:info.signingInfo.getApkContentsSigners()) : info.signatures;
         if(sig==null || sig.length!=1 || sig[0]==null) throw new IOException("Не удалось однозначно определить подпись APK.");

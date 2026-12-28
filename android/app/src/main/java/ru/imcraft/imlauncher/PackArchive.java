@@ -2,6 +2,12 @@ package ru.imcraft.imlauncher;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.HashSet;
+import java.util.zip.CRC32;
+import java.util.zip.CheckedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
@@ -16,7 +22,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Bedrock archive inspection. Only reads bounded metadata; never extracts files. */
+/** Inspect Bedrock metadata without extracting arbitrary files or trusting archive paths. */
 final class PackArchive {
     static final long MAX_BYTES = 1L << 30;
     private static final long MAX_EXPANDED = 4L << 30;
@@ -97,7 +103,83 @@ final class PackArchive {
         return (data[index] & 255) | ((data[index + 1] & 255) << 8);
     }
 
+    static final class Part {
+        final File file;
+        final PackArchive metadata;
+        Part(File file, PackArchive metadata) { this.file=file; this.metadata=metadata; }
+    }
+
+    // Only catalog ZIP containers use this path. No directory trees, arbitrary names or
+    // recursive ZIPs. Every selected member is copied under a fresh opaque temporary name.
+    static List<Part> bundle(File source, File folder, long available, List<String> skipped) throws IOException {
+        preflight(source);
+        List<Part> parts = new ArrayList<>();
+        boolean complete = false;
+        long remaining = Math.min(available, MAX_BYTES);
+        long[] expanded = {MAX_EXPANDED};
+        try {
+            try (ZipFile zip = new ZipFile(source)) {
+                HashSet<String> seen = new HashSet<>();
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                int count = 0;
+                while (entries.hasMoreElements()) {
+                    if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                    ZipEntry entry = entries.nextElement();
+                    String path = entry.getName();
+                    if (++count > MAX_ENTRIES || unsafe(path)) throw new IOException(INVALID);
+                    if (entry.isDirectory() || path.startsWith("__MACOSX/")) continue;
+                    String name = path.substring(path.lastIndexOf('/') + 1);
+                    String lower = name.toLowerCase(Locale.ROOT);
+                    if (!lower.matches(".+\\.mc(pack|world|addon|template)")) continue;
+                    if (!seen.add(path) || seen.size() > 24) throw new IOException("Слишком много пакетов или повторяющиеся файлы.");
+                    if (entry.getSize() <= 0 || entry.getSize() > remaining)
+                        throw new IOException("Не хватает места или суммарный размер пакетов превышает 1 ГиБ.");
+                    File tmp = File.createTempFile("bedrock-", ".partial", folder);
+                    boolean ready = false;
+                    try {
+                        CRC32 crc = new CRC32();
+                        try (InputStream input = new CheckedInputStream(zip.getInputStream(entry), crc);
+                             FileOutputStream out = new FileOutputStream(tmp)) {
+                            if (copy(input, out, entry.getSize()) != entry.getSize() || crc.getValue() != entry.getCrc())
+                                throw new IOException(INVALID);
+                            out.getFD().sync();
+                        }
+                        remaining -= entry.getSize();
+                        try {
+                            parts.add(new Part(tmp, inspect(tmp, name, expanded)));
+                            ready = true;
+                        } catch (InterruptedIOException cancelled) {
+                            throw cancelled;
+                        } catch (IOException invalidPack) {
+                            // A malformed add-on must not hide an otherwise valid world.
+                            // The caller displays these names before any import into the game.
+                            skipped.add(clean(name, 100));
+                        }
+                    } finally {
+                        if (!ready) tmp.delete();
+                    }
+                }
+            }
+            if (parts.isEmpty()) throw new IOException(skipped.isEmpty()
+                    ? "В ZIP нет готовых файлов .mcworld, .mcpack, .mcaddon или .mctemplate."
+                    : "В ZIP нет корректных пакетов Bedrock.");
+            complete = true;
+            return parts;
+        } finally {
+            if (!complete) for (Part part : parts) part.file.delete();
+        }
+    }
+
+    private static boolean unsafe(String path) {
+        return path.length() > 1024 || path.startsWith("/") || path.indexOf('\\') >= 0 ||
+            path.indexOf(':') >= 0 || path.indexOf('\0') >= 0 || ("/" + path + "/").contains("/../");
+    }
+
     static PackArchive inspect(File source, String filename) throws IOException {
+        return inspect(source, filename, new long[]{MAX_EXPANDED});
+    }
+
+    private static PackArchive inspect(File source, String filename, long[] expanded) throws IOException {
         String ext = extension(filename);
         boolean world = ext.equals("mcworld"), addon = ext.equals("mcaddon");
         preflight(source);
@@ -113,10 +195,8 @@ final class PackArchive {
                 ZipEntry entry = entries.nextElement();
                 String path = entry.getName();
                 String lower = path.toLowerCase(Locale.ROOT);
-                if (++count > MAX_ENTRIES || path.length() > 1024 || path.startsWith("/") ||
-                        path.indexOf('\\') >= 0 || path.indexOf(':') >= 0 || path.indexOf('\0') >= 0 ||
-                        ("/" + path + "/").contains("/../") || entry.getSize() < 0 ||
-                        entry.getSize() > MAX_EXPANDED - total) {
+                if (++count > MAX_ENTRIES || unsafe(path) || entry.getSize() < 0 ||
+                        entry.getSize() > expanded[0] - total) {
                     throw new IOException("В архиве недопустимые пути или слишком много данных.");
                 }
                 total += entry.getSize();
@@ -140,6 +220,7 @@ final class PackArchive {
                     hasPacks = true;
                 }
             }
+            expanded[0] -= total;
             if (world) {
                 if (!hasWorld) throw new IOException("В файле мира нет level.dat.");
                 return new PackArchive(read(zip, levelName), "world", "", ext, filename);

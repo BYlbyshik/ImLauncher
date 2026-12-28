@@ -13,6 +13,10 @@ public final class VersionProvider extends ContentProvider {
     static final String AUTHORITY="ru.imcraft.imlauncher.versions";
     static final String MIME="application/vnd.android.package-archive";
     static File folder(Context c) { return new File(c.getNoBackupFilesDir(),"versions"); }
+    static File updates(Context c) { return new File(c.getNoBackupFilesDir(),"launcher-updates"); }
+    static Uri updateUri(String hash) {
+        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath("update").appendPath(hash+".apk").build();
+    }
     static Uri uri(VersionIndex entry) {
         return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(entry.key()).build();
     }
@@ -24,6 +28,8 @@ public final class VersionProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     private File resolve(Uri uri) {
         String key=uri.getLastPathSegment();
+        if (key!=null && key.matches("[0-9a-f]{64}\\.apk") && uri.equals(updateUri(key.substring(0,64))))
+            return new File(updates(getContext()),key);
         if (!"content".equals(uri.getScheme()) || !AUTHORITY.equals(uri.getAuthority()) ||
             !VersionIndex.validFile(key) || !("/"+key).equals(uri.getEncodedPath()) ||
             uri.getEncodedQuery()!=null || uri.getFragment()!=null) throw new IllegalArgumentException("Invalid APK");

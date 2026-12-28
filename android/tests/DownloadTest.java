@@ -10,7 +10,34 @@ public final class DownloadTest {
         try{task.run();throw new AssertionError("Unexpected success");}
         catch(IOException expected){checked++;}
     }
+    private static void githubUrls() throws IOException {
+        String api = "https://api.github.com/repos/BYlbyshik/ImLauncher/releases?per_page=50";
+        String apk = "https://github.com/BYlbyshik/ImLauncher/releases/download/android-v0.3.1/ImLauncher-Android-0.3.1-beta.apk";
+        String cdn = "https://release-assets.githubusercontent.com/github-production-release-asset/file?sig=example";
+        Download.checkGithubApi(new URL(api)); checked++;
+        Download.checkGithubAsset(new URL(apk), false); checked++;
+        Download.checkGithubAsset(new URL(apk.replace("-beta", "")), false); checked++;
+        Download.checkGithubAsset(new URL(cdn), true); checked++;
+        Download.checkGithubAsset(new URL(cdn.replace("release-assets.", "objects.")), true); checked++;
+        reject(() -> Download.checkGithubApi(new URL(cdn)));
+        reject(() -> Download.checkGithubApi(new URL(api.replace("api.github.com", "api.github.com.example.org"))));
+        reject(() -> Download.checkGithubApi(new URL(api.replace("api.github.com", "api.github.com:8443"))));
+        reject(() -> Download.checkGithubApi(new URL(api.replace("https:", "http:"))));
+        for (String invalid : new String[]{cdn, api, apk + "?download=1", apk + "#fragment",
+                apk.replace("github.com", "github.com:8000"), apk.replace("https://", "https://user@"),
+                apk.replace("BYlbyshik", "other"), apk.replace("ImLauncher/", "other/"),
+                apk.replace("android-v0.3.1", "android-v0.3.2"), apk.replace("-beta.apk", ".exe")}) {
+            reject(() -> Download.checkGithubAsset(new URL(invalid), false));
+        }
+        for (String invalid : new String[]{apk, api, cdn.replace("https:", "http:"),
+                cdn.replace("release-assets.", "raw."), cdn.replace(".com/", ".com.example.org/"),
+                cdn.replace(".com/", ".com:8080/"), cdn.replace("https://", "https://user@"),
+                cdn + "#fragment", "https://mcpehub.org/file.apk"}) {
+            reject(() -> Download.checkGithubAsset(new URL(invalid), true));
+        }
+    }
     public static void main(String[] args)throws Exception {
+        githubUrls();
         byte[] content=new byte[128001];
         Arrays.fill(content,(byte)93);
         for(long size:new long[]{-1L,content.length}){
