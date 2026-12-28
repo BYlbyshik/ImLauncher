@@ -1,5 +1,6 @@
 //! Offscreen rendering of the real Slint UI against an isolated sample library.
 pub mod goal;
+mod panorama;
 pub mod setup;
 mod visual;
 pub use visual::render as render_visual;
@@ -38,6 +39,9 @@ pub fn render(output: &Path) -> Result<(), Box<dyn std::error::Error>> {
         window: window.clone(),
     }))?;
     let ui = MainWindow::new()?;
+    if std::env::args_os().any(|arg| arg == "--panorama") {
+        return panorama::render(&ui, &window, output);
+    }
     let root = output.parent().unwrap_or(output).join("preview-data");
     let paths = AppPaths {
         instances: root.join("instances"),

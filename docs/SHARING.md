@@ -1,6 +1,6 @@
 # Portable modpacks and LAN sharing
 
-Use an instance’s **••• → Export .impack** action to create one portable file. Import it from **Import → Import .impack** and review the contents before installing.
+Use an instance’s **••• → Export .impack** action to create one portable file, named after the instance and its Minecraft version. A pack named **Survival** on 1.21.1 produces **Survival - 1.21.1.impack**. The manifest is inside the file. Import it from **Import → Import .impack** and review the contents before installing.
 
 The package records the exact Minecraft version, loader and loader version, file paths, file sizes and SHA-512 hashes. Modrinth files use pinned project/version IDs and exact download URLs. Resource-pack order, selected shader, disabled mod filenames and shareable mod configuration are preserved.
 
@@ -21,9 +21,11 @@ Choose **••• → Send to a friend**, review the pack, select an online con
 
 The launcher sends only the .impack container over LAN. Modrinth files download separately. An interrupted container transfer resumes from its saved part, and the complete archive is checked with SHA-512 before import. Import checks every individual file again. You can cancel preparation, receiving or import.
 
-Both clients need Beta 20 or newer for this exchange. ImLink must be enabled and the chosen route must be reachable through the LAN/VPN firewall. It is a direct trusted-network protocol, not a public internet relay or encrypted file-hosting service.
+For the most reliable transfer, run **Beta 24 or newer on both computers**. Enable ImLink and use a trusted LAN or VPN. ImLink checks the saved profile and tries the advertised friendship port. The same TCP connection can carry the invitation, response, file and confirmation, even when the recipient cannot connect back to the sender. If it drops, the sender can reconnect to the same invitation. Older clients (Beta 20–23) require the dedicated exchange port to be reachable in both directions.
 
-A transfer grant is targeted to one peer address and profile, uses a random capability token, expires after 30 minutes and is revoked after completion, decline or sender cancellation. At most four transfer connections run concurrently.
+Leave the transfer window open until the friend accepts or declines. **Cancel** revokes the transfer. If the connection remains unavailable, send the single exported .impack by another route. The recipient can preview it in **Import**.
+
+A transfer grant targets a peer address and profile, uses a random capability token and expires after 30 minutes of inactivity. Completion, decline and sender cancellation end the grant. Use a trusted network because ImLink does not provide transport encryption.
 
 ## Legacy links
 

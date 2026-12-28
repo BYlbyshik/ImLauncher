@@ -1678,5 +1678,21 @@
   "CurseForge rate limit reached (HTTP 429). Try again later.": "Досягнуто ліміту запитів CurseForge (HTTP 429). Повтори перевірку пізніше.",
   "Key accepted. CurseForge mod search works.": "Ключ прийнято. Пошук модів CurseForge працює.",
   "Finding the exact loader version…": "Визначаємо точну версію завантажувача…",
-  "Could not determine the exact loader version. Launch the instance or choose a loader version in its settings.": "Не вдалося визначити точну версію завантажувача. Запусти збірку або вибери версію завантажувача в її налаштуваннях."
+  "Could not determine the exact loader version. Launch the instance or choose a loader version in its settings.": "Не вдалося визначити точну версію завантажувача. Запусти збірку або вибери версію завантажувача в її налаштуваннях.",
+  "The catalog is unavailable. All files are included in the .impack archive. {e}": "Каталог недоступний. Усі файли включено до архіву .impack. {e}",
+  "Your friend hasn’t accepted your friend request for this address. Check “Friends & LAN” on both computers.": "Друг не підтвердив дружбу для цієї адреси. Перевірте розділ «Друзі і LAN» на обох комп’ютерах.",
+  "Your friend turned off ImLink. Ask them to enable networking in the launcher.": "Друг вимкнув ImLink. Попроси його ввімкнути мережу в лаунчері.",
+  "The transfer channel is busy. Try again in a few seconds.": "Канал передавання зайнятий. Повтори спробу за кілька секунд.",
+  "Connection lost. Check your VPN and update ImLauncher on both computers.": "З’єднання перервано. Перевір VPN і онови ImLauncher на обох комп’ютерах.",
+  "Your friend’s profile doesn’t match. Reconnect before sending.": "Профіль друга не збігається. Підключися знову перед надсиланням.",
+  "The invitation expired. Send the modpack again.": "Термін дії запрошення минув. Надішли збірку ще раз.",
+  "The modpack file has changed or is unavailable. Create it again.": "Файл збірки змінився або недоступний. Створи його заново.",
+  "Connecting to your friend…": "Підключаємося до друга…",
+  "Files — {}": "Кількість файлів — {}",
+  "Modpack installed. Your friend didn’t receive confirmation.": "Збірку встановлено. Друг не отримав підтвердження.",
+  "Resume download": "Продовжити завантаження",
+  "Couldn’t read the invitation. Update ImLauncher on both computers.": "Не вдалося прочитати запрошення. Онови ImLauncher на обох комп’ютерах.",
+  "Your friend cancelled the transfer or the invitation expired.": "Друг скасував передавання або термін дії запрошення минув.",
+  "Verifying files and installing the modpack…": "Перевіряємо файли й установлюємо збірку…",
+  "A file changed during packaging. Save your game settings and export again.": "Файл змінився під час пакування. Збережи налаштування гри й повтори експорт."
 }

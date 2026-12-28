@@ -74,28 +74,24 @@ pub fn start_server(
 ) -> io::Result<(u16, thread::JoinHandle<()>)> {
     let listener = crate::network::bind_lan_listener(port)?;
     let bound_port = listener.local_addr()?.port();
-    listener.set_nonblocking(true)?;
     Ok((bound_port, thread::spawn(move || loop {
-        if !enabled.load(Ordering::Relaxed) {
-            thread::sleep(Duration::from_millis(500));
-            continue;
-        }
         match listener.accept() {
             Ok((stream, from)) => {
-                if !is_private_or_local(from.ip()) || !social.is_trusted_peer(from.ip()) {
+                if !enabled.load(Ordering::Relaxed) || !is_private_or_local(from.ip()) || !social.is_trusted_peer(from.ip()) {
                     drop(stream);
                     continue;
                 }
                 let state = Arc::clone(&state);
                 thread::spawn(move || { let _ = handle_client(stream, state); });
             }
-            Err(err) if err.kind() == io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(100)),
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
             Err(_) => thread::sleep(Duration::from_secs(1)),
         }
     })))
 }
 
 fn handle_client(mut stream: TcpStream, state: SharedCosmeticsState) -> io::Result<()> {
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut line = String::new();
@@ -105,15 +101,19 @@ fn handle_client(mut stream: TcpStream, state: SharedCosmeticsState) -> io::Resu
     }
     if line.len() > 1024 { return Err(io::Error::new(io::ErrorKind::InvalidData, "request too large")); }
     let request: Request = serde_json::from_str(line.trim()).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-    let guard = state.lock().map_err(|_| io::Error::other("skin state lock"))?;
-    let Some(share) = guard.as_ref() else { return write_response(&mut stream, false, b"not ready"); };
+    // Slow reads/writes must not hold up the profile updater.
+    let snapshot = state.lock().map_err(|_| io::Error::other("skin state lock"))?.clone();
+    let Some(share) = snapshot else { return write_response(&mut stream, false, b"not ready"); };
     match request {
         Request::Manifest { protocol } if protocol == PROTOCOL => write_response(&mut stream, true, &share.manifest_bytes),
         Request::Object { protocol, hash } if protocol == PROTOCOL && valid_hash(&hash) => {
             let Some(path) = share.objects.get(&hash) else { return write_response(&mut stream, false, b"unknown object"); };
-            let meta = fs::metadata(path)?;
-            if meta.len() > MAX_OBJECT_BYTES { return write_response(&mut stream, false, b"object too large"); }
-            let bytes = fs::read(path)?;
+            let Ok(file) = fs::File::open(path) else { return write_response(&mut stream, false, b"object unavailable"); };
+            let mut bytes = Vec::new();
+            if file.take(MAX_OBJECT_BYTES + 1).read_to_end(&mut bytes).is_err() {
+                return write_response(&mut stream, false, b"object unavailable");
+            }
+            if bytes.len() as u64 > MAX_OBJECT_BYTES { return write_response(&mut stream, false, b"object too large"); }
             write_response(&mut stream, true, &bytes)
         }
         _ => write_response(&mut stream, false, b"bad request"),
@@ -140,7 +140,7 @@ pub fn sync_peer(ip: IpAddr, port: u16, paths: &AppPaths) -> Result<CosmeticsMan
         let target = objects.join(&manifest.skin_hash);
         if !target.is_file() || fs::read(&target).map(|bytes| !cosmetics::sha256_hex(&bytes).eq_ignore_ascii_case(&manifest.skin_hash)).unwrap_or(true) {
             let bytes = request(ip, port, &Request::Object { protocol: PROTOCOL, hash: manifest.skin_hash.clone() }, MAX_OBJECT_BYTES)?;
-            if cosmetics::sha256_hex(&bytes) != manifest.skin_hash { return Err(crate::locale::tr("Хэш LAN-скина не совпал").into()); }
+            if !cosmetics::sha256_hex(&bytes).eq_ignore_ascii_case(&manifest.skin_hash) { return Err(crate::locale::tr("Хэш LAN-скина не совпал").into()); }
             validate_skin_bytes(&bytes)?;
             crate::core::files::atomic_write(&target, &bytes).map_err(|e|e.to_string())?;
         }

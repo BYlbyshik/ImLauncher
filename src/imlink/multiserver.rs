@@ -350,6 +350,9 @@ pub fn current_manifest(paths: &AppPaths, id: &str) -> io::Result<MultiServerMan
     let bytes = fs::read(current_manifest_path(paths, id))?;
     let manifest = serde_json::from_slice::<MultiServerManifest>(&bytes).map_err(io::Error::other)?;
     validate_manifest(&manifest)?;
+    if manifest.server_id != id {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "MultiServer manifest belongs to another server"));
+    }
     Ok(manifest)
 }
 
@@ -402,16 +405,11 @@ pub fn start_sync_server(
 ) -> io::Result<(u16, thread::JoinHandle<()>)> {
     let listener = crate::network::bind_lan_listener(port)?;
     let bound_port = listener.local_addr()?.port();
-    listener.set_nonblocking(true)?;
     let connections=Arc::new(AtomicUsize::new(0));
     Ok((bound_port, thread::spawn(move || loop {
-        if !enabled.load(Ordering::Relaxed) {
-            thread::sleep(Duration::from_millis(500));
-            continue;
-        }
         match listener.accept() {
             Ok((stream, from)) => {
-                if !is_private_or_local(from.ip()) { drop(stream); continue; }
+                if !enabled.load(Ordering::Relaxed) || !is_private_or_local(from.ip()) { continue; }
                 if connections.fetch_add(1,Ordering::SeqCst)>=4 {connections.fetch_sub(1,Ordering::SeqCst);continue;}
                 let connections=connections.clone();
                 let paths = paths.clone();
@@ -419,7 +417,7 @@ pub fn start_sync_server(
                 let claims = claims.clone();
                 thread::spawn(move || { let _ = handle_client(stream, paths, active, claims);connections.fetch_sub(1,Ordering::SeqCst); });
             }
-            Err(err) if err.kind() == io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(100)),
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
             Err(_) => thread::sleep(Duration::from_secs(1)),
         }
     })))
@@ -470,6 +468,9 @@ pub fn fetch_manifest(ip: IpAddr, port: u16, server_id: &str) -> io::Result<Mult
     if !response.ok { return Err(io::Error::new(io::ErrorKind::PermissionDenied, response.error)); }
     let manifest = response.manifest.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing MultiServer manifest"))?;
     validate_manifest(&manifest)?;
+    if manifest.server_id != server_id {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "MultiServer manifest belongs to another server"));
+    }
     Ok(manifest)
 }
 
@@ -591,6 +592,7 @@ pub fn synchronize_from_peer(
 }
 
 fn handle_client(mut stream: TcpStream, paths: AppPaths, active_host: Arc<Mutex<Option<String>>>, claims: HostClaimRegistry) -> io::Result<()> {
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(30)))?;
     stream.set_write_timeout(Some(Duration::from_secs(60)))?;
     match read_json_frame::<Request>(&mut stream)? {
@@ -616,12 +618,15 @@ fn handle_client(mut stream: TcpStream, paths: AppPaths, active_host: Arc<Mutex<
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "file not present in manifest".into() });
             };
             let file_path = safe_destination(&server_root(&paths, &server_id), &expected.relative_path)?;
-            if !file_path.is_file() || fs::metadata(&file_path)?.len() != expected.size || !sha256_file(&file_path)?.eq_ignore_ascii_case(&expected.sha256) {
+            if !fs::metadata(&file_path).is_ok_and(|m| m.is_file() && m.len() == expected.size)
+                || !sha256_file(&file_path).is_ok_and(|h| h.eq_ignore_ascii_case(&expected.sha256)) {
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "shared file changed; publish a new revision".into() });
             }
+            let Ok(file) = File::open(file_path) else {
+                return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "shared file unavailable".into() });
+            };
             write_json_frame(&mut stream, &FileHeader { ok: true, size: expected.size, error: String::new() })?;
-            let mut file = File::open(file_path)?;
-            io::copy(&mut file, &mut stream)?;
+            io::copy(&mut file.take(expected.size), &mut stream)?;
             Ok(())
         }
         Request::ClaimHost { server_id, revision, state_hash, claimant } => {

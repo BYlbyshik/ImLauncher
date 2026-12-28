@@ -3,7 +3,7 @@ use crate::{
     core::{config::load_instances, paths::AppPaths},
 };
 use serde::{Deserialize, Serialize};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -12,6 +12,9 @@ use std::{
     thread,
     time::{SystemTime, UNIX_EPOCH},
 };
+mod panorama;
+pub use panorama::prepare_covers;
+
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -36,11 +39,11 @@ pub fn load_cover(paths: &AppPaths, id: &str) -> slint::Image {
     let stamp=meta.modified().unwrap_or(std::time::UNIX_EPOCH);
     if let Some(image)=COVERS.with(|c|c.borrow().iter().find(|(p,len,t,_)|p==&path&&*len==meta.len()&&*t==stamp).map(|(_,_,_,i)|i.clone())){return image}
     let Ok(image) = bounded_image(&path) else { return slint::Image::default(); };
-    let image=image.thumbnail(1200,900);
+    let image=image.thumbnail(image.width().min(720), image.height().min(480));
     let rgba = image.to_rgba8();
     let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(rgba.as_raw(), rgba.width(), rgba.height());
     let image=slint::Image::from_rgba8(buffer);
-    COVERS.with(|c|{let mut c=c.borrow_mut();c.retain(|(p,_,_,_)|p!=&path);c.push_front((path,meta.len(),stamp,image.clone()));c.truncate(12);});
+    COVERS.with(|c|{let mut c=c.borrow_mut();c.retain(|(p,_,_,_)|p!=&path);c.push_front((path,meta.len(),stamp,image.clone()));c.truncate(24);});
     image
 }
 pub fn set_cover(paths: &AppPaths, id: &str, source: &Path) -> Result<(), String> {
@@ -243,7 +246,17 @@ pub fn refresh(weak: slint::Weak<MainWindow>, paths: AppPaths) {
         }
     });
 }
+fn refresh_cover(ui: &MainWindow, paths: &AppPaths, id: &str) {
+    crate::populate_instances(ui, paths);
+    if ui.get_active_instance_id().as_str() == id {
+        if let Some(card) = ui.get_library_all_items().iter().find(|row| row.id.as_str() == id) {
+            ui.set_active_instance_cover(card.cover);
+        }
+    }
+}
+
 pub fn register(ui: &MainWindow, paths: AppPaths) {
+    panorama::register(ui, paths.clone());
     let weak = ui.as_weak();
     let p = paths.clone();
     ui.on_filter_gallery(move || refresh(weak.clone(), p.clone()));
@@ -270,10 +283,7 @@ pub fn register(ui: &MainWindow, paths: AppPaths) {
         if let Some(ui) = weak.upgrade() {
             match result {
                 Ok(()) => {
-                    crate::populate_instances(&ui, &p);
-                    if ui.get_active_instance_id() == id {
-                        ui.set_active_instance_cover(load_cover(&p,id.as_str()));
-                    }
+                    refresh_cover(&ui, &p, &id);
                     ui.set_gallery_cover_mode(false);
                     ui.set_status_text(crate::locale::tr("Обложка сборки обновлена.").into());
                 }
@@ -330,10 +340,12 @@ pub fn register(ui: &MainWindow, paths: AppPaths) {
     ui.on_clear_instance_cover(move |id| {
         let path = cover_path(&p, id.as_str());
         if uuid::Uuid::parse_str(id.as_str()).is_ok() {
-            let _ = fs::remove_file(path);
             if let Some(ui) = weak.upgrade() {
-                crate::populate_instances(&ui, &p);
-                ui.set_active_instance_cover(slint::Image::default());
+                match fs::remove_file(path) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound =>
+                        ui.set_status_text(crate::locale::formatted("Обложка: {e}", &[], &[("e", e.to_string())]).into()),
+                    _ => refresh_cover(&ui, &p, &id),
+                }
             }
         }
     });

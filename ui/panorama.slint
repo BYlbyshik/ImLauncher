@@ -1,0 +1,321 @@
+// Home is drawn from live library data. Thumbnails never need a second network request.
+export struct InstanceCard {
+    id: string, title: string, meta: string, detail: string, accent: string,
+    icon: image, cover: image,
+}
+
+component PanHit inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> motion: true;
+    in property <color> accent: #61f5ba;
+    out property <bool> hovering: area.has-hover && root.enabled;
+    out property <bool> down: area.pressed && root.enabled;
+    callback clicked;
+    forward-focus: keyboard;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    transform-origin: { x: self.width / 2, y: self.height / 2 };
+    transform-scale: root.down && root.motion ? 0.975 : 1;
+    animate transform-scale { duration: root.motion ? 100ms : 0ms; easing: ease-out; }
+    @children
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    keyboard := FocusScope {
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    if keyboard.has-focus: Rectangle {
+        width: parent.width; height: parent.height;
+        border-width: 2px; border-radius: max(8px,root.border-radius); border-color: root.accent;
+    }
+}
+
+component HeaderTab inherits PanHit {
+    in property <bool> current;
+    in property <bool> dot;
+    in property <length> size;
+    in property <color> ink;
+    width: caption.preferred-width + (root.dot ? 50px : 36px);
+    caption := Text {
+        x: 18px; height: parent.height; vertical-alignment: center;
+        font-family: "Segoe UI"; font-size: root.size; font-weight: 600;
+        text: root.label; color: root.hovering ? root.accent : root.ink;
+        animate color { duration: root.motion ? 125ms : 0ms; }
+    }
+    if dot: Rectangle { x: parent.width - 26px; y: (parent.height - 8px) / 2; width: 8px; height: 8px; border-radius: 4px; background: root.accent; }
+    Rectangle {
+        width: root.current ? parent.width - 36px : 0px; height: 3px; x: (parent.width - self.width)/2; y: parent.height - 5px;
+        border-radius: 2px; background: root.accent;
+        animate width { duration: root.motion ? 175ms : 0ms; easing: ease-out; }
+    }
+}
+
+export component PanoramaBar inherits Rectangle {
+    in property <color> ink: white;
+    in property <color> accent: #61f5ba;
+    in property <bool> motion: true;
+    in property <int> page;
+    in property <string> profile;
+    in property <image> head;
+    in property <bool> update-ready;
+    in property <bool> has-online;
+    in property <bool> menu-open;
+    callback navigate(int);
+    callback more;
+    property <length> size: clamp(root.width * 0.012, 15px, 20px);
+    PanHit {
+        x: root.width * 0.022; y: 5px; width: 207px; height: parent.height - 10px;
+        label: "ImLauncher"; motion: root.motion; clicked => { root.navigate(0); }
+        Image { x: 0px; y: (parent.height - self.height)/2; width: self.height; height: root.height * 0.72; source: @image-url("../assets/imlauncher.png"); image-fit: contain; }
+        Text { x: root.height * 0.84; height: parent.height; text: "ImLauncher"; font-family: "Segoe UI"; color: root.ink; font-size: root.size * 1.28; font-weight: 700; vertical-alignment: center; }
+    }
+    HorizontalLayout {
+        x: (parent.width - self.width) / 2; width: self.preferred-width; height: parent.height; spacing: min(14px,root.width * 0.006);
+        HeaderTab { label: @tr("Library"); size: root.size; ink: root.ink; motion: root.motion; accent: root.accent; current: root.page == 0 || root.page == 1 || root.page == 3 || root.page == 7; clicked => { root.navigate(0); } }
+        HeaderTab { label: @tr("Catalog"); size: root.size; ink: root.ink; motion: root.motion; accent: root.accent; current: root.page == 2; clicked => { root.navigate(2); } }
+        HeaderTab { label: @tr("Friends"); size: root.size; ink: root.ink; motion: root.motion; accent: root.accent; current: root.page == 5; dot: root.has-online; clicked => { root.navigate(5); } }
+        PanHit {
+            width: 50px; label: @tr("panorama" => "More"); motion: root.motion; clicked => { root.more(); }
+            Text { text: "•••"; letter-spacing: 2px; font-size: root.size; font-weight: 700; color: parent.hovering || root.menu-open || root.page == 16 || root.page == 11 || root.page == 14 || root.page == 8 || root.page == 9 || root.page == 12 || root.page == 13 ? root.accent : root.ink; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+    settings := PanHit {
+        x: divider.x - 58px; y: (parent.height - 42px) / 2; width: 42px; height: 42px; border-radius: 11px;
+        label: @tr("Settings"); motion: root.motion;
+        background: self.hovering || root.page == 6 ? root.ink.with-alpha(0.13) : transparent;
+        animate background { duration: root.motion ? 145ms : 0ms; }
+        Image { x: 9px; y: 9px; width: 24px; height: 24px; source: @image-url("../assets/nav/settings.svg"); colorize: root.page == 6 ? root.accent : root.ink; }
+        if root.update-ready: Rectangle { x: 30px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: root.accent; }
+        clicked => { root.navigate(6); }
+    }
+    divider := Rectangle { x: profile-button.x - 13px; y: parent.height/4; width: 1px; height: parent.height / 2; background: root.ink.with-alpha(0.24); }
+    profile-button := PanHit {
+        x: parent.width - root.width * 0.021 - self.width; width: min(200px,max(126px,username.preferred-width + 68px)); height: parent.height - 10px; y: 5px;
+        border-radius: 11px; motion: root.motion; label: @tr("Profile") + " · " + root.profile;
+        background: self.hovering || root.page == 10 || root.page == 15 ? root.ink.with-alpha(0.10) : transparent;
+        animate background { duration: root.motion ? 145ms : 0ms; }
+        Image { x: 10px; y: (parent.height - self.height)/2; width: self.height; height: min(36px,root.height * 0.54); image-rendering: pixelated; source: root.head.width > 0 ? root.head : @image-url("../assets/default-head.svg"); image-fit: contain; }
+        username := Text { x: 56px; width: parent.width - 63px; height: parent.height; text: root.profile; color: root.ink; font-size: root.size; font-family: "Segoe UI"; font-weight: 600; vertical-alignment: center; overflow: elide; }
+        clicked => { root.navigate(10); }
+    }
+}
+
+component CoverTile inherits PanHit {
+    in property <InstanceCard> item;
+    in property <bool> selected;
+    label: root.item.title + " · " + (root.selected ? @tr("Open instance") : @tr("panorama" => "Select an instance"));
+    border-radius: clamp(root.height*0.095,10px,18px);
+    Rectangle {
+        width: parent.width; height: parent.height;
+        clip: true; border-radius: root.border-radius; background: #162434;
+        Image {
+            width: parent.width; height: parent.height; source: root.item.cover; image-fit: cover;
+            transform-origin: { x: self.width/2, y: self.height/2 };
+            transform-scale: root.hovering && root.motion ? 1.055 : 1;
+            animate transform-scale { duration: root.motion ? 330ms : 0ms; easing: ease-out; }
+        }
+        Rectangle { background: @linear-gradient(180deg, #030c1800 15%, #030c1820 44%, #030c18ed 100%); }
+        Text {
+            x: root.height*0.12; width: parent.width - self.x*2; y: parent.height - self.height - root.height*0.095;
+            text: root.item.title; font-family: "Segoe UI"; font-size: clamp(root.height*0.142,17px,26px); font-weight: 700; color: white; overflow: elide;
+        }
+        if root.selected: Rectangle { x: 13px; y: 13px; width: 12px; height: 12px; border-radius: 6px; background: root.accent; border-width: 1px; border-color: #00000038; }
+    }
+    Rectangle {
+        width: parent.width; height: parent.height; border-radius: root.border-radius;
+        border-width: root.selected ? 3px : 1px;
+        border-color: root.selected ? root.accent : root.hovering ? #ffffffb0 : #ffffff22;
+        animate border-color { duration: root.motion ? 140ms : 0ms; }
+    }
+}
+
+component RoundControl inherits PanHit {
+    in property <string> glyph;
+    border-radius: 12px;
+    background: self.hovering ? #516479ee : #2b3a4ecc;
+    border-width: 1px; border-color: #ffffff20;
+    animate background { duration: root.motion ? 140ms : 0ms; }
+    Text { text: root.glyph; font-family: "Segoe UI"; font-size: root.glyph == "•••" ? 22*root.width/74 : min(36px,root.width * 0.65); font-weight: 600; color: white; horizontal-alignment: center; vertical-alignment: center; }
+}
+
+// The old image stays visible while the next image decodes in the worker.
+export component Panorama inherits Rectangle {
+    in property <[InstanceCard]> cards;
+    in property <int> selected;
+    in property <image> artwork;
+    in property <bool> motion: true;
+    in property <color> accent: #61f5ba;
+    in property <color> button-text: #07151a;
+    in property <bool> busy;
+    in property <bool> running;
+    in property <bool> can-play: true;
+    in property <int> progress;
+    in property <string> stage;
+    in property <string> warning;
+    callback select(int);
+    callback play;
+    callback manage;
+    callback actions;
+    callback all;
+    callback add;
+    callback do-import;
+    property <bool> empty: root.cards.length == 0;
+    property <int> offset: 0;
+    property <int> first: max(0,min(root.offset,root.cards.length - 4));
+    property <int> index: max(0,min(root.selected,root.cards.length - 1));
+    property <length> unit: clamp(min(self.height / 940, self.width / 1540), 0.76px, 1.58px);
+    property <length> pad: root.width * 0.04;
+    property <length> gap: 14 * root.unit;
+    property <length> tile-w: (root.width - 2*root.pad - 4*root.gap - root.unit*80)/4;
+    property <length> tile-h: min(root.height*0.174, root.tile-w*0.51);
+    property <length> rail-y: root.height - root.height*0.036 - root.tile-h;
+    property <image> prior;
+    property <image> current;
+    property <bool> swap: false;
+    changed artwork => {
+        if root.artwork.width > 0 && root.artwork != root.current {
+            root.prior = root.current;
+            root.current = root.artwork;
+            root.swap = root.motion && root.prior.width > 0;
+        }
+    }
+    function follow-selection() {
+        if root.index < root.first || root.index >= root.first + 4 {
+            root.offset = min(floor(root.index / 4)*4,max(0,root.cards.length - 4));
+        }
+    }
+    changed selected => { root.follow-selection(); }
+    init => { root.current = root.artwork; root.follow-selection(); }
+    Timer { running: root.swap; interval: 16ms; triggered => { root.swap = false; } }
+    background: #0a1626;
+    if root.prior.width > 0 && hero.opacity < 1: Image {
+        source: root.prior; image-fit: cover; width: root.width; height: root.height;
+    }
+    hero := Image {
+        width: parent.width; height: parent.height; image-fit: cover;
+        source: root.current.width > 0 ? root.current : !root.empty ? root.cards[root.index].cover : @image-url("../assets/panorama/01-thumb.jpg");
+        opacity: root.swap ? 0 : 1;
+        animate opacity { duration: root.swap || !root.motion ? 0ms : 305ms; easing: ease-out; }
+    }
+    Rectangle { x: 0px; width: root.empty ? parent.width*0.89 : parent.width*0.72; height: parent.height; background: @linear-gradient(90deg, #020a15db, #020a1500); }
+    Rectangle { y: 0px; width: parent.width; height: parent.height*0.24; background: @linear-gradient(180deg, #060c1766, #060c1700); }
+    Rectangle { y: parent.height*0.51; width: parent.width; height: parent.height*0.49; background: @linear-gradient(180deg, #030c1900, #030c19fa); }
+
+    intro := Rectangle {
+        x: parent.width * 0.069; y: (root.rail-y - 244*root.unit)/2 + 25*root.unit;
+        width: parent.width * 0.64; height: 276*root.unit;
+        Text {
+            x: 2px; y: 0px; height: 32*root.unit; font-family: "Segoe UI"; font-size: 21*root.unit; font-weight: 700;
+            letter-spacing: 2.4*root.unit; color: root.accent;
+            text: root.empty ? @tr("NEW ADVENTURE") : @tr("CONTINUE PLAYING");
+        }
+        heading := Text {
+            y: 30*root.unit; height: 108*root.unit; width: parent.width;
+            font-family: "Segoe UI"; font-weight: 800; vertical-alignment: center; overflow: elide;
+            font-size: root.empty ? min(54*root.unit,root.width / max(1,self.text.character-count) * 1.03) : min(88*root.unit,max(44*root.unit,root.width / max(1,self.text.character-count) * 0.94));
+            color: white; text: root.empty ? @tr("Create your first instance") : root.cards[root.index].title;
+        }
+        Text {
+            x: 2px; y: 142*root.unit; width: parent.width; height: 42*root.unit;
+            font-family: "Segoe UI"; font-weight: 500; font-size: root.empty ? 19*root.unit : 23*root.unit; color: #eef4fa;
+            text: root.empty ? @tr("Choose a Minecraft version and loader. ImLauncher will set up the rest.") : root.cards[root.index].meta;
+            overflow: elide; wrap: root.empty ? word-wrap : no-wrap;
+        }
+        primary := PanHit {
+            x: 2px; y: 197*root.unit; width: max(272*root.unit,caption.preferred-width + 100*root.unit); height: 70*root.unit;
+            motion: root.motion; label: caption.text; border-radius: 15*root.unit;
+            enabled: root.empty || (!root.busy && !root.running && root.can-play);
+            background: !self.enabled ? #26384ef2 : self.down ? root.accent.darker(0.12) : self.hovering ? root.accent.brighter(0.15) : root.accent;
+            animate background { duration: root.motion ? 150ms : 0ms; easing: ease-out; }
+            if !root.empty && primary.enabled: Path {
+                x: caption.x - 36*root.unit; y: 23*root.unit; width: 21*root.unit; height: 24*root.unit;
+                fill: root.button-text; commands: "M 0 2 Q 0 0 2 1 L 20 11 Q 22 12 20 13 L 2 23 Q 0 24 0 22 Z";
+            }
+            caption := Text {
+                x: (parent.width - self.preferred-width)/2 + (!root.empty && primary.enabled ? 16*root.unit : 0px); height: parent.height;
+                font-family: "Segoe UI"; font-size: root.empty || root.busy || root.running ? 22*root.unit : 28*root.unit; font-weight: 700;
+                vertical-alignment: center; color: primary.enabled ? root.button-text : white;
+                text: root.empty ? @tr("Create instance") : root.busy ? @tr("Preparing…") + " " + root.progress + "%" : root.running ? @tr("panorama" => "In game") : @tr("Play");
+            }
+            if root.busy: Rectangle { x: 14px; y: parent.height - 6px; height: 3px; border-radius: 2px; width: (parent.width - 28px) * clamp(root.progress,0,100) / 100; background: root.accent; }
+            clicked => { if root.empty { root.add(); } else { root.play(); } }
+        }
+        if !root.empty: RoundControl {
+            x: primary.x + primary.width + 18*root.unit; y: primary.y; width: primary.height*1.04; height: primary.height;
+            label: @tr("panorama" => "More"); glyph: "•••"; motion: root.motion;
+            clicked => { root.actions(); }
+        }
+        if root.empty: PanHit {
+            x: primary.x + primary.width + 16*root.unit; y: primary.y; height: primary.height; width: max(160*root.unit, import-caption.preferred-width + 46px);
+            label: @tr("Import"); background: self.hovering ? #40536bee : #233044ef; border-radius: 14*root.unit; motion: root.motion;
+            import-caption := Text { text: @tr("Import"); color: white; font-size: 22*root.unit; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            clicked => { root.do-import(); }
+        }
+        if !root.empty: PanHit {
+            x: 0px; y: 27*root.unit; width: min(heading.preferred-width + 12px, parent.width); height: 135*root.unit;
+            label: @tr("panorama" => "Manage instance"); motion: root.motion;
+            clicked => { root.manage(); }
+            if self.hovering: Rectangle { width: min(heading.preferred-width,parent.width); height: 2px; y: 106*root.unit; background: root.accent; }
+        }
+        if root.busy: Text { x: 2px; y: 278*root.unit; width: parent.width; text: root.stage; overflow: elide; color: white; font-size: 15*root.unit; }
+    }
+
+    if root.warning != "": Text {
+        x: root.pad; y: root.rail-y - 108*root.unit; width: root.width - 2*root.pad; height: 30*root.unit;
+        text: root.warning; color: #ffda92; font-size: 15*root.unit; overflow: elide;
+    }
+    if !root.empty: Rectangle {
+        width: parent.width; y: root.rail-y - 56*root.unit; height: 44*root.unit;
+        Text {
+            x: root.pad + 6*root.unit; height: parent.height; vertical-alignment: center;
+            text: @tr("panorama" => "My instances"); color: white; font-family: "Segoe UI"; font-size: 28*root.unit; font-weight: 700;
+        }
+        all-button := PanHit {
+            x: parent.width - root.pad - self.width + 5px; width: all-caption.preferred-width + 30*root.unit; height: parent.height; border-radius: 10px;
+            label: @tr("panorama" => "All instances"); motion: root.motion;
+            all-caption := Text {
+                text: @tr("panorama" => "All instances") + "  ↗"; font-family: "Segoe UI"; font-size: 21*root.unit; font-weight: 600;
+                horizontal-alignment: center; vertical-alignment: center; color: all-button.hovering ? root.accent : white;
+            }
+            clicked => { root.all(); }
+        }
+        if root.cards.length > 4: RoundControl {
+            x: all-button.x - 100*root.unit; width: 39*root.unit; height: 39*root.unit;
+            label: @tr("panorama" => "Previous instances"); motion: root.motion; glyph: "‹";
+            clicked => { root.offset = root.first == 0 ? root.cards.length - 4 : max(0,root.first - 4); }
+        }
+        if root.cards.length > 4: RoundControl {
+            x: all-button.x - 55*root.unit; width: 39*root.unit; height: 39*root.unit;
+            label: @tr("panorama" => "Next instances"); motion: root.motion; glyph: "›";
+            clicked => { root.offset = root.first + 4 >= root.cards.length ? 0 : min(root.cards.length - 4,root.first + 4); }
+        }
+    }
+    if !root.empty: Rectangle {
+        x: root.pad; y: root.rail-y; width: root.width - root.pad*2; height: root.tile-h;
+        for slot in [0,1,2,3]: Rectangle {
+            width: root.tile-w; height: root.tile-h; x: slot * (root.tile-w + root.gap);
+            if root.first + slot < root.cards.length: CoverTile {
+                width: parent.width; height: parent.height; accent: root.accent; motion: root.motion;
+                item: root.cards[root.first + slot]; selected: root.index == root.first + slot;
+                clicked => { if root.index == root.first + slot { root.manage(); } else { root.select(root.first + slot); } }
+            }
+        }
+        RoundControl {
+            x: min(4,root.cards.length) * (root.tile-w + root.gap); width: root.unit*80; height: root.tile-h;
+            label: @tr("panorama" => "Add an instance"); motion: root.motion; glyph: "+";
+            clicked => { root.add(); }
+        }
+    }
+}

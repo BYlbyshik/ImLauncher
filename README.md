@@ -14,18 +14,20 @@
 
 ## Download
 
-Windows x64 packages are available from [Releases](https://github.com/BYlbyshik/ImLauncher/releases). Extract the ZIP and run the included `.exe`. Close any running launcher, including its tray icon, before replacing an older copy. Your existing library remains in the launcher data folder.
+**[Download ImLauncher Beta 26 for Windows x64](https://github.com/BYlbyshik/ImLauncher/releases/download/v0.2.0-beta.26/ImLauncher-0.2.0-beta.26-Windows-x64.zip)** · [All releases](https://github.com/BYlbyshik/ImLauncher/releases)
+
+Extract the ZIP and run the included `.exe`. Close any running launcher, including its tray icon, before replacing an older copy. Your existing library remains in the launcher data folder.
 
 Starting with Beta 21, the Windows x64 launcher can check GitHub Releases and download updates in the background. Open **Settings → About & updates** to check manually or restart and apply a downloaded update. You can turn off automatic checks there.
 
-To publish an update, create a release with a tag matching the version in Cargo.toml, such as v0.2.0-beta.21. Attach ImLauncher-0.2.0-beta.21-Windows-x64.zip with ImLauncher.exe at its root. The updater uses the SHA-256 digest reported by GitHub for the uploaded asset. Mark beta releases as prereleases.
+To publish an update, create a release with a tag matching the version in Cargo.toml, such as v0.2.0-beta.26. Attach ImLauncher-0.2.0-beta.26-Windows-x64.zip with ImLauncher.exe at its root. The updater uses the SHA-256 digest reported by GitHub for the uploaded asset. Mark beta releases as prereleases.
 
 ## Features
 
 | Area | What you can do |
 | --- | --- |
-| **Instance library** | Keep separate game directories, use custom covers, browse screenshots, and manage each pack from its own page. |
-| **Mods & content** | Browse Modrinth projects and exact versions; install mods, resource packs, and shaders; search installed mods and recognize them by file hash. |
+| **Instance library** | Pick a pack in Panorama, launch it with Play, or open All instances to search, filter and import. Choose a custom cover or use one of eight bundled scenes. |
+| **Mods & content** | Browse Modrinth and optional CurseForge results. Install specific releases, search installed mods and identify files by hash. |
 | **Loaders & runtime** | Prepare Minecraft and Java, manage Fabric / Forge / NeoForge / Quilt profiles, and update a pack's loader. |
 | **Imports & sharing** | Discover common launcher installations, import existing packs, and preview and share .impack files with pinned versions and embedded offline files. |
 | **Friends & servers** | Use accepted LAN/VPN pack transfers with resumed downloads, chat, local servers, saved addresses and shared worlds. |
@@ -41,11 +43,15 @@ Choose your language, confirm your local Minecraft nickname, then pick a perform
 
 ## Screenshots
 
-These are real native UI renders using a demonstration library. [View the Beta 20 gallery](docs/screenshots/beta20/README.md).
+**Panorama in Beta 26** · [Full gallery and comparison with Beta 20](docs/screenshots/beta26/README.md)
 
-![Instance actions](docs/screenshots/beta20/instance-actions.png)
-![Portable modpack preview](docs/screenshots/beta20/pack-import.png)
-![LAN exchange](docs/screenshots/beta20/lan-send.png)
+![Panorama home and instance switcher](docs/screenshots/beta26/library.png)
+
+| Installed mods and catalog | Friends and LAN |
+| --- | --- |
+| [![Instance editor](docs/screenshots/beta26/mods.png)](docs/screenshots/beta26/mods.png) | [![Friends and LAN](docs/screenshots/beta26/friends.png)](docs/screenshots/beta26/friends.png) |
+
+These native Slint screenshots use a sample profile, a mock mod catalog and a demonstration conversation.
 
 Read about [portable packs and LAN sharing](docs/SHARING.md) and [server management and recovery](docs/MULTISERVER.md).
 

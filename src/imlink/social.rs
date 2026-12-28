@@ -72,10 +72,12 @@ pub struct SocialEvent {
 
 #[derive(Debug, Clone, Default)]
 pub struct SocialState {
+    pub(super) exchange: Arc<Mutex<Option<super::exchange::Exchange>>>,
     inbox: super::inbox::Inbox,
     chats: Arc<Mutex<Vec<ChatMessage>>>,
     events: Arc<Mutex<Vec<SocialEvent>>>,
-    trusted_peers: Arc<Mutex<HashSet<IpAddr>>>,
+    trusted_peers: Arc<Mutex<HashMap<IpAddr, String>>>,
+    observed: Option<super::PeerStore>,
     trusted_groups: Arc<Mutex<HashSet<String>>>,
     trusted_group_members: Arc<Mutex<HashMap<String, HashSet<IpAddr>>>>,
     outgoing_friend_requests: Arc<Mutex<HashMap<String, IpAddr>>>,
@@ -146,8 +148,33 @@ impl SocialState {
         self.events.lock().map(|mut guard| guard.drain(..).collect()).unwrap_or_default()
     }
 
-    pub fn trust_peer(&self, ip: IpAddr) {
-        if is_private_or_local(ip) { self.trusted_peers.lock().expect("trusted peers lock").insert(ip); }
+    pub fn with_peers(mut self, peers: super::PeerStore) -> Self {
+        self.observed = Some(peers);
+        self
+    }
+
+    pub fn trust_peer(&self, ip: IpAddr) { self.trust_contact(ip, ""); }
+
+    pub fn trust_contact(&self, ip: IpAddr, profile: &str) {
+        if !is_private_or_local(ip) { return; }
+        if !profile.is_empty() {
+            let previous = self.trusted_peers.lock().ok().and_then(|peers| peers.iter()
+                .find_map(|(&known, id)| (id == profile && known != ip).then_some(known)));
+            if let Some(old) = previous { self.move_contact(old, ip); }
+        }
+        let mut contacts = self.trusted_peers.lock().expect("trusted peers lock");
+        let entry = contacts.entry(ip).or_default();
+        if !profile.is_empty() { *entry = profile.to_owned(); }
+    }
+
+    // A one-way VPN can deliver chat while blocking our reverse probe. Keep
+    // recorded consent in that case, but do not grant it to a different profile
+    // if this address was reassigned. An announcement alone never grants access.
+    fn profile_matches(&self, ip: IpAddr, claimed: &str) -> bool {
+        let expected = self.trusted_peers.lock().ok().and_then(|peers| peers.get(&ip).cloned()).unwrap_or_default();
+        if !expected.is_empty() && !claimed.is_empty() && expected != claimed { return false; }
+        let observed = self.observed.as_ref().map(|peers| peers.identity_for_address(ip)).unwrap_or_default();
+        observed.is_empty() || ((expected.is_empty() || observed == expected) && (claimed.is_empty() || observed == claimed))
     }
 
     pub fn untrust_peer(&self, ip: IpAddr) {
@@ -155,6 +182,27 @@ impl SocialState {
         if let Ok(mut groups) = self.trusted_group_members.lock() {
             for members in groups.values_mut() { members.remove(&ip); }
         }
+    }
+
+    pub fn move_contact(&self, old: IpAddr, new: IpAddr) {
+        if old == new || !is_private_or_local(new) { return; }
+        if let Ok(mut peers) = self.trusted_peers.lock() {
+            if let Some(profile) = peers.remove(&old) { peers.insert(new, profile); }
+        }
+        if let Ok(mut groups) = self.trusted_group_members.lock() {
+            for members in groups.values_mut() {
+                if members.remove(&old) { members.insert(new); }
+            }
+        }
+        let previous = format!("friend:{old}");
+        let mut changed = false;
+        if let Ok(mut chats) = self.chats.lock() {
+            for message in chats.iter_mut().filter(|m| m.conversation == previous) {
+                message.conversation = format!("friend:{new}");
+                changed = true;
+            }
+        }
+        if changed { self.save_history(); }
     }
 
     pub fn trust_group(&self, group_id: &str) {
@@ -175,6 +223,10 @@ impl SocialState {
         }
     }
 
+    pub fn forget_friend_request(&self, id: &str) {
+        if let Ok(mut requests) = self.outgoing_friend_requests.lock() { requests.remove(id); }
+    }
+
     pub fn restore_friend_request(&self, request_id: &str, ip: IpAddr) {
         self.remember_friend_request(request_id, ip);
     }
@@ -188,14 +240,22 @@ impl SocialState {
         if guard.remove(request_id).is_some() { true } else { false }
     }
 
-    pub fn can_share_with(&self, ip: IpAddr) -> bool { self.peer_is_trusted(ip) || self.trusted_group_members.lock().map(|g| g.values().any(|members|members.contains(&ip))).unwrap_or(false) }
+    pub fn can_share_profile(&self, ip: IpAddr, profile: &str) -> bool {
+        !profile.is_empty() && self.can_share_with(ip) && self.profile_matches(ip, profile)
+    }
+
+    pub fn can_share_with(&self, ip: IpAddr) -> bool {
+        self.peer_is_trusted(ip) || (self.profile_matches(ip, "")
+            && self.trusted_group_members.lock().map(|g| g.values().any(|members|members.contains(&ip))).unwrap_or(false))
+    }
 
     pub fn is_trusted_peer(&self, ip: IpAddr) -> bool {
         self.peer_is_trusted(ip)
     }
 
     fn peer_is_trusted(&self, ip: IpAddr) -> bool {
-        self.trusted_peers.lock().map(|guard| guard.contains(&ip)).unwrap_or(false)
+        let trusted = self.trusted_peers.lock().is_ok_and(|contacts| contacts.contains_key(&ip));
+        trusted && self.profile_matches(ip, "")
     }
 
     fn group_is_trusted(&self, group_id: &str) -> bool {
@@ -203,7 +263,7 @@ impl SocialState {
     }
 
     fn group_peer_is_trusted(&self, group_id: &str, ip: IpAddr) -> bool {
-        self.trusted_group_members.lock().map(|guard| guard.get(group_id).is_some_and(|members| members.contains(&ip))).unwrap_or(false)
+        self.profile_matches(ip, "") && self.trusted_group_members.lock().map(|guard| guard.get(group_id).is_some_and(|members| members.contains(&ip))).unwrap_or(false)
     }
 
     fn push_pending(&self, request: IncomingSocialRequest)->io::Result<()> {
@@ -228,6 +288,7 @@ impl SocialState {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 enum WireRequest {
+    PackExchange { protocol: u32, recipient: String, return_port: Option<u16> },
     Probe { protocol: u32, nickname: String },
     FriendRequest { protocol: u32, request_id: String, nickname: String, presence: Presence },
     FriendStatus { protocol:u32,request_id:String,profile_id:String },
@@ -261,26 +322,23 @@ pub fn start_social_server(
     // same small fallback window when connecting.
     let listener = crate::network::bind_lan_listener(port)?;
     if let Ok(mut p) = presence.lock() { p.social_port = Some(listener.local_addr()?.port());p.social_revision=2; }
-    listener.set_nonblocking(true)?;
+    let workers = Arc::new(());
     Ok(thread::spawn(move || loop {
-        if !enabled.load(Ordering::Relaxed) {
-            thread::sleep(Duration::from_millis(500));
-            continue;
-        }
         match listener.accept() {
             Ok((stream, from)) => {
                 // Direct-IP friends are intentionally limited to private/local
                 // addresses. Routed VLANs/subnets work; public Internet exposure
                 // is not silently enabled by the launcher.
-                if !is_private_or_local(from.ip()) {
+                if !enabled.load(Ordering::Relaxed) || !is_private_or_local(from.ip()) || Arc::strong_count(&workers) > 32 {
                     drop(stream);
                     continue;
                 }
                 let presence = Arc::clone(&presence);
                 let state = state.clone();
-                thread::spawn(move || { let _ = handle_client(stream, from, presence, state); });
+                let worker = workers.clone();
+                thread::spawn(move || { let _worker = worker; let _ = handle_client(stream, from, presence, state); });
             }
-            Err(err) if err.kind() == io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(100)),
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
             Err(_) => thread::sleep(Duration::from_secs(1)),
         }
     }))
@@ -347,7 +405,14 @@ pub fn send_chat_with_id(ip: IpAddr, port: u16, nickname: &str, text: &str, grou
     if clean.is_empty() || !valid_id(id) { return Err(io::Error::new(io::ErrorKind::InvalidInput,"empty chat message")); }
     let request=WireRequest::Chat{protocol:PROTOCOL,message_id:id.to_string(),nickname:nickname.chars().take(48).collect(),text:clean,group_id:group_id.chars().take(64).collect()};
     let mut last=None;
-    for attempt in 0..3 { match send(ip,port,&request).and_then(ensure_ok) {Ok(())=>return Ok(()),Err(e)=>last=Some(e)};thread::sleep(Duration::from_millis(200*(attempt+1))); }
+    for attempt in 0..3 {
+        match send(ip, port, &request).and_then(ensure_ok) {
+            Ok(()) => return Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => return Err(error),
+            Err(error) => last = Some(error),
+        }
+        if attempt < 2 { thread::sleep(Duration::from_millis(200 * (attempt + 1))); }
+    }
     Err(last.unwrap())
 }
 
@@ -411,11 +476,26 @@ fn send_simple_request(ip: IpAddr, port: u16, nickname: &str, kind: &str) -> io:
 }
 
 fn handle_client(mut stream: TcpStream, from: SocketAddr, presence: Arc<Mutex<Presence>>, state: SocialState) -> io::Result<()> {
+    // On Windows an accepted socket inherits nonblocking mode from its listener.
+    // A split frame must wait for the rest of the payload, not close on WouldBlock.
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(15)))?;
     stream.set_write_timeout(Some(Duration::from_secs(15)))?;
     let request: WireRequest = read_json_frame(&mut stream)?;
     let local_presence = || presence.lock().map(|p| p.clone()).unwrap_or_default();
     match request {
+        WireRequest::PackExchange { protocol, recipient, return_port } => {
+            if protocol != PROTOCOL || recipient != local_presence().profile_id || return_port == Some(0) {
+                return respond_error(&mut stream, "wrong_profile");
+            }
+            if !state.can_share_with(from.ip()) {
+                return respond_error(&mut stream, "not_friends");
+            }
+            let exchange = state.exchange.lock().ok().and_then(|e| e.clone());
+            let Some(exchange) = exchange else { return respond_error(&mut stream, "disabled") };
+            respond_ok(&mut stream, Some(local_presence()))?;
+            exchange.serve(stream, from.ip(), &recipient, &state, super::exchange::Ingress::Social(return_port))
+        }
         WireRequest::Probe { protocol, nickname: _ } => {
             if protocol != PROTOCOL { return respond_error(&mut stream, "protocol mismatch"); }
             respond_ok(&mut stream, Some(local_presence()))
@@ -544,6 +624,11 @@ fn send(ip: IpAddr, port: u16, request: &WireRequest) -> io::Result<WireResponse
         return Err(io::Error::new(io::ErrorKind::PermissionDenied, "ImLink direct friends only accept private/local IP addresses"));
     }
 
+    // Chat and session payloads go only to the route selected by resolve_contact.
+    // In particular, never repeat them blindly on an unrelated fallback port.
+    if !matches!(request, WireRequest::Probe { .. } | WireRequest::FriendAccept { .. } | WireRequest::FriendDecline { .. }) {
+        return send_once(ip, port, request);
+    }
     // A single occupied/broken TCP port used to surface as the cryptic
     // `failed to fill whole buffer` error. Try the same bounded fallback
     // window used by the server before giving up. This also makes ImLink
@@ -567,6 +652,9 @@ fn send(ip: IpAddr, port: u16, request: &WireRequest) -> io::Result<WireResponse
 }
 
 fn send_once(ip: IpAddr, port: u16, request: &WireRequest) -> io::Result<WireResponse> {
+    if !is_private_or_local(ip) || port == 0 {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, crate::locale::tr("Нет адресов ImLink")));
+    }
     let addr = SocketAddr::new(ip, port);
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
     stream.set_read_timeout(Some(Duration::from_secs(4)))?;
@@ -605,7 +693,7 @@ fn respond_error(stream: &mut TcpStream, error: &str) -> io::Result<()> {
 }
 
 pub fn find_peer(routes:Vec<SocketAddr>,expected:&str,nickname:&str)->io::Result<(SocketAddr,Presence)>{
-    let mut seen=HashSet::new();let routes=routes.into_iter().filter(|address|seen.insert(*address)).take(12).collect::<Vec<_>>();let first=*routes.first().ok_or_else(||io::Error::other(crate::locale::tr("Нет адресов ImLink")))?;
+    let mut seen=HashSet::new();let routes=routes.into_iter().filter(|address|address.port()!=0&&is_private_or_local(address.ip())&&seen.insert(*address)).take(20).collect::<Vec<_>>();let first=*routes.first().ok_or_else(||io::Error::other(crate::locale::tr("Нет адресов ImLink")))?;
     let check=|address:SocketAddr,timeout:Duration|->io::Result<Presence>{let mut stream=TcpStream::connect_timeout(&address,timeout)?;stream.set_read_timeout(Some(timeout))?;stream.set_write_timeout(Some(timeout))?;write_json_frame(&mut stream,&WireRequest::Probe{protocol:PROTOCOL,nickname:nickname.into()})?;let reply:WireResponse=read_json_frame(&mut stream)?;let p=reply.presence.ok_or_else(||io::Error::other(crate::locale::tr("Нет статуса ImLink")))?;if !reply.ok||!valid_presence(&p)||(!expected.is_empty()&&p.profile_id!=expected){return Err(io::Error::other(crate::locale::tr("По этому адресу другой профиль ImLink")))}Ok(p)};
     if let Ok(p)=check(first,Duration::from_millis(400)){return Ok((first,p))}
     let (tx,rx)=std::sync::mpsc::channel();
@@ -615,6 +703,18 @@ pub fn find_peer(routes:Vec<SocketAddr>,expected:&str,nickname:&str)->io::Result
     drop(tx);let deadline=std::time::Instant::now()+Duration::from_secs(7);let mut last=None;
     while let Ok(result)=rx.recv_timeout(deadline.saturating_duration_since(std::time::Instant::now())){match result{Ok(pair)=>return Ok(pair),Err(e)=>last=Some(e)}}
     Err(io::Error::new(io::ErrorKind::NotConnected,crate::locale::formatted("Ни один проверенный адрес ImLink не ответил: {}", &[format!("{}", last.map(|e|e.to_string()).unwrap_or_else(||"таймаут".into()))], &[])))
+}
+
+/// Upgrade only after validating the profile on the connected social socket.
+/// A pack frame has its own bounds and must never go through the chat decoder.
+pub(super) fn open_pack_channel(stream: &mut TcpStream, recipient: &str, return_port: Option<u16>) -> io::Result<()> {
+    write_json_frame(stream, &WireRequest::PackExchange {protocol: PROTOCOL, recipient: recipient.into(), return_port})?;
+    let reply: WireResponse = read_json_frame(stream)?;
+    if !reply.ok { return Err(io::Error::new(io::ErrorKind::PermissionDenied, reply.error)); }
+    if !reply.presence.is_some_and(|p| p.profile_id == recipient && p.pack_duplex) {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "wrong_profile"));
+    }
+    Ok(())
 }
 
 fn write_json_frame<T: Serialize>(stream: &mut TcpStream, value: &T) -> io::Result<()> {
@@ -686,6 +786,73 @@ pub fn probe_pair(ip:IpAddr,output:&std::path::Path)->Result<(),Box<dyn std::err
         let remote=Arc::new(Mutex::new(Presence{nickname:"Bob".into(),profile_id:uuid::Uuid::new_v4().to_string(),..Default::default()}));let _server=start_social_server(0,remote.clone(),receiver.clone(),enabled.clone()).unwrap();let port=remote.lock().unwrap().social_port.unwrap();let ip="127.0.0.1".parse().unwrap();let endpoint=SocketAddr::new(ip,port);
         let id=uuid::Uuid::new_v4().to_string();sender.remember_friend_request(&id,ip);send_friend_request_with_id(ip,port,"Alice",&local,&id).unwrap();assert_eq!(friend_status(endpoint,&id,&profile).unwrap(),"pending");receiver.decide_friend(&id,true).unwrap();let outcome=friend_status(endpoint,&id,&profile).unwrap();assert_eq!(outcome,"accepted");observe_friend_outcome(&sender,ip,&id,&outcome,remote.lock().unwrap().clone());observe_friend_outcome(&sender,ip,&id,&outcome,remote.lock().unwrap().clone());assert_eq!(sender.drain_events().len(),1);enabled.store(false,Ordering::SeqCst);
     }
+    #[test]
+    fn one_way_chat_handles_split_frames_and_rejects_profile_mismatches() {
+        use std::io::Write;
+        let peers = super::super::PeerStore::default();
+        let state = SocialState::default().with_peers(peers.clone());
+        let ip = "127.0.0.1".parse().unwrap();
+        state.trust_contact(ip, "alice");
+        state.trust_group_peer("group", ip);
+        let enabled = Arc::new(AtomicBool::new(true));
+        let bob = Arc::new(Mutex::new(Presence { nickname: "Bob".into(), profile_id: "bob".into(), ..Default::default() }));
+        let _server = start_social_server(0, bob.clone(), state.clone(), enabled.clone()).unwrap();
+        let addr = SocketAddr::new(ip, bob.lock().unwrap().social_port.unwrap());
+        let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2)).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        let bytes = serde_json::to_vec(&serde_json::json!({
+            "op":"chat", "protocol":PROTOCOL, "message_id":"old-client", "nickname":"Alice", "text":"hello", "group_id":""
+        })).unwrap();
+        let header = (bytes.len() as u32).to_be_bytes();
+        stream.write_all(&header[..2]).unwrap();
+        thread::sleep(Duration::from_millis(210));
+        stream.write_all(&header[2..]).unwrap();
+        stream.write_all(&bytes[..1]).unwrap();
+        thread::sleep(Duration::from_millis(210));
+        stream.write_all(&bytes[1..]).unwrap();
+        assert!(read_json_frame::<WireResponse>(&mut stream).unwrap().ok);
+        assert!(state.can_share_profile(ip, "alice"));
+        assert!(!state.can_share_profile(ip, "other"));
+        peers.upsert_direct(ip, Presence { profile_id: "other".into(), ..Default::default() });
+        assert!(!state.can_share_with(ip));
+        assert!(send_chat(ip, addr.port(), "Alice", "wrong", "").is_err());
+        assert_eq!(state.chat_snapshot("friend:127.0.0.1").len(), 1);
+        enabled.store(false, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn contact_migration_moves_trust_group_and_chat_together() {
+        let state = SocialState::default();
+        let old = "26.1.2.3".parse().unwrap();
+        let new = "100.80.1.2".parse().unwrap();
+        state.trust_peer(old);
+        state.trust_group_peer("test", old);
+        let id = state.push_outgoing_chat(format!("friend:{old}"), "Alice".into(), "test".into());
+        state.move_contact(old, new);
+        assert!(state.is_trusted_peer(new) && state.group_peer_is_trusted("test", new));
+        assert!(!state.can_share_with(old));
+        assert!(state.chat_snapshot(&format!("friend:{old}")).is_empty());
+        assert_eq!(state.chat_snapshot(&format!("friend:{new}"))[0].message_id, id);
+    }
+
+    #[test]
+    fn resolve_contact_and_chat_use_the_advertised_port() {
+        let enabled = Arc::new(AtomicBool::new(true));
+        let state = SocialState::default();
+        let ip = "127.0.0.1".parse().unwrap();
+        state.trust_peer(ip);
+        let bob = Arc::new(Mutex::new(Presence { nickname: "Bob".into(), profile_id: "bob".into(), ..Default::default() }));
+        let _server = start_social_server(0, bob.clone(), state.clone(), enabled.clone()).unwrap();
+        let peers = super::super::PeerStore::default();
+        let remote = bob.lock().unwrap().clone();
+        peers.upsert_direct(ip, remote.clone());
+        let (endpoint, _) = peers.resolve_contact(ip, "bob", "Alice").unwrap();
+        assert_eq!(Some(endpoint.port()), remote.social_port);
+        let id = send_chat(endpoint.ip(), endpoint.port(), "Alice", "hello", "").unwrap();
+        assert_eq!(state.chat_snapshot("friend:127.0.0.1")[0].message_id, id);
+        enabled.store(false, Ordering::SeqCst);
+    }
+
     #[test]fn failed_endpoint_falls_back_only_to_the_same_profile(){
         let enabled=Arc::new(AtomicBool::new(true));let presence=Arc::new(Mutex::new(Presence{nickname:"Bob".into(),profile_id:uuid::Uuid::new_v4().to_string(),..Default::default()}));let state=SocialState::default();let _server=start_social_server(0,presence.clone(),state.clone(),enabled.clone()).unwrap();let good:SocketAddr=format!("127.0.0.1:{}",presence.lock().unwrap().social_port.unwrap()).parse().unwrap();let dead:SocketAddr="127.0.0.1:0".parse().unwrap();let expected=presence.lock().unwrap().profile_id.clone();assert_eq!(find_peer(vec![dead,good],&expected,"Alice").unwrap().0,good);assert!(find_peer(vec![good],"different-profile","Alice").is_err());assert_eq!(state.request_count(),0);enabled.store(false,Ordering::SeqCst);
     }

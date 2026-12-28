@@ -90,6 +90,6 @@ pub fn probe(instance_json:&Path,game:&Path,output:&Path)->Result<(),Box<dyn std
     let mut i:Instance=serde_json::from_slice(&fs::read(instance_json)?)?;i.game_dir=game.into();
     let paths=AppPaths::resolve()?;
     let e=super::export(&paths,&i,&ContentSettings::default(),output,|_|{})?;
-    let r=decode(&e.link)?;let report=serde_json::json!({"name":r.name,"minecraft":r.minecraft,"loader":r.loader,"loader_version":r.loader_version,"files":r.files.len(),"catalog_files":r.files.iter().filter(|f|f.source.is_some()).count(),"inline_files":r.files.iter().filter(|f|f.inline.is_some()).count(),"extra_files":extras(&r),"link_bytes":e.link.len(),"excluded_files":e.excluded,"lookup_warning":e.lookup_warning,"directory":e.directory});
+    let file=portable::create(&e,&i.game_dir)?;let r=portable::inspect(&file)?;let report=serde_json::json!({"name":r.name,"minecraft":r.minecraft,"loader":r.loader,"loader_version":r.loader_version,"files":r.files.len(),"catalog_files":r.files.iter().filter(|f|f.source.is_some()).count(),"inline_files":r.files.iter().filter(|f|f.inline.is_some()).count(),"extra_files":extras(&r),"file":file,"file_bytes":fs::metadata(&file)?.len(),"excluded_files":e.excluded,"lookup_warning":e.lookup_warning,"directory":e.directory});
     fs::create_dir_all(output)?;fs::write(output.join("result.json"),serde_json::to_vec_pretty(&report)?)?;Ok(())
 }

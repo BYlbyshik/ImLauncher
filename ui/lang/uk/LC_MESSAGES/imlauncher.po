@@ -3350,3 +3350,59 @@ msgstr "2. Після схвалення встав ключ Core API нижче
 
 msgid "Check key"
 msgstr "Перевірити ключ"
+
+msgctxt "panorama"
+msgid "My instances"
+msgstr "Мої збірки"
+
+msgctxt "panorama"
+msgid "All instances"
+msgstr "Усі збірки"
+
+msgctxt "panorama"
+msgid "Panorama"
+msgstr "Панорама"
+
+msgctxt "panorama"
+msgid "More"
+msgstr "Ще"
+
+msgctxt "panorama"
+msgid "In game"
+msgstr "У грі"
+
+msgctxt "panorama"
+msgid "Next instances"
+msgstr "Наступні збірки"
+
+msgctxt "panorama"
+msgid "Previous instances"
+msgstr "Попередні збірки"
+
+msgctxt "panorama"
+msgid "Manage instance"
+msgstr "Керування збіркою"
+
+msgctxt "panorama"
+msgid "Select an instance"
+msgstr "Вибрати збірку"
+
+msgctxt "panorama"
+msgid "Add an instance"
+msgstr "Додати збірку"
+
+msgctxt "workspace"
+msgid "Server"
+msgstr "Сервер"
+
+msgctxt "workspace"
+msgid "Uptime"
+msgstr "Час роботи"
+
+msgctxt "workspace"
+msgid "Player limit"
+msgstr "Ліміт гравців"
+
+msgctxt "workspace"
+msgid "Console"
+msgstr "Консоль"

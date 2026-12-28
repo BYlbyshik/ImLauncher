@@ -1678,5 +1678,21 @@
   "CurseForge rate limit reached (HTTP 429). Try again later.": "CurseForge-Anfragelimit erreicht (HTTP 429). Versuche es später erneut.",
   "Key accepted. CurseForge mod search works.": "Schlüssel akzeptiert. Die CurseForge-Modsuche funktioniert.",
   "Finding the exact loader version…": "Genaue Loader-Version wird ermittelt…",
-  "Could not determine the exact loader version. Launch the instance or choose a loader version in its settings.": "Die genaue Loader-Version konnte nicht ermittelt werden. Starte die Instanz oder wähle in ihren Einstellungen eine Loader-Version."
+  "Could not determine the exact loader version. Launch the instance or choose a loader version in its settings.": "Die genaue Loader-Version konnte nicht ermittelt werden. Starte die Instanz oder wähle in ihren Einstellungen eine Loader-Version.",
+  "The catalog is unavailable. All files are included in the .impack archive. {e}": "Der Katalog ist nicht verfügbar. Alle Dateien sind im .impack-Archiv enthalten. {e}",
+  "Your friend hasn’t accepted your friend request for this address. Check “Friends & LAN” on both computers.": "Dein Freund hat die Freundschaft für diese Adresse nicht bestätigt. Prüft „Freunde und LAN“ auf beiden Computern.",
+  "Your friend turned off ImLink. Ask them to enable networking in the launcher.": "Dein Freund hat ImLink deaktiviert. Bitte ihn, die Netzwerkfunktion im Launcher zu aktivieren.",
+  "The transfer channel is busy. Try again in a few seconds.": "Der Übertragungskanal ist belegt. Versuche es in ein paar Sekunden erneut.",
+  "Connection lost. Check your VPN and update ImLauncher on both computers.": "Verbindung unterbrochen. Prüfe das VPN und aktualisiere ImLauncher auf beiden Computern.",
+  "Your friend’s profile doesn’t match. Reconnect before sending.": "Das Profil deines Freundes stimmt nicht überein. Stelle die Verbindung vor dem Senden erneut her.",
+  "The invitation expired. Send the modpack again.": "Die Einladung ist abgelaufen. Sende das Modpack erneut.",
+  "The modpack file has changed or is unavailable. Create it again.": "Die Modpack-Datei wurde geändert oder ist nicht verfügbar. Erstelle sie erneut.",
+  "Connecting to your friend…": "Verbindung zu deinem Freund wird hergestellt…",
+  "Files — {}": "Anzahl der Dateien — {}",
+  "Modpack installed. Your friend didn’t receive confirmation.": "Modpack installiert. Dein Freund hat keine Bestätigung erhalten.",
+  "Resume download": "Download fortsetzen",
+  "Couldn’t read the invitation. Update ImLauncher on both computers.": "Die Einladung konnte nicht gelesen werden. Aktualisiere ImLauncher auf beiden Computern.",
+  "Your friend cancelled the transfer or the invitation expired.": "Dein Freund hat die Übertragung abgebrochen oder die Einladung ist abgelaufen.",
+  "Verifying files and installing the modpack…": "Dateien werden geprüft und das Modpack wird installiert…",
+  "A file changed during packaging. Save your game settings and export again.": "Eine Datei wurde beim Packen geändert. Speichere die Spieleinstellungen und exportiere das Modpack erneut."
 }

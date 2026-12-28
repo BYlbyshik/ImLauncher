@@ -79,25 +79,27 @@ struct FileHeader {
 pub fn build_shared_pack(instance: &Instance) -> io::Result<SharedPack> {
     let mut files = Vec::new();
     let mut total = 0u64;
-    let internal_runtime_prefix = format!("mods/{}", crate::cosmetics::INTERNAL_RUNTIME_MOD_PREFIX);
     for folder in ["mods", "config", "defaultconfigs", "resourcepacks", "shaderpacks", "kubejs", "scripts"] {
         let base = instance.game_dir.join(folder);
         if !base.is_dir() { continue; }
-        for entry in WalkDir::new(&base).follow_links(false) {
+        for entry in WalkDir::new(&base).follow_links(false).follow_root_links(false) {
             let entry = entry.map_err(io::Error::other)?;
             if !entry.file_type().is_file() || entry.file_type().is_symlink() { continue; }
             let meta = entry.metadata().map_err(io::Error::other)?;
             if meta.len() > MAX_FILE_SIZE { return Err(io::Error::new(io::ErrorKind::InvalidData, crate::locale::formatted("Файл слишком велик для передачи: {}", &[format!("{}", entry.path().display())], &[]))); }
             let rel = entry.path().strip_prefix(&instance.game_dir).map_err(io::Error::other)?;
             let rel = rel.to_string_lossy().replace('\\', "/");
-            let Some(rel) = sanitize_pack_path(&rel) else { continue; };
-            if rel == format!("resourcepacks/{}", crate::cosmetics::VANILLA_SKIN_PACK_DIR)
-                || rel.starts_with(&format!("resourcepacks/{}/", crate::cosmetics::VANILLA_SKIN_PACK_DIR))
-                || rel.to_ascii_lowercase().starts_with(internal_runtime_prefix.as_str())
-            {
-                continue;
-            }
-            let sha256 = sha256_file(entry.path())?;
+            if !crate::pack_link::valid_path(&rel) { continue; }
+            // Apply the same privacy policy as .impack, hashing the exact settings
+            // bytes inspected so a concurrent save cannot publish private data.
+            let sha256 = if matches!(folder, "config" | "defaultconfigs" | "kubejs" | "scripts") {
+                if meta.len() > 8 * 1024 * 1024 { continue; }
+                let bytes = fs::read(entry.path())?;
+                if bytes.len() as u64 != meta.len() || crate::pack_link::private_text(&bytes) { continue; }
+                hex::encode(Sha256::digest(&bytes))
+            } else {
+                sha256_file(entry.path())?
+            };
             total = total.saturating_add(meta.len());
             if total > MAX_PACK_SIZE || files.len() >= MAX_FILES {
                 return Err(io::Error::new(io::ErrorKind::InvalidData, "pack exceeds ImLink safety limits"));
@@ -133,25 +135,23 @@ pub fn build_shared_pack(instance: &Instance) -> io::Result<SharedPack> {
 pub fn start_sync_server(port: u16, state: SharedPackState, enabled: Arc<AtomicBool>, sharing_allowed: Arc<AtomicBool>, trusted: Option<super::social::SocialState>) -> io::Result<(u16, thread::JoinHandle<()>)> {
     let listener = crate::network::bind_lan_listener(port)?;
     let bound_port = listener.local_addr()?.port();
-    listener.set_nonblocking(true)?;
+    // One TCP connection per file. A blocking accept avoids a polling delay
+    // between files. Always check enabled after waking up.
     Ok((bound_port, thread::spawn(move || loop {
-        if !enabled.load(Ordering::Relaxed) {
-            thread::sleep(Duration::from_millis(500));
-            continue;
-        }
         match listener.accept() {
             Ok((stream, from)) => {
-                if !is_private_or_local(from.ip()) || !sharing_allowed.load(Ordering::Relaxed) || trusted.as_ref().is_some_and(|s|!s.can_share_with(from.ip())) { drop(stream); continue; }
+                if !enabled.load(Ordering::Relaxed) || !is_private_or_local(from.ip()) || !sharing_allowed.load(Ordering::Relaxed) || trusted.as_ref().is_some_and(|s|!s.can_share_with(from.ip())) { continue; }
                 let state = Arc::clone(&state);
                 thread::spawn(move || { let _ = handle_client(stream, state); });
             }
-            Err(err) if err.kind() == io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(100)),
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
             Err(_) => thread::sleep(Duration::from_secs(1)),
         }
     })))
 }
 
 fn handle_client(mut stream: TcpStream, state: SharedPackState) -> io::Result<()> {
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(20)))?;
     stream.set_write_timeout(Some(Duration::from_secs(60)))?;
     let req: Request = read_json_frame(&mut stream)?;
@@ -173,15 +173,16 @@ fn handle_client(mut stream: TcpStream, state: SharedPackState) -> io::Result<()
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "file too large".into() });
             }
             let path = pack.root.join(&safe);
-            let meta = fs::symlink_metadata(&path)?;
-            if !meta.file_type().is_file() || meta.file_type().is_symlink() || meta.len() != expected.size {
+            if !fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.len() == expected.size) {
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "file changed".into() });
             }
-            if sha256_file(&path)? != expected.sha256 {
+            let Ok(file) = File::open(&path) else {
+                return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "file unavailable".into() });
+            };
+            if !sha256_file(&path).is_ok_and(|h| h.eq_ignore_ascii_case(&expected.sha256)) {
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "hash changed".into() });
             }
             write_json_frame(&mut stream, &FileHeader { ok: true, size: expected.size, error: String::new() })?;
-            let file = File::open(path)?;
             io::copy(&mut file.take(expected.size), &mut stream)?;
             Ok(())
         }
@@ -192,8 +193,15 @@ fn handle_client(mut stream: TcpStream, state: SharedPackState) -> io::Result<()
 pub fn fetch_manifest(ip: IpAddr, port: u16) -> io::Result<PackManifest> {
     let mut stream = connect(ip, port)?;
     write_json_frame(&mut stream, &Request::Manifest)?;
-    let manifest: PackManifest = read_json_frame(&mut stream)?;
+    let mut manifest: PackManifest = read_json_frame(&mut stream).map_err(|error| {
+        if matches!(error.kind(), io::ErrorKind::UnexpectedEof | io::ErrorKind::ConnectionReset) {
+            io::Error::new(error.kind(), crate::locale::tr("Соединение прервалось. Проверь VPN и обнови ImLauncher на обоих компьютерах."))
+        } else { error }
+    })?;
     validate_manifest(&manifest)?;
+    // Older senders included personal paths. Ignore those without dropping
+    // the rest of the session or replacing the recipient's own configuration.
+    manifest.files.retain(|file| crate::pack_link::valid_path(&file.relative_path));
     Ok(manifest)
 }
 
@@ -258,7 +266,6 @@ pub fn synchronize_pack(
     fs::create_dir_all(&stage)?;
     let stage_canon = fs::canonicalize(&stage)?;
     const AREAS: &[&str] = &["mods", "config", "defaultconfigs", "resourcepacks", "shaderpacks", "kubejs", "scripts"];
-    let old_manifest = fs::read(root.join(".imlauncher/sync-manifest.json")).ok().and_then(|b| serde_json::from_slice::<PackManifest>(&b).ok());
     let result = (|| -> io::Result<()> {
         for area in AREAS {
             fs::create_dir_all(stage.join(area))?;
@@ -273,11 +280,17 @@ pub fn synchronize_pack(
             }
         }
         let new_paths: std::collections::HashSet<_> = manifest.files.iter().map(|f| f.relative_path.as_str()).collect();
-        if let Some(previous) = &old_manifest {
+        if let Some(previous) = &prior {
             for old in &previous.files {
-                if !new_paths.contains(old.relative_path.as_str()) {
+                if !new_paths.contains(old.relative_path.as_str()) && crate::pack_link::valid_path(&old.relative_path) {
                     let target = safe_destination(&stage, &stage_canon, &old.relative_path)?;
-                    if target.is_file() && sha256_file(&target)?.eq_ignore_ascii_case(&old.sha256) { fs::remove_file(target)?; }
+                    if target.is_file() && sha256_file(&target)?.eq_ignore_ascii_case(&old.sha256) {
+                        if matches!(old.relative_path.split('/').next(), Some("config" | "defaultconfigs" | "scripts" | "kubejs"))
+                            && (old.size > 8 * 1024 * 1024 || crate::pack_link::private_text(&fs::read(&target)?)) {
+                            continue;
+                        }
+                        fs::remove_file(target)?;
+                    }
                 }
             }
         }
@@ -287,12 +300,13 @@ pub fn synchronize_pack(
             let current = target.is_file() && fs::metadata(&target)?.len() == file.size && sha256_file(&target)?.eq_ignore_ascii_case(&file.sha256);
             if !current {
                 progress(crate::locale::formatted("Получаем {}", &[format!("{}", file.relative_path)], &[]), (index * 90 / total_files) as i32);
-                let mut error = None;
                 for attempt in 0..3 {
-                    match download_file(paths, ip, port, file, &target) { Ok(()) => { error = None; break; }, Err(e) => error = Some(e) }
-                    thread::sleep(Duration::from_millis(200 * (attempt + 1)));
+                    match download_file(paths, ip, port, file, &target) {
+                        Ok(()) => break,
+                        Err(e) if attempt == 2 || e.kind() == io::ErrorKind::PermissionDenied => return Err(e),
+                        Err(_) => thread::sleep(Duration::from_millis(200 * (attempt + 1))),
+                    }
                 }
-                if let Some(e) = error { return Err(e); }
             }
         }
         Ok(())
@@ -346,17 +360,16 @@ pub fn synchronize_pack(
 
 fn download_file(paths: &AppPaths, ip: IpAddr, port: u16, file: &PackFile, target: &Path) -> io::Result<()> {
     if file.size > MAX_FILE_SIZE { return Err(io::Error::new(io::ErrorKind::InvalidData, "file exceeds safety limit")); }
-    let mut stream = connect(ip, port)?;
-    write_json_frame(&mut stream, &Request::File { path: file.relative_path.clone(), sha256: file.sha256.clone() })?;
-    let header: FileHeader = read_json_frame(&mut stream)?;
-    if !header.ok { return Err(io::Error::new(io::ErrorKind::PermissionDenied, header.error)); }
-    if header.size != file.size || header.size > MAX_FILE_SIZE { return Err(io::Error::new(io::ErrorKind::InvalidData, "remote size mismatch")); }
-
     fs::create_dir_all(paths.objects.join("sha256"))?;
     let object = paths.objects.join("sha256").join(&file.sha256);
-    if !object.is_file() || sha256_file(&object).map(|h| h != file.sha256).unwrap_or(true) {
-        let temp = paths.objects.join("sha256").join(format!("{}.part", file.sha256));
-        let mut out = File::create(&temp)?;
+    if !fs::metadata(&object).is_ok_and(|m| m.is_file() && m.len() == file.size)
+        || !sha256_file(&object).is_ok_and(|h| h.eq_ignore_ascii_case(&file.sha256)) {
+        let mut stream = connect(ip, port)?;
+        write_json_frame(&mut stream, &Request::File { path: file.relative_path.clone(), sha256: file.sha256.clone() })?;
+        let header: FileHeader = read_json_frame(&mut stream)?;
+        if !header.ok { return Err(io::Error::new(io::ErrorKind::PermissionDenied, header.error)); }
+        if header.size != file.size || header.size > MAX_FILE_SIZE { return Err(io::Error::new(io::ErrorKind::InvalidData, "remote size mismatch")); }
+        let mut out = tempfile::NamedTempFile::new_in(paths.objects.join("sha256"))?;
         let mut remaining = file.size;
         let mut hasher = Sha256::new();
         let mut buf = [0u8; 64 * 1024];
@@ -371,16 +384,14 @@ fn download_file(paths: &AppPaths, ip: IpAddr, port: u16, file: &PackFile, targe
         out.flush()?;
         let actual = hex::encode(hasher.finalize());
         if !actual.eq_ignore_ascii_case(&file.sha256) {
-            let _ = fs::remove_file(&temp);
             return Err(io::Error::new(io::ErrorKind::InvalidData, "SHA-256 verification failed"));
         }
-        if object.exists() { let _ = fs::remove_file(&object); }
-        fs::rename(&temp, &object)?;
+        out.persist(&object).map_err(|error| error.error)?;
     }
     if let Some(parent) = target.parent() { fs::create_dir_all(parent)?; }
     if target.exists() { fs::remove_file(target)?; }
     fs::copy(&object, target)?;
-    if sha256_file(target)? != file.sha256 {
+    if !sha256_file(target)?.eq_ignore_ascii_case(&file.sha256) {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "destination hash mismatch"));
     }
     Ok(())
@@ -405,7 +416,10 @@ fn safe_destination(root: &Path, root_canon: &Path, relative: &str) -> io::Resul
 }
 
 fn validate_manifest(manifest: &PackManifest) -> io::Result<()> {
-    if manifest.protocol != 1 || (!manifest.source_id.is_empty() && uuid::Uuid::parse_str(&manifest.source_id).is_err()) || manifest.pack_id.len() > 128 || manifest.name.len() > 96 || manifest.minecraft.len() > 32 {
+    if manifest.pack_id.is_empty() || manifest.minecraft.is_empty() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, crate::locale::tr("У друга выключена передача сборок")));
+    }
+    if manifest.protocol != 1 || (!manifest.source_id.is_empty() && uuid::Uuid::parse_str(&manifest.source_id).is_err()) || manifest.pack_id.len() > 128 || manifest.name.chars().count() > 128 || manifest.minecraft.len() > 32 {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid ImLink manifest"));
     }
     if manifest.files.len() > MAX_FILES { return Err(io::Error::new(io::ErrorKind::InvalidData, "too many files")); }
@@ -460,3 +474,99 @@ fn sha256_file(path: &Path) -> io::Result<String> {
 
 
 fn is_private_or_local(ip: IpAddr) -> bool { super::is_private_or_local(ip) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fragmented_live_request_preserves_mods_but_omits_personal_config() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let game = dir.path();
+        fs::create_dir_all(game.join("config"))?;
+        fs::create_dir_all(game.join("mods"))?;
+        fs::write(game.join("mods/test.jar"), b"jar")?;
+        fs::write(game.join("config/accounts.json"), b"private")?;
+        fs::write(game.join("config/general.toml"), b"api_key = 'private'")?;
+        fs::write(game.join("config/play.toml"), b"difficulty = 3")?;
+        let instance = Instance {
+            id: uuid::Uuid::new_v4(), name: "Test".into(), minecraft_version: "1.21.1".into(),
+            loader: LoaderKind::NeoForge, loader_version: Some("21.1.268".into()),
+            game_dir: game.into(), icon_path: None, java_path: None, memory_mb: 4096,
+            launch: Default::default(), source: InstanceSource::Native, mods: vec![],
+        };
+        let state = Arc::new(Mutex::new(Some(build_shared_pack(&instance)?)));
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let mut client = TcpStream::connect(listener.local_addr()?)?;
+        client.set_read_timeout(Some(Duration::from_secs(3)))?;
+        let (server, _) = listener.accept()?;
+        server.set_nonblocking(true)?;
+        let packet = serde_json::to_vec(&Request::Manifest)?;
+        client.write_all(&(packet.len() as u32).to_be_bytes()[..2])?;
+        let worker = thread::spawn(move || handle_client(server, state));
+        thread::sleep(Duration::from_millis(40));
+        client.write_all(&(packet.len() as u32).to_be_bytes()[2..])?;
+        client.write_all(&packet)?;
+        let manifest: PackManifest = read_json_frame(&mut client)?;
+        worker.join().unwrap()?;
+        validate_manifest(&manifest)?;
+        assert_eq!(manifest.loader_version.as_deref(), Some("21.1.268"));
+        let files: Vec<_> = manifest.files.iter().map(|f| f.relative_path.as_str()).collect();
+        assert_eq!(files, ["config/play.toml", "mods/test.jar"]);
+        Ok(())
+    }
+
+    #[test]
+    fn verified_cache_works_without_reopening_a_connection() -> io::Result<()> {
+        let root = tempfile::tempdir()?;
+        let paths = AppPaths::at(root.path().to_owned());
+        let bytes = b"existing bytes";
+        let file = PackFile {
+            relative_path: "mods/a.jar".into(), size: bytes.len() as u64,
+            sha256: hex::encode(Sha256::digest(bytes)),
+        };
+        fs::create_dir_all(paths.objects.join("sha256"))?;
+        fs::write(paths.objects.join("sha256").join(&file.sha256), bytes)?;
+        let target = root.path().join("copy.jar");
+        download_file(&paths, "127.0.0.1".parse().unwrap(), 0, &file, &target)?;
+        assert_eq!(fs::read(target)?, bytes);
+        Ok(())
+    }
+
+    #[test]
+    fn disabled_listener_does_not_queue_requests_for_reenable() -> io::Result<()> {
+        let ip = "127.0.0.1".parse().unwrap();
+        let trusted = super::super::social::SocialState::default();
+        trusted.trust_peer(ip);
+        let enabled = Arc::new(AtomicBool::new(false));
+        let allowed = Arc::new(AtomicBool::new(true));
+        let pack = SharedPack {
+            root: PathBuf::new(),
+            manifest: PackManifest {
+                protocol: 1, pack_id: "a".repeat(64), source_id: String::new(),
+                name: "Test".into(), minecraft: "1.21.1".into(), loader: "Vanilla".into(),
+                loader_version: None, files: vec![],
+            },
+        };
+        let (port, _) = start_sync_server(0, Arc::new(Mutex::new(Some(pack))),
+            enabled.clone(), allowed.clone(), Some(trusted))?;
+        let rejected = || -> io::Result<()> {
+            let mut socket = connect(ip, port)?;
+            socket.set_read_timeout(Some(Duration::from_secs(2)))?;
+            let result = write_json_frame(&mut socket, &Request::Manifest)
+                .and_then(|_| read_json_frame::<PackManifest>(&mut socket));
+            assert!(matches!(result.unwrap_err().kind(), io::ErrorKind::UnexpectedEof |
+                io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted | io::ErrorKind::BrokenPipe));
+            Ok(())
+        };
+        rejected()?;
+        enabled.store(true, Ordering::SeqCst);
+        assert_eq!(fetch_manifest(ip, port)?.name, "Test");
+        allowed.store(false, Ordering::SeqCst);
+        rejected()?;
+        allowed.store(true, Ordering::SeqCst);
+        assert_eq!(fetch_manifest(ip, port)?.name, "Test");
+        enabled.store(false, Ordering::SeqCst);
+        Ok(())
+    }
+}

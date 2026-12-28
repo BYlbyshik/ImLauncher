@@ -3350,3 +3350,59 @@ msgstr "2. Füge nach der Freigabe deinen Core-API-Schlüssel unten ein und spei
 
 msgid "Check key"
 msgstr "Schlüssel prüfen"
+
+msgctxt "panorama"
+msgid "My instances"
+msgstr "Meine Instanzen"
+
+msgctxt "panorama"
+msgid "All instances"
+msgstr "Alle Instanzen"
+
+msgctxt "panorama"
+msgid "Panorama"
+msgstr "Panorama"
+
+msgctxt "panorama"
+msgid "More"
+msgstr "Mehr"
+
+msgctxt "panorama"
+msgid "In game"
+msgstr "Im Spiel"
+
+msgctxt "panorama"
+msgid "Next instances"
+msgstr "Nächste Instanzen"
+
+msgctxt "panorama"
+msgid "Previous instances"
+msgstr "Vorherige Instanzen"
+
+msgctxt "panorama"
+msgid "Manage instance"
+msgstr "Instanz verwalten"
+
+msgctxt "panorama"
+msgid "Select an instance"
+msgstr "Instanz auswählen"
+
+msgctxt "panorama"
+msgid "Add an instance"
+msgstr "Instanz hinzufügen"
+
+msgctxt "workspace"
+msgid "Server"
+msgstr "Server"
+
+msgctxt "workspace"
+msgid "Uptime"
+msgstr "Laufzeit"
+
+msgctxt "workspace"
+msgid "Player limit"
+msgstr "Spielerlimit"
+
+msgctxt "workspace"
+msgid "Console"
+msgstr "Konsole"

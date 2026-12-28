@@ -37,11 +37,13 @@ LAN/VPN functions use local TCP/UDP services for discovery, chat, skins, packs, 
 | Discovery | UDP 48888 |
 | Legacy pack sync | TCP 48889 |
 | World sharing | TCP 48890 |
-| Friendship and chat | TCP 48891 |
+| Friendship, chat and two-way .impack exchange (Beta 24+) | TCP 48891 |
 | MultiServer | TCP 48892 |
 | Cosmetics | TCP 48893 |
-| Accepted .impack exchange | TCP 48894 |
+| Dedicated .impack exchange for older clients and fallback | TCP 48894 |
 
 TCP services may select fallback ports at preferred + 16*n for n=0..8; the actual service port is advertised to peers. The new pack exchange can also use an available ephemeral port if all preferred slots are occupied. Discovery retains the fixed UDP port.
+
+On Beta 24 and later the sender can use the recipient’s advertised friendship port for the whole .impack exchange. The receiver can answer and download over the same connection. ImLink checks profiles when selecting alternate routes. An unverified discovery broadcast cannot change a saved friend’s address.
 
 The .impack exchange sends unavailable files across the friend’s route and downloads catalog files directly from Modrinth. See [sharing](SHARING.md) for confirmation and integrity checks.

@@ -1673,5 +1673,21 @@
   "Кинотеатр": "Cinema",
   "Мозаика": "Mosaic",
   "Широкие панорамные обложки с большими названиями.": "Wide panoramic covers with large titles.",
-  "Компактная коллекция квадратных постеров.": "A compact collection of square posters."
+  "Компактная коллекция квадратных постеров.": "A compact collection of square posters.",
+  "Каталог недоступен. Все файлы включены в .impack. {e}": "The catalog is unavailable. All files are included in the .impack archive. {e}",
+  "Друг не подтвердил дружбу для этого адреса. Проверьте раздел «Друзья и LAN» на обоих компьютерах.": "Your friend hasn’t accepted your friend request for this address. Check “Friends & LAN” on both computers.",
+  "Друг отключил ImLink. Попроси его включить сеть в лаунчере.": "Your friend turned off ImLink. Ask them to enable networking in the launcher.",
+  "Канал передачи занят. Повтори через несколько секунд.": "The transfer channel is busy. Try again in a few seconds.",
+  "Соединение прервалось. Проверь VPN и обнови ImLauncher на обоих компьютерах.": "Connection lost. Check your VPN and update ImLauncher on both computers.",
+  "Не совпал профиль друга. Обнови подключение перед отправкой.": "Your friend’s profile doesn’t match. Reconnect before sending.",
+  "Приглашение истекло. Отправь сборку ещё раз.": "The invitation expired. Send the modpack again.",
+  "Файл сборки изменился или недоступен. Создай его заново.": "The modpack file has changed or is unavailable. Create it again.",
+  "Подключаемся к другу…": "Connecting to your friend…",
+  "Количество файлов — {}": "Files — {}",
+  "Сборка установлена. Друг не получил подтверждение.": "Modpack installed. Your friend didn’t receive confirmation.",
+  "Продолжить загрузку": "Resume download",
+  "Не удалось прочитать приглашение. Обнови ImLauncher на обоих компьютерах.": "Couldn’t read the invitation. Update ImLauncher on both computers.",
+  "Друг отменил передачу или приглашение устарело.": "Your friend cancelled the transfer or the invitation expired.",
+  "Проверяем файлы и устанавливаем сборку…": "Verifying files and installing the modpack…",
+  "Файл изменился при упаковке. Повтори экспорт после сохранения настроек игры.": "A file changed during packaging. Save your game settings and export again."
 }

@@ -1,3 +1,5 @@
+import { Panorama, PanoramaBar, InstanceCard } from "panorama.slint";
+export { InstanceCard } from "panorama.slint";
 import { SetupWizard, SetupLanguage } from "setup.slint";
 export { SetupLanguage } from "setup.slint";
 import { LineEdit, TextEdit, ScrollView, ListView, ComboBox, Palette } from "std-widgets.slint";
@@ -45,11 +47,18 @@ export global Theme {
     in-out property <color> cyan: #5cc8d9;
     in-out property <color> violet: #a777d7;
     in-out property <float> ui-opacity: 0.92;
-    out property <brush> panel-glass: panel.with-alpha(ui-opacity);
-    out property <brush> panel-hover-glass: panel-hover.with-alpha(ui-opacity);
-    out property <brush> surface-glass: surface.with-alpha(ui-opacity);
-    out property <brush> surface-hover-glass: surface-hover.with-alpha(ui-opacity);
-    out property <brush> background-alt-glass: background-alt.with-alpha(ui-opacity);
+    // The default graphite workspace shares its highlights with the panorama.
+    // Other palettes and per-channel user colors continue to come from the theme.
+    out property <bool> graphite: primary == #a4e3ad && background == #111318;
+    out property <color> accent: graphite ? #61f5ba : primary;
+    out property <color> deck: graphite && panel == #1b1f27 ? #142131 : panel;
+    out property <color> layer: graphite && surface == #15191f ? #101b29 : surface;
+    out property <color> hint: graphite && muted == #939ca9 ? #a4b7c9 : muted;
+    out property <brush> panel-glass: deck.with-alpha(ui-opacity);
+    out property <brush> panel-hover-glass: (graphite && panel == #1b1f27 ? #203649 : panel-hover).with-alpha(ui-opacity);
+    out property <brush> surface-glass: layer.with-alpha(ui-opacity);
+    out property <brush> surface-hover-glass: (graphite && surface == #15191f ? #25394c : surface-hover).with-alpha(ui-opacity);
+    out property <brush> background-alt-glass: (graphite ? #0b1626 : background-alt).with-alpha(ui-opacity);
     out property <brush> danger-surface-glass: danger-surface.with-alpha(ui-opacity);
     out property <brush> danger-hover-glass: danger-hover.with-alpha(ui-opacity);
 }
@@ -57,16 +66,6 @@ export global Theme {
 export struct PackPreviewRow { kind: string, title: string, path: string, detail: string, }
 export struct ModVersionCard { id: string, name: string, number: string, meta: string, notes: string, compatible: bool, channel: string, date: string, published: string, loaders: string, filename: string, size: string, latest: bool, }
 export struct RichBlock { kind: int, level: int, prefix: string, body: styled-text, code: string, url: string, alt: string, picture: image, lines: int, columns: int, }
-
-export struct InstanceCard {
-    id: string,
-    title: string,
-    meta: string,
-    detail: string,
-    accent: string,
-    icon: image,
-    cover: image,
-}
 
 export struct LauncherCard {
     name: string,
@@ -190,11 +189,11 @@ component PrimaryButton inherits Rectangle {
         width: parent.width;
         height: parent.height;
         face: !root.enabled ? Theme.surface.with-alpha(max(0.90, Theme.ui-opacity))
-            : (area.pressed ? Theme.primary-pressed : area.has-hover ? Theme.primary-hover : Theme.primary).with-alpha(max(0.94, Theme.ui-opacity));
-        line: root.enabled && area.has-hover ? Theme.border-strong : Theme.border;
+            : (area.pressed ? Theme.accent.darker(0.13) : area.has-hover ? Theme.accent.brighter(0.08) : Theme.accent).with-alpha(max(0.94, Theme.ui-opacity));
+        line: root.enabled ? Theme.accent.with-alpha(0.3) : Theme.border;
     }
 
-    Text { text: root.text; color: root.enabled ? Theme.primary-text : Theme.muted; font-family:VisualFX.theme==4?"Georgia":(VisualFX.theme==5 || VisualFX.theme==8)?"Consolas":"Segoe UI";font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 5px; width: parent.width - 10px; height: parent.height; overflow: elide; text: root.text; color: root.enabled ? Theme.primary-text : Theme.muted; font-family:VisualFX.theme==4?"Georgia":(VisualFX.theme==5 || VisualFX.theme==8)?"Consolas":"Segoe UI";font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: root.enabled; mouse-cursor: root.enabled ? pointer : default; clicked => { click-flash.fire(); root.clicked(); } }
     click-flash := ClickBurst {
         // Keep the burst inside the two diagonal corner cuts as well as the button bounds.
@@ -219,12 +218,12 @@ component SecondaryButton inherits Rectangle {
     chrome := ButtonChrome {
         width: parent.width;
         height: parent.height;
-        face: (!root.enabled ? Theme.panel : area.pressed ? Theme.panel-hover
-            : area.has-hover ? Theme.surface-hover : Theme.surface).with-alpha(max(0.90, Theme.ui-opacity));
+        face: (!root.enabled ? Theme.deck : area.pressed ? Theme.panel-hover
+            : area.has-hover ? Theme.surface-hover : Theme.layer).with-alpha(max(0.90, Theme.ui-opacity));
         line: root.enabled && area.has-hover ? Theme.border-strong : Theme.border;
     }
 
-    Text { text: root.text; color: root.enabled ? Theme.text-soft : Theme.muted; font-family:VisualFX.theme==4?"Georgia":(VisualFX.theme==5 || VisualFX.theme==8)?"Consolas":"Segoe UI";font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 5px; width: parent.width - 10px; height: parent.height; overflow: elide; text: root.text; color: root.enabled ? Theme.text-soft : Theme.muted; font-family:VisualFX.theme==4?"Georgia":(VisualFX.theme==5 || VisualFX.theme==8)?"Consolas":"Segoe UI";font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: root.enabled; mouse-cursor: root.enabled ? pointer : default; clicked => { click-flash.fire(); root.clicked(); } }
     click-flash := ClickBurst {
         // Keep the burst inside the two diagonal corner cuts as well as the button bounds.
@@ -251,11 +250,11 @@ component QuietButton inherits Rectangle {
         width: parent.width;
         height: parent.height;
         face: !root.enabled ? Theme.background-alt-glass : area.pressed ? Theme.panel-hover-glass
-            : area.has-hover ? Theme.surface-hover-glass : transparent;
+            : area.has-hover ? Theme.surface-hover-glass : Theme.layer.with-alpha(0.48);
         line: root.enabled && area.has-hover ? Theme.border-strong : Theme.border;
     }
 
-    Text { text: root.text; color: root.enabled ? root.foreground : Theme.muted; font-family:VisualFX.theme==4?"Georgia":(VisualFX.theme==5 || VisualFX.theme==8)?"Consolas":"Segoe UI";font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 5px; width: parent.width - 10px; height: parent.height; overflow: elide; text: root.text; color: root.enabled ? root.foreground : Theme.muted; font-family:VisualFX.theme==4?"Georgia":(VisualFX.theme==5 || VisualFX.theme==8)?"Consolas":"Segoe UI";font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     area := TouchArea { enabled: root.enabled; mouse-cursor: root.enabled ? pointer : default; clicked => { click-flash.fire(); root.clicked(); } }
     click-flash := ClickBurst {
         // Keep the burst inside the two diagonal corner cuts as well as the button bounds.
@@ -290,7 +289,33 @@ component NavActivation inherits FocusScope {
     }
 }
 
+component PageHeading inherits Rectangle {
+    in property <image> glyph;
+    in property <string> title;
+    in property <string> subtitle;
+    x: 32px; y: 20px; height: 66px;
+    Rectangle {
+        x: 0px; width: 58px; height: 58px; y: 4px; border-radius: 17px;
+        background: Theme.accent.with-alpha(0.13);
+        border-width: 1px; border-color: Theme.accent.with-alpha(0.24);
+        Image { x: 14px; y: 14px; width: 30px; height: 30px; colorize: Theme.accent; source: root.glyph; }
+    }
+    Text {
+        x: 75px; y: root.subtitle == "" ? 10px : 0px; width: parent.width - 75px;
+        text: root.title; color: Theme.text; font-size: 30px; font-weight: 700;
+        font-family: VisualFX.theme == 4 ? "Georgia" : (VisualFX.theme == 5 || VisualFX.theme == 8) ? "Consolas" : "Segoe UI";
+        overflow: elide;
+    }
+    if root.subtitle != "": Text {
+        x: 76px; y: 42px; width: parent.width - 76px; text: root.subtitle;
+        color: Theme.text-soft; font-size: 13px; overflow: elide;
+    }
+}
+
 component TopTab inherits Rectangle {
+    in property <image> glyph;
+    in property <bool> navigation: false;
+    property <bool> with-icon: root.glyph.width > 0 && (root.navigation || root.width > caption.preferred-width + 43px);
     in property <bool> enabled: true;
     in property <string> label;
     in property <string> badge: "";
@@ -306,19 +331,45 @@ component TopTab inherits Rectangle {
     accessible-checked: root.active;
     accessible-action-default => { if root.enabled { root.clicked(); } }
     opacity: root.enabled ? 1 : 0.50;
-    ButtonChrome {
+    if VisualFX.theme != 0 && !root.navigation: ButtonChrome {
         width: parent.width; height: parent.height;
         face: area.pressed ? Theme.surface-hover-glass : root.active ? Theme.panel-hover-glass : area.has-hover ? Theme.surface-hover-glass : Theme.surface-glass;
-        line: keys.has-focus || root.active ? Theme.primary : area.has-hover ? Theme.border-strong : Theme.border;
+        line: keys.has-focus || root.active ? Theme.accent : area.has-hover ? Theme.border-strong : Theme.border;
         pressed: area.pressed;
     }
-    Text {
-        x: 8px; width: parent.width - 16px; height: parent.height;
+    if VisualFX.theme == 0 || root.navigation: Rectangle {
+        width: parent.width; height: parent.height;
+        border-radius: 12px;
+        background: root.active ? Theme.accent.with-alpha(area.pressed ? 0.21 : 0.14)
+            : area.has-hover ? Theme.surface-hover-glass : root.navigation ? transparent : Theme.layer.with-alpha(0.56);
+        border-width: 1px;
+        border-color: keys.has-focus ? Theme.accent : root.active ? Theme.accent.with-alpha(0.24) : transparent;
+        animate background, border-color { duration: Studio.motion ? 155ms : 0ms; easing: ease-out; }
+        Rectangle {
+            x: root.navigation ? 0px : (parent.width - self.width) / 2;
+            y: root.navigation ? (parent.height - self.height) / 2 : parent.height - self.height;
+            height: root.navigation ? (root.active ? 23px : 0px) : 3px;
+            width: root.navigation ? 3px : (root.active ? min(parent.width * 0.56, 76px) : 0px);
+            border-radius: 1.5px; background: Theme.accent;
+            animate width, height { duration: Studio.motion ? 155ms : 0ms; easing: ease-out; }
+        }
+    }
+    if root.with-icon: Image {
+        x: root.navigation ? 15px : max(8px, (parent.width - caption.preferred-width - 25px) / 2);
+        y: (parent.height - self.height) / 2;
+        width: root.navigation ? 19px : 17px; height: self.width;
+        source: root.glyph;
+        colorize: root.active ? Theme.accent : Theme.text-soft;
+    }
+    caption := Text {
+        x: root.navigation ? 45px : root.with-icon ? 25px : 0px;
+        width: parent.width - self.x - (root.navigation ? 8px : 0px); height: parent.height;
         y: area.pressed && VisualFX.motion ? 1px : 0px;
         animate y { duration: VisualFX.motion ? 80ms : 0ms; easing: ease-out; }
         text: root.badge == "" ? root.label : root.label + "  " + root.badge;
-        color: root.active || area.has-hover ? Theme.text : Theme.text-soft;
-        font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+        color: root.active ? Theme.accent : area.has-hover ? Theme.text : Theme.text-soft;
+        font-size: root.navigation || root.glyph.width > 0 ? 13px : 12px; font-weight: 600;
+        horizontal-alignment: root.navigation ? left : center; vertical-alignment: center;
         overflow: elide;
     }
     area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
@@ -344,9 +395,9 @@ component ToggleSwitch inherits Rectangle {
     width: 48px;
     height: 26px;
     border-radius: 13px;
-    background: checked ? Theme.primary : Theme.surface-hover-glass;
+    background: checked ? Theme.accent : Theme.surface-hover-glass;
     border-width: 1px;
-    border-color: switch-area.has-hover || checked ? Theme.primary-hover : Theme.border-strong;
+    border-color: switch-area.has-hover || checked ? Theme.accent : Theme.border-strong;
     opacity: root.enabled ? 1 : 0.65;
     animate background, border-color { duration: VisualFX.motion ? 140ms : 0ms; easing: ease-out; }
     Rectangle { x: root.checked ? 23px : 3px; y: 3px; width: 20px; height: 20px; border-radius: 10px; background: root.checked ? Theme.primary-text : Theme.muted; animate x { duration: VisualFX.motion ? 150ms : 0ms; easing: ease-out; } animate background { duration: VisualFX.motion ? 150ms : 0ms; } }
@@ -411,20 +462,22 @@ component AccentSwatch inherits Rectangle {
     in property <bool> selected: false;
     callback clicked;
     height: 54px;
-    border-radius: 13px;
+    border-radius: 12px;
     background: area.has-hover ? Theme.surface-hover-glass : Theme.surface-glass;
     border-width: selected ? 2px : 1px;
-    border-color: selected ? swatch : Theme.border;
+    border-color: selected ? swatch : area.has-hover ? swatch.with-alpha(0.65) : Theme.border;
+    animate border-color, background { duration: Studio.motion ? 140ms : 0ms; }
     Rectangle {
-        x: 9px; y: 9px; width: 34px; height: 34px; border-radius: 10px;
-        background: root.swatch;
-        border-width: 1px;
-        border-color: root.selected ? Theme.text : root.swatch;
-        if root.selected: Text { text: "✓"; color: #ffffff; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; border-radius: 10px;
+        background: @linear-gradient(90deg, root.swatch.with-alpha(root.selected ? 0.24 : 0.1), root.swatch.with-alpha(0.0));
     }
-    Text { x: 51px; y: 9px; width: parent.width - 60px; text: root.name; color: Theme.text; font-size: 12px; font-weight: 600; overflow: elide; }
-    Text { x: 51px; y: 29px; width: parent.width - 60px; text: root.selected ? @tr("Selected") : @tr("Apply"); color: root.selected ? root.swatch : Theme.muted; font-size: 9px; font-weight: 600; overflow: elide; }
-    area := TouchArea { clicked => { root.clicked(); } }
+    Rectangle { x: 14px; y: 12px; width: 30px; height: 30px; border-radius: 10px; background: root.swatch; }
+    Text { x: 57px; width: parent.width - 105px; height: parent.height; text: root.name; color: Theme.text; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    if root.selected: Text { x: parent.width - 38px; width: 28px; height: parent.height; text: "✓"; color: root.swatch; font-size: 19px; font-weight: 700; vertical-alignment: center; }
+    accessible-role: button;
+    accessible-label: root.name + " " + (root.selected ? @tr("Selected") : @tr("Apply"));
+    accessible-action-default => { root.clicked(); }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
 component NavItem inherits Rectangle {
@@ -457,43 +510,6 @@ component NavItem inherits Rectangle {
         }
         Image { x: 14px; y: (parent.height - self.height) / 2; width: 19px; height: 19px; colorize: root.active ? Theme.primary : Theme.text-soft; source: root.icon; }
         Text { x: 42px; width: parent.width - 52px; height: parent.height; text: root.label; color: root.active || area.has-hover ? Theme.text : Theme.text-soft; font-size: 13px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-    }
-    area := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); click-flash.fire(); root.clicked(); } }
-    keys := NavActivation { activate => { root.clicked(); } }
-    click-flash := ClickBurst { width: parent.width; height: parent.height; cx: area.mouse-x; cy: area.mouse-y; }
-}
-
-component ProfileButton inherits Rectangle {
-    in property <image> head;
-    in property <string> name;
-    in property <bool> active;
-    callback clicked;
-    height: 56px; background: transparent;
-    forward-focus: keys;
-    accessible-role: button;
-    accessible-label: root.name + " · " + @tr("Profile & skin →");
-    accessible-action-default => { root.clicked(); }
-    Rectangle {
-        width: parent.width; height: parent.height;
-        background: transparent;
-        transform-origin: { x: self.width / 2, y: self.height / 2 };
-        transform-scale: area.pressed && VisualFX.motion ? 0.98 : 1;
-        animate transform-scale { duration: VisualFX.motion ? 85ms : 0ms; easing: ease-out; }
-        ButtonChrome {
-            width: parent.width; height: parent.height;
-            face: area.pressed ? Theme.panel-hover-glass : area.has-hover || root.active ? Theme.surface-hover-glass : Theme.panel-glass;
-            line: keys.has-focus || area.has-hover || root.active ? Theme.primary : Studio.profile == 2 ? #e9c878 : Theme.border;
-            pressed: area.pressed;
-        }
-        Rectangle {
-            x: 12px; y: (parent.height - self.height) / 2; width: 32px; height: 32px;
-            background: Theme.surface-glass;
-            border-radius: Studio.profile == 1 ? 16px : Studio.profile == 2 ? 3px : 7px;
-            clip: true;
-            Image { width: parent.width; height: parent.height; source: root.head.width > 0 ? root.head : @image-url("../assets/default-head.svg"); image-fit: contain; }
-        }
-        Text { x: 53px; y: 9px; width: parent.width - 64px; height: 21px; text: root.name; color: Theme.text; font-size: 13px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-        Text { x: 53px; y: 30px; width: parent.width - 64px; height: 17px; text: @tr("Profile & skin →"); color: Theme.text-soft; font-size: 10px; vertical-alignment: center; overflow: elide; }
     }
     area := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); click-flash.fire(); root.clicked(); } }
     keys := NavActivation { activate => { root.clicked(); } }
@@ -536,8 +552,7 @@ component BuildCard inherits Rectangle {
     animate border-color { duration: VisualFX.motion ? 140ms : 0ms; easing: ease-out; }
     clip: true;
     Rectangle { x: 1px; y: 1px; width: root.compact ? 112px : parent.width - 2px; height: parent.height - 2px; background: Theme.surface-hover-glass; clip: true;
-        Image { width: parent.width; height: parent.height; source: root.item.cover.width > 0 ? root.item.cover : @image-url("../assets/library-card.svg"); image-fit: cover; opacity: 0.24; }
-        Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.item.cover.width > 0 ? root.item.cover : @image-url("../assets/library-card.svg"); image-fit: contain; }
+        Image { width: parent.width; height: parent.height; source: root.item.cover.width > 0 ? root.item.cover : @image-url("../assets/library-card.svg"); image-fit: cover; }
         Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: @linear-gradient(180deg, #08111c12 0%, #08111c20 36%, #08111cba 67%, #08111cee 100%); }
     }
     if Studio.cards == 1 || Studio.cards == 3: Rectangle { x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; border-radius: Studio.cards == 3 ? 20px : 1px; border-width: 1px; border-color: Theme.primary.with-alpha(0.45); background: transparent; }
@@ -591,8 +606,7 @@ component InstalledRow inherits Rectangle {
     border-color: area.has-hover ? Theme.border-strong : Theme.border;
     Rectangle { x: 12px; y: 14px; width: 42px; height: 42px; border-radius: 10px; background: Theme.surface-hover-glass; clip: true;
         if root.icon.width > 0: Image { width: parent.width; height: parent.height; source: root.icon; image-fit: cover; }
-        if root.icon.width == 0: Rectangle { x: 7px; y: 8px; width: 28px; height: 9px; border-radius: 2px; background: Theme.primary; }
-        if root.icon.width == 0: Rectangle { x: 7px; y: 17px; width: 28px; height: 17px; border-radius: 2px; background: #5d4833; }
+        if root.icon.width == 0: Image { x: 9px; y: 9px; width: 24px; height: 24px; source: @image-url("../assets/workspace/mods.svg"); colorize: Theme.accent; }
     }
     Text { x: 66px; y: 12px; width: root.can-update || root.toggleable ? parent.width - 80px : root.can-delete ? parent.width - 154px : parent.width - 80px; text: root.title; color: Theme.text; font-size: 13px; font-weight: 600; overflow: elide; }
     Text { x: 66px; y: 34px; width: root.can-update || root.toggleable ? parent.width - 80px : root.can-delete ? parent.width - 154px : parent.width - 80px; text: root.detail; color: root.pending ? Theme.warning : Theme.muted; font-size: 10px; overflow: elide; }
@@ -640,15 +654,14 @@ component CatalogTile inherits Rectangle {
     border-width: 1px;
     animate background, border-color { duration: VisualFX.motion ? 140ms : 0ms; easing: ease-out; }
     border-color: item.pending ? Theme.warning : item.installed ? Theme.primary : area.has-hover ? Theme.border-strong : Theme.border;
-    Rectangle { x: 17px; y: 19px; width: 58px; height: 58px; border-radius: 15px; background: Theme.surface-hover-glass; clip: true;
+    Rectangle { x: 17px; y: 30px; width: 58px; height: 58px; border-radius: 15px; background: Theme.surface-hover-glass; clip: true;
         if item.icon.width > 0: Image { width: parent.width; height: parent.height; source: item.icon; image-fit: cover; }
-        if item.icon.width == 0: Rectangle { x: 11px; y: 11px; width: 36px; height: 12px; border-radius: 3px; background: Theme.primary; }
-        if item.icon.width == 0: Rectangle { x: 11px; y: 23px; width: 36px; height: 24px; border-radius: 3px; background: #654d35; }
+        if item.icon.width == 0: Image { x: 13px; y: 13px; width: 32px; height: 32px; source: @image-url("../assets/workspace/packs.svg"); colorize: Theme.accent; }
     }
-    Text { x: 90px; y: 15px; width: parent.width - 225px; text: item.title; color: Theme.text; font-size: 17px; font-weight: 600; overflow: elide; }
-    Text { x: 90px; y: 40px; width: parent.width - 225px; height: 34px; text: item.description; color: Theme.muted; font-size: 11px; wrap: word-wrap; overflow: elide; }
-    Text { x: 90px; y: 84px; width: parent.width - 225px; text: item.meta + (item.pending ? @tr("  •  QUEUED") : item.installed ? @tr("  •  INSTALLED") : ""); color: item.pending ? Theme.warning : item.installed ? Theme.primary : Theme.muted; font-size: 10px; overflow: elide; }
-    if !root.busy: Rectangle { x: parent.width - 132px; y: 40px; width: 114px; height: 38px; border-radius: 12px; background: item.pending ? (queue-area.has-hover ? Theme.danger-hover-glass : Theme.danger-surface-glass) : item.installed ? (remove-area.has-hover ? Theme.danger-hover-glass : Theme.danger-surface-glass) : (action-area.has-hover ? Theme.primary-hover : Theme.primary); border-width: 1px; border-color: item.pending || item.installed ? Theme.danger-border : Theme.primary;
+    Text { x: 90px; y: 15px; width: parent.width - (root.busy ? 262px : 232px); text: item.title; color: Theme.text; font-size: 17px; font-weight: 600; overflow: elide; }
+    Text { x: 90px; y: 42px; width: parent.width - (root.busy ? 262px : 232px); height: 34px; text: item.description; color: Theme.text-soft; font-size: 12px; wrap: word-wrap; overflow: elide; }
+    Text { x: 90px; y: 84px; width: parent.width - (root.busy ? 262px : 232px); text: item.meta + (item.pending ? @tr("  •  QUEUED") : item.installed ? @tr("  •  INSTALLED") : ""); color: item.pending ? Theme.warning : item.installed ? Theme.primary : Theme.muted; font-size: 11px; overflow: elide; }
+    if !root.busy: Rectangle { x: parent.width - 132px; y: 40px; width: 114px; height: 38px; border-radius: 12px; background: item.pending ? (queue-area.has-hover ? Theme.danger-hover-glass : Theme.danger-surface-glass) : item.installed ? (remove-area.has-hover ? Theme.danger-hover-glass : Theme.danger-surface-glass) : (action-area.has-hover ? Theme.accent.brighter(0.08) : Theme.accent); border-width: 1px; border-color: item.pending || item.installed ? Theme.danger-border : Theme.accent;
         animate background, border-color { duration: VisualFX.motion ? 120ms : 0ms; easing: ease-out; }
         Text { text: root.action-text; color: item.pending || item.installed ? Theme.text : Theme.primary-text; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
         action-area := TouchArea { mouse-cursor: pointer; enabled: !item.installed && !item.pending; clicked => { root.action(); } }
@@ -716,8 +729,8 @@ component StatCard inherits Rectangle {
     background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
     border-width: 1px;
     border-color: Theme.border;
-    Text { x: 16px; y: 12px; text: root.value; color: Theme.primary; font-size: 20px; font-weight: 600; }
-    Text { x: 16px; y: 42px; text: root.label; color: Theme.muted; font-size: 12px; font-weight: 600; }
+    Text { x: 16px; y: 12px; width: parent.width - 32px; text: root.value; overflow: elide; color: Theme.accent; font-size: 20px; font-weight: 600; }
+    Text { x: 16px; y: 42px; width: parent.width - 32px; text: root.label; overflow: elide; color: Theme.muted; font-size: 12px; font-weight: 600; }
 }
 
 component PlayingButton inherits Rectangle {
@@ -1003,7 +1016,7 @@ export component MainWindow inherits Window {
     callback finish-setup();
     callback open-setup();
     pure callback setup-valid-name(string) -> bool;
-    property <int> skin-columns: max(2,min(10,floor((canvas.width - 290px) / 230px)));
+    property <int> skin-columns: max(2,min(10,floor((content-stage.width - 100px) / 230px)));
     property <int> gallery-columns: root.width < 1320px ? 2 : 3;
     out property <int> displayed-page: page-motion.shown;
     out property <float> navigation-reveal: page-motion.reveal;
@@ -1134,7 +1147,7 @@ export component MainWindow inherits Window {
     in-out property <bool> light-controls: false;
     changed light-controls => { Palette.color-scheme = root.light-controls ? ColorScheme.light : ColorScheme.dark; }
     init => { Palette.color-scheme = root.light-controls ? ColorScheme.light : ColorScheme.dark; }
-    title: "ImLauncher 0.2 · Beta 20";
+    title: "ImLauncher " + root.launcher-version;
     preferred-width: 1440px;
     preferred-height: 860px;
     min-width: 1100px;
@@ -1218,7 +1231,7 @@ export component MainWindow inherits Window {
     in-out property <string> active-instance-path: "";
     in-out property <int> page: 0;
     in-out property <bool> journal-catalog: false;
-    changed page => { Studio.visible = root.page == 14; }
+    changed page => { Studio.visible = root.page == 14; root.navigation-open = false; root.home-status = false; }
     in-out property <int> previous-page: 0;
     in-out property <image> instance-more-cover;
     in-out property <[PackContentRow]> pack-content-rows;
@@ -1686,9 +1699,63 @@ export component MainWindow inherits Window {
     callback apply-catalog-skin(string, string, string);
 
 
+    // The home selection is independent of the filtered grid and the open editor.
+    in-out property <int> panorama-index: 0;
+    out property <string> panorama-id: root.library-all-items.length == 0 ? "" : root.library-all-items[min(root.library-all-items.length - 1,max(0,root.panorama-index))].id;
+    in-out property <image> panorama-image;
+    in-out property <string> panorama-image-id;
+    in-out property <bool> panorama-all: false;
+    in-out property <bool> panorama-friends-online;
+    property <bool> home: root.displayed-page == 0 && !root.panorama-all;
+    property <bool> navigation-open: false;
+    property <bool> home-status: false;
+    property <length> header-h: clamp(canvas.height * 0.07, 52px, 72px);
+    property <color> home-accent: Theme.primary == #a4e3ad || Theme.primary == #70e05a ? #61f5ba : Theme.primary;
+    callback request-panorama(string);
+    changed panorama-id => { root.request-panorama(root.panorama-id); }
+    changed status-text => {
+        if root.home && root.status-text != "" { root.home-status = true; }
+    }
+    hide-home-status := Timer { interval: 4500ms; running: root.home-status; triggered => { root.home-status = false; } }
+    function navigate(destination: int) {
+        root.navigation-open = false;
+        if destination == 0 { root.panorama-all = false; }
+        if destination == 10 && root.page != 10 { root.previous-page = root.page; }
+        root.page = destination;
+        if destination == 2 {
+            root.content-kind = "modpack"; root.catalog-loading = true;
+            root.search-catalog(root.modpack-query,root.modpack-minecraft,root.modpack-loader,"modpack",root.modpack-category,root.modpack-sort,"Любое");
+        }
+        if destination == 5 { root.refresh-friends(); }
+        if destination == 10 { root.refresh-profile(); }
+        if destination == 11 {
+            root.gallery-cover-mode = false; root.gallery-instance = "Все сборки"; root.gallery-query = ""; root.gallery-period = "За всё время";
+            root.gallery-format = "Все форматы"; root.gallery-favorites-only = false; root.gallery-limit = 60; root.refresh-screenshots();
+        }
+        if destination == 12 { root.refresh-normal-servers(); }
+        if destination == 14 { Studio.tab = 0; }
+        if destination == 16 { root.refresh-imcraft(); }
+    }
+    function show-instance(card: InstanceCard) {
+        root.active-instance-id = card.id; root.instance-loading-title = card.title;
+        root.instance-loading = true; root.instance-open-error = ""; root.page = 1;
+        root.instance-section = 0; root.content-kind = "mod"; root.open-instance(card.id);
+    }
+    function play-card(card: InstanceCard) {
+        if !root.minecraft-running && !root.launch-busy && card.id != "" {
+            root.active-instance-id = card.id; root.active-instance-name = card.title;
+            root.active-instance-meta = card.meta; root.active-instance-cover = card.cover;
+            root.launch-instance(card.id);
+        }
+    }
+    function more-for(card: InstanceCard) {
+        root.instance-more-id = card.id; root.instance-more-name = card.title;
+        root.instance-more-cover = card.cover; root.instance-more-open = true;
+    }
+
     property <float> ui-scale: 1.0;
-    out property <int> library-columns: Studio.library == 3 ? 1 : Studio.library == 4 ? max(1,min(3,floor((canvas.width - 254px) / 550px))) : Studio.library == 5 ? max(2,min(6,floor((canvas.width - 254px) / 280px))) : Studio.library == 2 ? max(2,min(8,floor((canvas.width - 254px) / 220px))) : Studio.library == 1 ? max(1,min(4,floor((canvas.width - 254px) / 470px))) : max(1,min(8,ceil((canvas.width - 254px) / 440px)));
-    out property <length> library-card-width: (canvas.width - 254px - (root.library-columns - 1) * 16px) / root.library-columns;
+    out property <int> library-columns: Studio.library == 3 ? 1 : Studio.library == 4 ? max(1,min(3,floor((content-stage.width - 72px) / 550px))) : Studio.library == 5 ? max(2,min(6,floor((content-stage.width - 72px) / 280px))) : Studio.library == 2 ? max(2,min(8,floor((content-stage.width - 72px) / 220px))) : Studio.library == 1 ? max(1,min(4,floor((content-stage.width - 72px) / 470px))) : max(1,min(8,ceil((content-stage.width - 72px) / 440px)));
+    out property <length> library-card-width: (content-stage.width - 72px - (root.library-columns - 1) * 16px) / root.library-columns;
     out property <length> library-card-height: Studio.library == 3 ? 112px : Studio.library == 4 ? max(290px,root.library-card-width * 0.49) : Studio.library == 5 ? root.library-card-width * 1.08 : Studio.library == 2 ? root.library-card-width * 1.35 : Studio.library == 1 ? max(280px,root.library-card-width * 0.66) : max(202px,root.library-card-width * 9 / 16);
     in-out property <bool> instance-loading: false;
     in-out property <string> instance-loading-title;
@@ -1712,8 +1779,8 @@ export component MainWindow inherits Window {
         transform-origin: { x: 0px, y: 0px };
         transform-scale: root.ui-scale;
 
-    // User background stays behind all pages. Cover is the default so any
-    // picture is cropped to the launcher canvas instead of being distorted.
+    if !root.home && root.displayed-page != 0: Rectangle { width: canvas.width; height: canvas.height;
+    // Keep the user's global background behind the workspace pages.
     if root.custom-background-enabled && root.custom-background.width > 0: Image {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         source: root.custom-background;
@@ -1724,52 +1791,68 @@ export component MainWindow inherits Window {
         background: Theme.background;
         opacity: root.setting-background-dim / 100.0;
     }
-    // Lightweight ambient accents keep flat screens from feeling monotonous.
-    LivingBackdrop { width: parent.width; height: parent.height; kind: Studio.palette == 0 ? 1 : Studio.palette; artwork: !root.custom-background-enabled; strength: root.custom-background-enabled ? Studio.intensity / 500.0 : min(1,(Studio.palette == 0 ? 0.52 : 0.96) * Studio.intensity / 70.0); }
-    Ornament { x: 190px; width: parent.width - 190px; height: parent.height; accent: Theme.primary; opacity: Studio.intensity / 100.0; }
-    Rectangle { x: -120px; y: -140px; width: 430px; height: 430px; border-radius: 215px; background: Theme.primary; opacity: root.custom-background-enabled ? 0.035 : 0.055; }
-    Rectangle { x: parent.width - 300px; y: 90px; width: 390px; height: 390px; border-radius: 195px; background: Theme.cyan; opacity: root.custom-background-enabled ? 0.025 : 0.04; }
-    Rectangle { x: parent.width / 2 - 180px; y: parent.height - 190px; width: 360px; height: 300px; border-radius: 150px; background: Theme.violet; opacity: root.custom-background-enabled ? 0.018 : 0.03; }
+    // Continue the selected landscape behind workspace pages. A custom backdrop or
+    // a Studio theme still takes precedence.
+    if !root.custom-background-enabled && Studio.palette == 0: Rectangle {
+        width: parent.width; height: parent.height;
+        Image { width: parent.width; height: parent.height; source: root.displayed-page == 1 && root.active-instance-cover.width > 0 ? root.active-instance-cover : root.panorama-image; image-fit: cover; }
+        Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(180deg, Theme.background.with-alpha(0.5), Theme.background.with-alpha(0.86) 55%, Theme.background.with-alpha(0.97)); }
+        Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(90deg, Theme.background.with-alpha(0.86), Theme.background.with-alpha(0.02) 76%); }
+    }
+    if Studio.palette != 0: LivingBackdrop { width: parent.width; height: parent.height; kind: Studio.palette == 0 ? 1 : Studio.palette; artwork: !root.custom-background-enabled; strength: root.custom-background-enabled ? Studio.intensity / 500.0 : min(1,(Studio.palette == 0 ? 0.52 : 0.96) * Studio.intensity / 70.0); }
+    Ornament { x: 0px; width: parent.width; height: parent.height; accent: Theme.primary; opacity: Studio.intensity / 100.0; }
 
-    Rectangle { x: 0px; y: 0px; width: 190px; height: parent.height; background: Theme.background-alt-glass;
-        Rectangle { x: 189px; width: 1px; height: parent.height; background: Theme.border; opacity: 0.6; }
-        Image { x: 22px; y: 28px; width: 38px; height: 38px; source: @image-url("../assets/imlauncher.png"); image-fit: contain; }
-        Text { x: 70px; y: 31px; text: "ImLauncher"; color: Theme.text; font-size: 17px; font-weight: 600; }
-        Text { x: 71px; y: 53px; text: "MINECRAFT · 0.2"; color: Theme.muted; font-size: 8px; letter-spacing: 1px; }
-        ScrollView { x: 12px; y: 96px; width: parent.width - 24px; height: max(180px, parent.height - 250px);
-        VerticalLayout { width: 164px; spacing: 6px; padding: 0px;
-            Text { height: 22px; text: @tr("PLAY"); color: Theme.muted; font-size: 9px; vertical-alignment: center; }
-            NavItem { label: @tr("Library"); icon: @image-url("../assets/nav/library.svg"); active: root.page == 0 || root.page == 1; clicked => { root.page = 0; } }
-            NavItem { label: @tr("Catalog"); icon: @image-url("../assets/nav/catalog.svg"); active: root.page == 2; clicked => { root.page = 2; root.content-kind = "modpack"; root.catalog-loading = true; root.search-catalog(root.modpack-query,root.modpack-minecraft,root.modpack-loader,"modpack",root.modpack-category,root.modpack-sort,"Любое"); } }
-            NavItem { label: "ImCraft"; icon: @image-url("../assets/nav/imcraft.svg"); active: root.page == 16; clicked => { root.page = 16; root.refresh-imcraft(); } }
-            Text { height: 22px; text: @tr("COMMUNITY"); color: Theme.muted; font-size: 9px; vertical-alignment: center; }
-            NavItem { label: @tr("Friends & LAN"); icon: @image-url("../assets/nav/friends.svg"); active: root.page == 5; clicked => { root.page = 5; root.refresh-friends(); } }
-            NavItem { label: @tr("Servers"); icon: @image-url("../assets/nav/servers.svg"); active: root.page == 12 || root.page == 13 || root.page == 8 || root.page == 9; clicked => { root.page = 12; root.refresh-normal-servers(); } }
-            Text { height: 22px; text: @tr("CREATE"); color: Theme.muted; font-size: 9px; vertical-alignment: center; }
-            NavItem { label: @tr("Screenshots"); icon: @image-url("../assets/nav/gallery.svg"); active: root.page == 11; clicked => { root.gallery-cover-mode = false; root.gallery-instance = "Все сборки"; root.gallery-query = ""; root.gallery-period = "За всё время"; root.gallery-format = "Все форматы"; root.gallery-favorites-only = false; root.gallery-limit = 60; root.page = 11; root.refresh-screenshots(); } }
-            NavItem { label: Studio.hidden ? @tr("Studio") : @tr("Studio & arcade"); icon: @image-url("../assets/nav/atelier.svg"); active: root.page == 14; clicked => { root.page = 14; Studio.tab = 0; } }
-        }
-        }
-        Rectangle { x: 22px; y: parent.height - 143px; width: parent.width - 44px; height: 1px; background: Theme.border; }
-        NavItem { x: 12px; y: parent.height - 126px; width: parent.width - 24px; label: @tr("Settings"); icon: @image-url("../assets/nav/settings.svg"); active: root.page == 6; clicked => { if root.page != 6 { root.page = 6; } } }
-        if root.update-ready: Rectangle { x: parent.width - 30px; y: parent.height - 111px; width: 7px; height: 7px; border-radius: 4px; background: Theme.primary; }
-        ProfileButton { x: 12px; y: parent.height - 70px; width: parent.width - 24px;
-            head: root.profile-head-preview; name: root.launch-profile-name; active: root.page == 10 || root.page == 15;
-            clicked => { if root.page != 10 { root.previous-page = root.page; root.page = 10; } root.refresh-profile(); }
-        }
 
     }
-    content-stage := Rectangle { x: 190px + (1 - page-motion.reveal) * 14px; y: (1 - page-motion.reveal) * 6px; width: parent.width - 190px; height: parent.height - 32px; background: transparent; opacity: page-motion.reveal;
+
+    if root.displayed-page == 0 && root.panorama-all: Rectangle {
+        width: canvas.width; height: canvas.height;
+        Image { width: parent.width; height: parent.height; source: root.custom-background-enabled && root.custom-background.width > 0 ? root.custom-background : root.panorama-image; image-fit: cover; }
+        Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(180deg, Theme.background.with-alpha(0.77), Theme.background.with-alpha(0.94)); }
+    }
+    if root.home: Panorama {
+        width: canvas.width; height: canvas.height;
+        opacity: page-motion.reveal; cards: root.library-all-items; selected: root.panorama-index;
+        artwork: root.panorama-image; motion: Studio.motion; accent: root.home-accent;
+        button-text: root.home-accent == #61f5ba ? #06131b : Theme.primary-text;
+        busy: root.launch-busy; progress: root.launch-progress; stage: root.launch-stage; running: root.minecraft-running;
+        warning: root.library-load-warning;
+        can-play: root.content-operation-project == "" && !root.project-install-busy;
+        select(index) => { root.panorama-index = index; }
+        manage => { root.show-instance(root.library-all-items[root.panorama-index]); }
+        actions => { root.more-for(root.library-all-items[root.panorama-index]); }
+        play => { root.play-card(root.library-all-items[root.panorama-index]); }
+        all => { root.panorama-all = true; }
+        add => { root.page = 7; }
+        do-import => { root.page = 3; root.scan-launchers(); }
+    }
+    PanoramaBar {
+        x: 0px; y: 0px; width: canvas.width; height: root.header-h;
+        ink: root.home ? #ffffff : Theme.text;
+        background: root.home ? #0b132477 : Theme.background-alt-glass;
+        accent: root.home-accent;
+        head: root.profile-head-preview; profile: root.launch-profile-name;
+        motion: Studio.motion; page: root.page; menu-open: root.navigation-open;
+        update-ready: root.update-ready; has-online: root.panorama-friends-online;
+        navigate(destination) => { root.navigate(destination); }
+        more => { root.navigation-open = !root.navigation-open; }
+    }
+    content-stage := Rectangle {
+        x: (1 - page-motion.reveal) * 14px; y: root.header-h + (1 - page-motion.reveal) * 6px;
+        width: canvas.width; height: canvas.height - root.header-h - 32px;
+        visible: !root.home; background: transparent; opacity: page-motion.reveal;
     if root.displayed-page == 14: AtelierPage { width: parent.width; height: parent.height; head: root.profile-head-preview; play(id) => { root.launch-instance(id); } open(id) => { root.active-instance-id = id; root.page = 1; root.instance-loading = true; root.open-instance(id); } }
     if root.displayed-page == 15: SkinPage { width: parent.width; height: parent.height; back => { root.page = 10; root.refresh-profile(); } }
     if root.displayed-page == 16: Rectangle { width: parent.width; height: parent.height;
-        Text { x: 32px; y: 25px; text: "ImCraft"; color: Theme.text; font-size: 30px; font-weight: 600; }
-        Text { x: 33px; y: 69px; text: @tr("Your server. Your stories."); color: Theme.muted; font-size: 12px; }
+        PageHeading {
+            width: parent.width - 218px; glyph: @image-url("../assets/nav/imcraft.svg");
+            title: "ImCraft"; subtitle: @tr("Your server. Your stories.");
+        }
         QuietButton { x: parent.width - 154px; y: 31px; width: 122px; text: root.imcraft-checking ? @tr("Checking…") : @tr("Update"); enabled: !root.imcraft-busy && !root.imcraft-checking; clicked => { root.refresh-imcraft(); } }
         imcraft-scroll := ScrollView { x: 32px; y: 104px; width: parent.width - 64px; height: parent.height - 124px; content-width: imcraft-scroll.width;
             VerticalLayout { x: 0px; y: 0px; width: imcraft-scroll.width; spacing: 16px; padding: 0px;
                 Rectangle { height: root.height < 760px ? 142px : 168px; border-radius: 20px; clip: true; background: Theme.panel;
-                    Image { width: parent.width; height: parent.height; source: root.imcraft-cover.width > 0 ? root.imcraft-cover : @image-url("../assets/imcraft-world.svg"); image-fit: cover; }
+                    Image { width: parent.width; height: parent.height; source: root.imcraft-cover.width > 0 ? root.imcraft-cover : @image-url("../assets/panorama/01-thumb.jpg"); image-fit: cover; }
                     Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(90deg,Theme.background.with-alpha(0.94) 0%,Theme.background.with-alpha(0.72) 40%,Theme.background.with-alpha(0.04) 80%); }
                     Text { x: 24px; y: 18px; text: "MINECRAFT 1.21.8"; color: Theme.primary; font-size: 10px; letter-spacing: 1.5px; }
                     Text { x: 23px; y: 43px; text: @tr("A world to return to"); color: Theme.text; font-size: root.height < 760px ? 22px : 26px; font-weight: 600; }
@@ -1806,31 +1889,27 @@ export component MainWindow inherits Window {
         }
     }
     // LIBRARY · responsive cards, one primary action, secondary tools in context.
-    if root.displayed-page == 0: Rectangle {
+    if root.displayed-page == 0 && root.panorama-all: Rectangle {
         width: parent.width; height: parent.height;
-        Text { x: 32px; y: 28px; text: @tr("Library"); color: Theme.text; font-size: 30px; font-weight: 600; font-family: VisualFX.theme == 4 ? "Georgia" : (VisualFX.theme == 5 || VisualFX.theme == 8) ? "Consolas" : "Segoe UI"; }
-        Text { x: 33px; y: 71px; text: root.library-summary + " · " + (Studio.library == 1 ? @tr("Portals") : Studio.library == 2 ? @tr("Traveler’s shelf") : Studio.library == 3 ? @tr("Dashboard") : Studio.library == 4 ? @tr("update20" => "Cinema") : Studio.library == 5 ? @tr("update20" => "Mosaic") : @tr("World collection")); color: Theme.muted; font-size: 12px; }
+        PageHeading {
+            width: parent.width - 610px; glyph: @image-url("../assets/nav/library.svg");
+            title: @tr("panorama" => "All instances");
+            subtitle: root.library-summary + " · " + (Studio.library == 1 ? @tr("Portals") : Studio.library == 2 ? @tr("Traveler’s shelf") : Studio.library == 3 ? @tr("Dashboard") : Studio.library == 4 ? @tr("update20" => "Cinema") : Studio.library == 5 ? @tr("update20" => "Mosaic") : @tr("World collection"));
+        }
+        QuietButton { x: parent.width - 568px; y: 35px; width: 136px; text: "← " + @tr("panorama" => "Panorama"); clicked => { root.panorama-all = false; } }
         QuietButton { x: parent.width - 420px; y: 35px; width: 122px; text: @tr("Pick an instance"); clicked => { Studio.tab = 2; root.page = 14; } }
         QuietButton { x: parent.width - 286px; y: 35px; width: 110px; text: @tr("Import"); clicked => { root.page = 3; root.scan-launchers(); } }
         PrimaryButton { x: parent.width - 160px; y: 32px; width: 128px; text: @tr("+ Instance"); clicked => { root.page = 7; } }
-        if Studio.library == 0: Rectangle { x: 32px; y: 111px; width: parent.width - 64px; height: 174px; border-radius: 20px; clip: true; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
-            Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.active-instance-cover.width > 0 ? root.active-instance-cover : @image-url("../assets/library-landscape.svg"); image-fit: cover; }
-            Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: @linear-gradient(90deg, Theme.background.with-alpha(0.94) 0%, Theme.background.with-alpha(0.7) 34%, Theme.background.with-alpha(0.2) 65%, Theme.background.with-alpha(0) 100%); }
-            Text { x: 26px; y: 23px; text: root.active-instance-id == "" ? @tr("NEW ADVENTURE") : @tr("CONTINUE PLAYING"); color: Theme.primary; font-size: 10px; letter-spacing: 1.4px; }
-            Text { x: 26px; y: 51px; width: parent.width * 0.62; text: root.active-instance-id == "" ? @tr("Create your first instance") : root.active-instance-name; color: Theme.text; font-size: 25px; font-weight: 600; overflow: elide; }
-            Text { x: 27px; y: 91px; width: parent.width * 0.58; text: root.active-instance-id == "" ? @tr("Choose a Minecraft version and loader. ImLauncher will set up the rest.") : root.active-instance-meta; color: Theme.text-soft; font-size: 12px; overflow: elide; }
-            PrimaryButton { x: 26px; y: 123px; width: 172px; height: 36px; text: root.active-instance-id == "" ? @tr("Create instance  →") : root.launch-busy ? @tr("Preparing…") : @tr("Play  →"); enabled: !root.launch-busy; clicked => { if root.active-instance-id == "" { root.page = 7; } else { root.launch-instance(root.active-instance-id); } } }
-        }
-        Text { x: 33px; y: Studio.library == 0 ? 316px : 116px; text: @tr("Your instances"); color: Theme.text; font-size: 18px; font-weight: 600; }
-        AppLineEdit { x: parent.width - 420px; y: Studio.library == 0 ? 307px : 107px; width: 228px; height: 38px; text <=> root.library-query; placeholder-text: @tr("Find an instance"); edited => { root.filter-instances(root.library-query,root.library-loader-filter); } }
-        ComboBox { x: parent.width - 180px; y: Studio.library == 0 ? 307px : 107px; width: 148px; height: 38px; in property <[string]> choice-keys: ["Все","Fabric","Forge","NeoForge","Quilt","Vanilla"]; model: [@tr("All"), "Fabric", "Forge", "NeoForge", "Quilt", "Vanilla"]; current-index: root.library-loader-filter == "Fabric" ? 1 : root.library-loader-filter == "Forge" ? 2 : root.library-loader-filter == "NeoForge" ? 3 : root.library-loader-filter == "Quilt" ? 4 : root.library-loader-filter == "Vanilla" ? 5 : 0; selected(unused) => { root.library-loader-filter = self.choice-keys[self.current-index]; root.filter-instances(root.library-query,self.choice-keys[self.current-index]); } }
-        build-scroll := ScrollView { x: 32px; y: Studio.library == 0 ? 364px : 164px; width: parent.width - 64px; height: parent.height - (Studio.library == 0 ? 380px : 180px); content-width: build-scroll.width; content-height: max(build-scroll.height,Studio.library == 1 ? 348px + ceil(max(0,root.instances.length - 1) / root.library-columns) * (root.library-card-height + 18px) : ceil(root.instances.length / root.library-columns) * (root.library-card-height + 18px));
+        Text { x: 33px; y: 116px; text: @tr("Your instances"); color: Theme.text; font-size: 18px; font-weight: 600; }
+        AppLineEdit { x: parent.width - 420px; y: 107px; width: 228px; height: 38px; text <=> root.library-query; placeholder-text: @tr("Find an instance"); edited => { root.filter-instances(root.library-query,root.library-loader-filter); } }
+        ComboBox { x: parent.width - 180px; y: 107px; width: 148px; height: 38px; in property <[string]> choice-keys: ["Все","Fabric","Forge","NeoForge","Quilt","Vanilla"]; model: [@tr("All"), "Fabric", "Forge", "NeoForge", "Quilt", "Vanilla"]; current-index: root.library-loader-filter == "Fabric" ? 1 : root.library-loader-filter == "Forge" ? 2 : root.library-loader-filter == "NeoForge" ? 3 : root.library-loader-filter == "Quilt" ? 4 : root.library-loader-filter == "Vanilla" ? 5 : 0; selected(unused) => { root.library-loader-filter = self.choice-keys[self.current-index]; root.filter-instances(root.library-query,self.choice-keys[self.current-index]); } }
+        build-scroll := ScrollView { x: 32px; y: 164px; width: parent.width - 64px; height: parent.height - 180px; content-width: build-scroll.width; content-height: max(build-scroll.height,Studio.library == 1 ? 348px + ceil(max(0,root.instances.length - 1) / root.library-columns) * (root.library-card-height + 18px) : ceil(root.instances.length / root.library-columns) * (root.library-card-height + 18px));
             for item[i] in root.instances: BuildCard {
                 width: Studio.library == 1 && i == 0 ? build-scroll.width : root.library-card-width; height: Studio.library == 1 && i == 0 ? 330px : root.library-card-height; x: Studio.library == 1 && i == 0 ? 0px : mod(Studio.library == 1 ? i - 1 : i,root.library-columns) * (root.library-card-width + 16px); y: Studio.library == 1 && i == 0 ? 0px : (Studio.library == 1 ? 348px : 0px) + floor((Studio.library == 1 ? i - 1 : i) / root.library-columns) * (root.library-card-height + 18px);
-                item: item; selected: root.active-instance-id == item.id;
-                open => { root.active-instance-id = item.id; root.instance-loading-title = item.title; root.instance-loading = true; root.instance-open-error = ""; root.page = 1; root.instance-section = 0; root.content-kind = "mod"; root.open-instance(item.id); }
-                play => { root.active-instance-id = item.id; root.active-instance-name = item.title; root.active-instance-cover = item.cover; root.launch-instance(item.id); }
-                more => { root.instance-more-id = item.id; root.instance-more-name = item.title; root.instance-more-cover = item.cover; root.instance-more-open = true; }
+                item: item; selected: root.panorama-id == item.id;
+                open => { root.show-instance(item); }
+                play => { root.play-card(item); }
+                more => { root.more-for(item); }
             }
             if root.instances.length == 0: Rectangle { x: 0px; y: 0px; width: parent.width; height: 176px; border-radius: 18px; border-width: 1px; border-color: Theme.border; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
                 Text { x: 25px; y: 28px; text: root.library-all-items.length > 0 ? @tr("No instances match these filters") : root.library-load-warning != "" ? @tr("Some instance records need attention") : @tr("Your instances will appear here"); color: Theme.text; font-size: 19px; }
@@ -1842,8 +1921,11 @@ export component MainWindow inherits Window {
     if root.displayed-page == 11: Rectangle {
         width: parent.width; height: parent.height;
         property <int> columns: self.width < 1040px ? 2 : 3;
-        Text { x: 32px; y: 28px; text: root.gallery-cover-mode ? @tr("Choose a cover image") : @tr("World gallery"); color: Theme.text; font-size: 30px; font-weight: 600; font-family: VisualFX.theme == 4 ? "Georgia" : (VisualFX.theme == 5 || VisualFX.theme == 8) ? "Consolas" : "Segoe UI"; }
-        Text { x: 33px; y: 72px; text: root.gallery-cover-mode ? @tr("Select a screenshot to use as this instance’s cover") : @tr("Your Minecraft stories · ") + root.gallery-summary; color: Theme.muted; font-size: 12px; }
+        PageHeading {
+            width: parent.width - 220px; glyph: @image-url("../assets/nav/gallery.svg");
+            title: root.gallery-cover-mode ? @tr("Choose a cover image") : @tr("World gallery");
+            subtitle: root.gallery-cover-mode ? @tr("Select a screenshot to use as this instance’s cover") : @tr("Your Minecraft stories · ") + root.gallery-summary;
+        }
         QuietButton { x: parent.width - 158px; y: 32px; width: 126px; text: root.gallery-cover-mode ? @tr("variant-2" => "Cancel") : @tr("Update"); clicked => { if root.gallery-cover-mode { root.gallery-cover-mode = false; } else { root.filter-gallery(); } } }
         HorizontalLayout { x: 32px; y: 108px; width: parent.width - 64px; height: 40px; spacing: 10px;
             AppLineEdit { text <=> root.gallery-query; placeholder-text: @tr("Find a screenshot or instance"); accepted => { root.gallery-limit = 60; root.filter-gallery(); } }
@@ -1862,8 +1944,12 @@ export component MainWindow inherits Window {
                 favorite => { root.favorite-screenshot(shot.path); }
             }
             if root.screenshots.length == 0: Rectangle { x: 0px; y: 0px; width: parent.width; height: 220px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
-                Text { x: 30px; y: 58px; text: root.screenshots-loading ? @tr("Loading screenshots…") : @tr("No matching screenshots yet"); color: Theme.text; font-size: 20px; }
-                Text { x: 30px; y: 100px; width: parent.width - 60px; text: @tr("Take a screenshot with F2 in Minecraft or change the filters."); color: Theme.muted; font-size: 12px; }
+                Rectangle { x: parent.width * 0.53; width: parent.width * 0.47; height: parent.height; border-radius: 18px; clip: true;
+                    Image { width: parent.width; height: parent.height; source: @image-url("../assets/panorama/05-thumb.jpg"); image-fit: cover; }
+                    Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(90deg, Theme.deck, Theme.deck.with-alpha(0.0) 65%); }
+                }
+                Text { x: 30px; y: 58px; text: root.screenshots-loading ? @tr("Loading screenshots…") : @tr("No matching screenshots yet"); color: Theme.text; width: parent.width * 0.54; font-weight: 700; font-size: 22px; overflow: elide; }
+                Text { x: 30px; y: 100px; width: parent.width * 0.53; wrap: word-wrap; text: @tr("Take a screenshot with F2 in Minecraft or change the filters."); color: Theme.text-soft; font-size: 12px; }
             }
             if root.gallery-has-more: SecondaryButton { x: (gallery.width - 240px) / 2; y: ceil(root.screenshots.length / root.gallery-columns) * 254px; width: 240px; text: root.screenshots-loading ? @tr("Loading…") : @tr("Show more screenshots"); enabled: !root.screenshots-loading; clicked => { root.gallery-limit += 60; root.filter-gallery(); } }
         }
@@ -1874,33 +1960,35 @@ export component MainWindow inherits Window {
         x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent; clip: true;
         if Studio.menu == 1: Ornament { width: parent.width; height: parent.height; kind: 2; accent: Theme.primary; opacity: 0.4; }
         if Studio.menu == 2: Rectangle { x: 18px; y: 20px; width: 5px; height: parent.height - 40px; background: Theme.primary.with-alpha(0.45); }
-        Rectangle { x: 28px; y: 20px; width: parent.width - 56px; height: 60px; border-radius: Studio.menu == 1 ? 2px : Studio.menu == 2 ? 6px : 15px; background: Studio.menu == 2 ? Theme.panel-glass : Theme.background-alt-glass; border-width: 1px; border-color: Studio.menu > 0 ? Theme.primary.with-alpha(0.6) : Theme.border;
-            if Studio.menu == 2: QuietButton { x: parent.width - 434px; y: 11px; width: 132px; height: 38px; text: @tr("Installed"); clicked => { root.journal-catalog = false; } }
-            if Studio.menu == 2: QuietButton { x: parent.width - 294px; y: 11px; width: 132px; height: 38px; text: @tr("Catalog"); clicked => { root.journal-catalog = true; } }
-            Rectangle { x: 13px; y: 9px; width: 40px; height: 40px; border-radius: 9px; background: Theme.surface-hover-glass; border-width: 1px; border-color: Theme.border-strong;
-                Rectangle { x: 7px; y: 7px; width: 26px; height: 10px; border-radius: 3px; background: Theme.primary; }
-                Rectangle { x: 7px; y: 17px; width: 26px; height: 16px; border-radius: 3px; background: #765238; }
+        Rectangle { x: 28px; y: 17px; width: parent.width - 56px; height: 66px; border-radius: Studio.menu == 1 ? 2px : 15px; background: Theme.layer.with-alpha(0.78); border-width: 1px; border-color: Theme.border;
+            if Studio.menu == 2: QuietButton { x: parent.width - 434px; y: 14px; width: 132px; height: 38px; text: @tr("Installed"); clicked => { root.journal-catalog = false; } }
+            if Studio.menu == 2: QuietButton { x: parent.width - 294px; y: 14px; width: 132px; height: 38px; text: @tr("Catalog"); clicked => { root.journal-catalog = true; } }
+            Rectangle { x: 10px; y: 9px; width: 78px; height: 48px; border-radius: 10px; clip: true;
+                Image { width: parent.width; height: parent.height; source: root.active-instance-cover.width > 0 ? root.active-instance-cover : root.panorama-image; image-fit: cover; }
             }
-            Text { x: 65px; y: 7px; width: 250px; text: root.active-instance-name; color: Theme.text; font-size: 20px; font-weight: 600; overflow: elide; }
-            Text { x: 66px; y: 33px; width: 330px; text: root.active-instance-meta; color: Theme.muted; font-size: 10px; overflow: elide; }
-            QuietButton { x: parent.width - 154px; y: 11px; width: 136px; height: 38px; text: @tr("Actions •••"); clicked => { root.instance-more-id = root.active-instance-id; root.instance-more-name = root.active-instance-name; root.instance-more-open = true; } }
+            Text { x: 103px; y: 4px; width: parent.width - (Studio.menu == 2 ? 555px : 280px); text: root.active-instance-name; color: Theme.text; font-size: 24px; font-weight: 700; overflow: elide; }
+            Text { x: 104px; y: 38px; width: parent.width - (Studio.menu == 2 ? 555px : 280px); text: root.active-instance-meta; color: Theme.text-soft; font-size: 12px; overflow: elide; }
+            QuietButton { x: parent.width - 154px; y: 14px; width: 136px; height: 38px; text: @tr("Actions •••"); clicked => { root.instance-more-id = root.active-instance-id; root.instance-more-name = root.active-instance-name; root.instance-more-cover = root.active-instance-cover; root.instance-more-open = true; } }
         }
 
         HorizontalLayout { x: 28px; y: 90px; width: parent.width - 56px; height: 42px; spacing: 8px;
-            TopTab { width: 112px; label: @tr("Mods"); active: root.instance-section == 0; clicked => { root.catalog-scroll-y = 0px; root.instance-section = 0; root.content-kind = "mod"; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.search-query, root.search-minecraft, root.search-loader, "mod", root.mod-category, root.mod-sort, root.mod-environment); } }
-            TopTab { width: 132px; label: @tr("Resource packs"); active: root.instance-section == 1; clicked => { root.catalog-scroll-y = 0px; root.instance-section = 1; root.content-kind = "resourcepack"; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.search-query, root.search-minecraft, "", "resourcepack", root.resource-category, root.resource-sort, "Любое"); } }
-            TopTab { width: 112px; label: @tr("Shaders"); active: root.instance-section == 2; clicked => { root.catalog-scroll-y = 0px; root.instance-section = 2; root.content-kind = "shader"; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.search-query, root.search-minecraft, "", "shader", root.shader-category, root.shader-sort, "Любое"); } }
-            TopTab { width: 96px; label: @tr("Worlds"); active: root.instance-section == 3; clicked => { root.instance-section = 3; } }
-            TopTab { width: 104px; label: @tr("Launch"); active: root.instance-section == 4; clicked => { root.instance-section = 4; root.load-performance(false); } }
-            TopTab { width: 126px; label: @tr("Diagnostics"); active: root.instance-section == 5; clicked => { root.instance-section = 5; } }
-            TopTab { width: 112px; label: @tr("Updates"); active: root.instance-section == 6; clicked => { root.instance-section = 6; root.prepare-update-page(root.active-instance-id); } }
+            TopTab { glyph: @image-url("../assets/workspace/mods.svg"); label: @tr("Mods"); active: root.instance-section == 0; clicked => { root.catalog-scroll-y = 0px; root.instance-section = 0; root.content-kind = "mod"; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.search-query, root.search-minecraft, root.search-loader, "mod", root.mod-category, root.mod-sort, root.mod-environment); } }
+            TopTab { glyph: @image-url("../assets/workspace/packs.svg"); label: @tr("Resource packs"); active: root.instance-section == 1; clicked => { root.catalog-scroll-y = 0px; root.instance-section = 1; root.content-kind = "resourcepack"; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.search-query, root.search-minecraft, "", "resourcepack", root.resource-category, root.resource-sort, "Любое"); } }
+            TopTab { glyph: @image-url("../assets/workspace/sun.svg"); label: @tr("Shaders"); active: root.instance-section == 2; clicked => { root.catalog-scroll-y = 0px; root.instance-section = 2; root.content-kind = "shader"; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.search-query, root.search-minecraft, "", "shader", root.shader-category, root.shader-sort, "Любое"); } }
+            TopTab { glyph: @image-url("../assets/workspace/globe.svg"); label: @tr("Worlds"); active: root.instance-section == 3; clicked => { root.instance-section = 3; } }
+            TopTab { glyph: @image-url("../assets/workspace/launch.svg"); label: @tr("Launch"); active: root.instance-section == 4; clicked => { root.instance-section = 4; root.load-performance(false); } }
+            TopTab { glyph: @image-url("../assets/workspace/pulse.svg"); label: @tr("Diagnostics"); active: root.instance-section == 5; clicked => { root.instance-section = 5; } }
+            TopTab { glyph: @image-url("../assets/workspace/refresh.svg"); label: @tr("Updates"); active: root.instance-section == 6; clicked => { root.instance-section = 6; root.prepare-update-page(root.active-instance-id); } }
         }
 
         instance-body := Rectangle { x: (1 - instance-motion.reveal) * 10px; y: 0px; width: parent.width; height: parent.height; opacity: instance-motion.reveal;
         // Installed/current content rail
         if instance-motion.shown <= 3 && (Studio.menu != 2 || !root.journal-catalog): Rectangle { x: Studio.menu == 1 ? parent.width - 328px : 28px; y: 144px; width: Studio.menu == 2 ? parent.width - 56px : 300px; height: parent.height - 250px; border-radius: Studio.menu == 1 ? 3px : 18px; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border;
-            Text { x: 18px; y: 16px; text: instance-motion.shown == 0 ? @tr("INSTALLED MODS") : instance-motion.shown == 1 ? @tr("RESOURCE PACKS") : instance-motion.shown == 2 ? @tr("SHADERS") : instance-motion.shown == 3 ? @tr("WORLDS") : instance-motion.shown == 4 ? @tr("LAUNCH PROFILE") : instance-motion.shown == 5 ? "CRASH DOCTOR" : @tr("UPDATE CENTER"); color: Theme.primary; font-size: 10px; font-weight: 600; }
-            Text { x: 18px; y: 38px; width: parent.width - 36px; text: instance-motion.shown <= 2 ? @tr("Installed and queued items are on the left. Add content in the center.") : instance-motion.shown == 3 ? @tr("Local saves for this instance.") : instance-motion.shown == 4 ? @tr("These settings apply to this instance.") : instance-motion.shown == 5 ? @tr("Latest log analysis and quick actions.") : @tr("Update mods, roll back for seven days, or migrate to another Minecraft version."); color: Theme.muted; font-size: 10px; wrap: word-wrap; }
+            Text { x: 18px; y: 16px; text: instance-motion.shown == 0 ? @tr("INSTALLED MODS") : instance-motion.shown == 1 ? @tr("RESOURCE PACKS") : instance-motion.shown == 2 ? @tr("SHADERS") : instance-motion.shown == 3 ? @tr("WORLDS") : instance-motion.shown == 4 ? @tr("LAUNCH PROFILE") : instance-motion.shown == 5 ? "CRASH DOCTOR" : @tr("UPDATE CENTER"); color: Theme.accent; font-size: 12px; letter-spacing: 0.6px; font-weight: 600; }
+            Rectangle { x: parent.width - 54px; y: 12px; width: 39px; height: 24px; border-radius: 12px; background: Theme.accent.with-alpha(0.12);
+                Text { text: instance-motion.shown == 0 ? root.installed-mods.length : instance-motion.shown == 1 ? root.resourcepacks.length : instance-motion.shown == 2 ? root.shaderpacks.length : root.worlds.length; color: Theme.accent; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Text { x: 18px; y: 38px; width: parent.width - 36px; height: 34px; overflow: elide; text: instance-motion.shown <= 2 ? Studio.menu == 0 ? @tr("Installed and queued items are on the left. Add content in the center.") : root.active-instance-name : instance-motion.shown == 3 ? @tr("Local saves for this instance.") : instance-motion.shown == 4 ? @tr("These settings apply to this instance.") : instance-motion.shown == 5 ? @tr("Latest log analysis and quick actions.") : @tr("Update mods, roll back for seven days, or migrate to another Minecraft version."); color: Theme.muted; font-size: 10px; wrap: word-wrap; }
 
             if instance-motion.shown == 0: AppLineEdit { x: 12px; y: 77px; width: parent.width - 24px; height: 34px; text <=> root.installed-mod-query; placeholder-text: @tr("Search installed mods…"); edited => { root.filter-installed-mods(root.installed-mod-query); } }
             if instance-motion.shown == 0: SecondaryButton { x: 12px; y: 118px; width: parent.width - 24px; height: 34px; text: root.installed-scan-busy ? @tr("Checking Modrinth…") : @tr("Identify with Modrinth"); enabled: !root.installed-scan-busy; clicked => { root.scan-installed-mods(root.active-instance-id); } }
@@ -1957,13 +2045,13 @@ export component MainWindow inherits Window {
             if instance-motion.shown <= 2: Rectangle {
                 x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
                 Text { x: 20px; y: 17px; text: instance-motion.shown == 0 ? @tr("Mods") : instance-motion.shown == 1 ? @tr("Resource packs") : @tr("Shaders"); color: Theme.text; font-size: 17px; font-weight: 600; }
-                Text { x: 20px; y: 42px; text: root.mirror-label + @tr("  •  browse the catalog without entering a search"); color: Theme.muted; font-size: 10px; }
-                AppLineEdit { x: 20px; y: 66px; width: parent.width - 204px; height: 42px; text <=> root.search-query; placeholder-text: instance-motion.shown == 0 ? @tr("Search mods…") : instance-motion.shown == 1 ? @tr("Search resource packs…") : @tr("Search shaders…"); }
+                Text { x: 20px; y: 42px; text: root.mirror-label + @tr("  •  browse the catalog without entering a search"); color: Theme.hint; font-size: 12px; }
+                AppLineEdit { x: 20px; y: 66px; width: parent.width - 204px; height: 42px; text <=> root.search-query; placeholder-text: instance-motion.shown == 0 ? @tr("Search mods…") : instance-motion.shown == 1 ? @tr("Search resource packs…") : @tr("Search shaders…"); accepted => { search-content.clicked(); } }
                 Rectangle { x: parent.width - 172px; y: 66px; width: 42px; height: 42px; border-radius: 12px; background: filter-toggle.pressed ? Theme.panel-hover-glass : filter-toggle.has-hover ? Theme.surface-hover-glass : Theme.surface-glass; border-width: 1px; border-color: root.catalog-filters-open ? Theme.primary : Theme.border;
-                    Text { text: root.catalog-filters-open ? "⌃" : "⌄"; color: root.catalog-filters-open ? Theme.primary : Theme.text-soft; font-size: 18px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-                    filter-toggle := TouchArea { clicked => { root.catalog-filters-open = !root.catalog-filters-open; } }
+                    Image { x: 11px; y: 11px; width: 20px; height: 20px; source: @image-url("../assets/workspace/tune.svg"); colorize: root.catalog-filters-open ? Theme.accent : Theme.text-soft; }
+                    filter-toggle := TouchArea { mouse-cursor: pointer; clicked => { root.catalog-filters-open = !root.catalog-filters-open; } }
                 }
-                PrimaryButton { x: parent.width - 122px; y: 66px; width: 102px; height: 42px; text: @tr("Search"); clicked => {
+                search-content := PrimaryButton { x: parent.width - 122px; y: 66px; width: 102px; height: 42px; text: @tr("Search"); clicked => {
                     root.catalog-scroll-y = 0px; root.catalog-offset = 0; root.catalog-loading = true;
                     root.search-catalog(root.search-query, root.search-minecraft, instance-motion.shown == 0 ? root.search-loader : "", root.content-kind,
                         instance-motion.shown == 0 ? root.mod-category : instance-motion.shown == 1 ? root.resource-category : root.shader-category,
@@ -2181,10 +2269,13 @@ export component MainWindow inherits Window {
             Text { x: 18px; y: 174px; text: @tr("Output updates live. Forge installers do not report the time remaining."); color: Theme.muted; font-size: 9px; }
         }
 
-        // The sidebar owns global navigation; the dock only launches this build.
+        // The header owns global navigation. The dock launches this build.
         Rectangle { x: 28px; y: parent.height - 92px; width: parent.width - 56px; height: 70px; border-radius: 18px; background: Theme.background-alt-glass; border-width: 1px; border-color: Theme.border;
-            Text { x: 20px; y: 14px; text: root.launch-profile-name; color: Theme.text; font-size: 14px; font-weight: 600; }
-            Text { x: 20px; y: 40px; width: parent.width - 320px; text: root.launch-use-defaults ? @tr("Launch with launcher settings") : @tr("Custom instance settings · save changes to apply"); color: Theme.muted; font-size: 11px; overflow: elide; }
+            Rectangle { x: 16px; y: 15px; width: 40px; height: 40px; border-radius: 10px; background: Theme.surface-hover-glass; clip: true;
+                Image { x: 3px; y: 3px; width: 34px; height: 34px; source: root.profile-head-preview.width > 0 ? root.profile-head-preview : @image-url("../assets/default-head.svg"); image-fit: contain; image-rendering: pixelated; }
+            }
+            Text { x: 70px; width: parent.width - 355px; overflow: elide; y: 14px; text: root.launch-profile-name; color: Theme.text; font-size: 14px; font-weight: 600; }
+            Text { x: 70px; y: 40px; width: parent.width - 355px; text: root.launch-use-defaults ? @tr("Launch with launcher settings") : @tr("Custom instance settings · save changes to apply"); color: Theme.muted; font-size: 11px; overflow: elide; }
             if !root.launch-busy && !root.minecraft-running: PrimaryButton { x: parent.width - 260px; y: 14px; width: 240px; height: 42px; enabled: root.content-operation-project == "" && root.active-instance-id != ""; text: @tr("Play  →"); clicked => { root.launch-instance(root.active-instance-id); } }
             if root.minecraft-running: PlayingButton { x: parent.width - 260px; y: 14px; width: 240px; height: 42px; }
             if root.launch-busy: LaunchProgressButton { x: parent.width - 260px; y: 14px; width: 240px; height: 42px; progress: root.launch-progress; stage: root.launch-stage; clicked => { root.launch-details-open = !root.launch-details-open; } }
@@ -2196,17 +2287,20 @@ export component MainWindow inherits Window {
     // MODPACK BROWSER from home
     if root.displayed-page == 2: Rectangle {
         width: parent.width; height: parent.height; background: transparent;
-        Text { x: 32px; y: 20px; text: @tr("Modrinth modpacks"); color: Theme.text; font-size: 27px; font-weight: 600; }
-        Text { x: 142px; y: 55px; text: @tr("Browse or filter packs. Each .mrpack gets its own instance."); color: Theme.muted; font-size: 11px; }
-        Chip { x: parent.width - 170px; y: 31px; text: root.mirror-label; bright: true; }
+        PageHeading {
+            width: parent.width - 230px; glyph: @image-url("../assets/workspace/compass.svg");
+            title: @tr("Modrinth modpacks");
+            subtitle: @tr("Browse or filter packs. Each .mrpack gets its own instance.");
+        }
+        Chip { x: parent.width - self.width - 32px; y: 31px; text: root.mirror-label; bright: true; }
         Rectangle { x: 30px; y: 96px; width: parent.width - 60px; height: 126px; border-radius: 17px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;} border-width: 1px; border-color: Theme.border;
-            AppLineEdit { x: 16px; y: 16px; width: parent.width - 150px; height: 42px; text <=> root.modpack-query; placeholder-text: @tr("Search modpacks… or leave blank"); }
-            PrimaryButton { x: parent.width - 122px; y: 16px; width: 106px; height: 42px; text: @tr("Search"); clicked => { root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
-            AppLineEdit { x: 16px; y: 72px; width: 130px; height: 36px; text <=> root.modpack-minecraft; placeholder-text: @tr("Minecraft, e.g. 1.21.1"); }
-            ComboBox { x: 158px; y: 72px; width: 126px; height: 36px; in property <[string]> choice-keys: ["Любой", "fabric", "forge", "neoforge", "quilt"]; model: [@tr("variant-2" => "Any"), "fabric", "forge", "neoforge", "quilt"]; current-index: root.modpack-loader == "fabric" ? 1 : root.modpack-loader == "forge" ? 2 : root.modpack-loader == "neoforge" ? 3 : root.modpack-loader == "quilt" ? 4 : 0; selected(unused) => { root.modpack-loader = self.choice-keys[self.current-index]; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
-            ComboBox { x: 296px; y: 72px; width: 170px; height: 36px; in property <[string]> choice-keys: ["Все категории", "Приключения", "Технологии", "Магия", "Оптимизация", "Квесты", "Мультиплеер", "Всё-в-одном", "Лёгкие"]; model: [@tr("All categories"), @tr("Adventure"), @tr("Technology"), @tr("Magic"), @tr("Optimization"), @tr("Quests"), @tr("Multiplayer"), @tr("All-in-one"), @tr("variant-2" => "Lightweight")]; current-index: root.modpack-category == "Приключения" ? 1 : root.modpack-category == "Технологии" ? 2 : root.modpack-category == "Магия" ? 3 : root.modpack-category == "Оптимизация" ? 4 : root.modpack-category == "Квесты" ? 5 : root.modpack-category == "Мультиплеер" ? 6 : root.modpack-category == "Всё-в-одном" ? 7 : root.modpack-category == "Лёгкие" ? 8 : 0; selected(unused) => { root.modpack-category = self.choice-keys[self.current-index]; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
-            ComboBox { x: 478px; y: 72px; width: 154px; height: 36px; in property <[string]> choice-keys: ["Загрузки", "Релевантные", "Новые", "Обновлённые"]; model: [@tr("Downloads"), @tr("Relevance"), @tr("Newest"), @tr("Recently updated")]; current-index: root.modpack-sort == "Релевантные" ? 1 : root.modpack-sort == "Новые" ? 2 : root.modpack-sort == "Обновлённые" ? 3 : 0; selected(unused) => { root.modpack-sort = self.choice-keys[self.current-index]; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
-            Text { x: 650px; y: 80px; width: parent.width - 668px; text: @tr("Leave the version empty to see all compatible packs."); color: Theme.muted; font-size: 10px; wrap: word-wrap; }
+            AppLineEdit { x: 16px; y: 16px; width: parent.width - 150px; height: 42px; text <=> root.modpack-query; placeholder-text: @tr("Search modpacks… or leave blank"); accepted => { search-packs.clicked(); } }
+            search-packs := PrimaryButton { x: parent.width - 122px; y: 16px; width: 106px; height: 42px; text: @tr("Search"); clicked => { root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
+            AppLineEdit { x: 16px; y: 72px; width: 189px; height: 36px; text <=> root.modpack-minecraft; placeholder-text: @tr("Minecraft, e.g. 1.21.1"); }
+            ComboBox { x: 217px; y: 72px; width: 126px; height: 36px; in property <[string]> choice-keys: ["Любой", "fabric", "forge", "neoforge", "quilt"]; model: [@tr("variant-2" => "Any"), "fabric", "forge", "neoforge", "quilt"]; current-index: root.modpack-loader == "fabric" ? 1 : root.modpack-loader == "forge" ? 2 : root.modpack-loader == "neoforge" ? 3 : root.modpack-loader == "quilt" ? 4 : 0; selected(unused) => { root.modpack-loader = self.choice-keys[self.current-index]; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
+            ComboBox { x: 355px; y: 72px; width: 170px; height: 36px; in property <[string]> choice-keys: ["Все категории", "Приключения", "Технологии", "Магия", "Оптимизация", "Квесты", "Мультиплеер", "Всё-в-одном", "Лёгкие"]; model: [@tr("All categories"), @tr("Adventure"), @tr("Technology"), @tr("Magic"), @tr("Optimization"), @tr("Quests"), @tr("Multiplayer"), @tr("All-in-one"), @tr("variant-2" => "Lightweight")]; current-index: root.modpack-category == "Приключения" ? 1 : root.modpack-category == "Технологии" ? 2 : root.modpack-category == "Магия" ? 3 : root.modpack-category == "Оптимизация" ? 4 : root.modpack-category == "Квесты" ? 5 : root.modpack-category == "Мультиплеер" ? 6 : root.modpack-category == "Всё-в-одном" ? 7 : root.modpack-category == "Лёгкие" ? 8 : 0; selected(unused) => { root.modpack-category = self.choice-keys[self.current-index]; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
+            ComboBox { x: 537px; y: 72px; width: 154px; height: 36px; in property <[string]> choice-keys: ["Загрузки", "Релевантные", "Новые", "Обновлённые"]; model: [@tr("Downloads"), @tr("Relevance"), @tr("Newest"), @tr("Recently updated")]; current-index: root.modpack-sort == "Релевантные" ? 1 : root.modpack-sort == "Новые" ? 2 : root.modpack-sort == "Обновлённые" ? 3 : 0; selected(unused) => { root.modpack-sort = self.choice-keys[self.current-index]; root.catalog-offset = 0; root.catalog-loading = true; root.search-catalog(root.modpack-query, root.modpack-minecraft, root.modpack-loader, "modpack", root.modpack-category, root.modpack-sort, "Любое"); } }
+            Text { x: 709px; y: 80px; width: parent.width - 727px; text: @tr("Leave the version empty to see all compatible packs."); color: Theme.muted; font-size: 10px; wrap: word-wrap; }
         }
         modpack-list := ListView {
             x: 30px; y: 238px; width: parent.width - 60px; height: parent.height - 292px;
@@ -2223,9 +2317,11 @@ export component MainWindow inherits Window {
                 CatalogTile { width: parent.width; item: item; open => { root.project-show-all = false; root.open-project-details(root.active-instance-id,item.project-id,item.project-type,false); } action-text: @tr("Download"); busy: root.content-operation-project == item.project-id; progress: root.content-operation-progress; stage: root.content-operation-stage; action => { root.install-modpack(item.project-id); } }
             }
         }
-        if root.catalog-items.length == 0 && !root.catalog-loading: Rectangle { x: 30px; y: 238px; width: parent.width - 60px; height: 140px; border-radius: 16px; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border;
-            Text { x: 20px; y: 25px; text: @tr("Modpack catalog"); color: Theme.text; font-size: 18px; font-weight: 600; }
-            Text { x: 20px; y: 58px; text: @tr("Browse popular packs or enter a search."); color: Theme.muted; font-size: 12px; }
+        if root.catalog-items.length == 0 && !root.catalog-loading: Rectangle { x: 30px; y: 238px; width: parent.width - 60px; height: 140px; border-radius: 16px; clip: true; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border;
+            Image { x: parent.width * 0.55; width: parent.width * 0.45; height: parent.height; image-fit: cover; source: @image-url("../assets/panorama/02-thumb.jpg"); }
+            Rectangle { x: parent.width * 0.55; width: parent.width * 0.45; height: parent.height; background: @linear-gradient(90deg, Theme.layer, Theme.layer.with-alpha(0.0)); }
+            Text { x: 26px; width: parent.width * 0.58; wrap: word-wrap; y: 25px; text: @tr("Modpack catalog"); color: Theme.text; font-size: 21px; font-weight: 600; }
+            Text { x: 26px; width: parent.width * 0.58; wrap: word-wrap; y: 65px; text: @tr("Browse popular packs or enter a search."); color: Theme.muted; font-size: 14px; }
         }
         if root.catalog-loading: Rectangle { x: parent.width - 260px; y: parent.height - 52px; width: 220px; height: 34px; border-radius: 12px; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border-strong;
             Text { text: root.catalog-items.length == 0 ? @tr("Loading modpacks…") : @tr("Loading more…"); color: Theme.primary; font-size: 10px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
@@ -2238,13 +2334,16 @@ export component MainWindow inherits Window {
     // IMPORT — choose a launcher first, then choose exact instances.
     if root.displayed-page == 3: Rectangle {
         width: parent.width; height: parent.height; background: transparent;
-        Text { x: 32px; y: 20px; text: @tr("Import"); color: Theme.text; font-size: 27px; font-weight: 600; }
-        Text { x: 142px; y: 55px; width: parent.width - 550px; overflow: elide; text: @tr("Select the instances to import. Their format is detected automatically."); color: Theme.muted; font-size: 11px; }
+        PageHeading {
+            width: parent.width - 431px; glyph: @image-url("../assets/workspace/download.svg");
+            title: @tr("Import");
+            subtitle: @tr("Select the instances to import. Their format is detected automatically.");
+        }
         SecondaryButton { x: parent.width - 376px; y: 27px; width: 188px; text: @tr("update20" => "Import .impack"); clicked => { root.pack-dialog-mode = "import"; root.pack-dialog-open = true; root.pack-dialog-busy = false; root.pack-dialog-ready = false; root.pack-link-text = ""; root.pack-extra-path = ""; root.pack-extra-count = 0; root.pack-dialog-name = ""; root.pack-dialog-version = ""; root.pack-content-rows = []; root.pack-online-count = 0; root.pack-offline-count = 0; root.pack-legacy-import = false; root.pack-dialog-summary = @tr("update20" => "Choose a file to preview its contents."); root.pack-dialog-status = ""; } }
         PrimaryButton { x: parent.width - 174px; y: 27px; width: 144px; text: root.import-scanning ? @tr("Searching…") : @tr("Find launchers"); enabled: !root.import-scanning && !root.import-busy; clicked => { root.scan-launchers(); } }
 
         Rectangle { x: 30px; y: 98px; width: 350px; height: parent.height - 152px; border-radius: 18px; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border;
-            Text { x: 16px; y: 15px; text: @tr("FOUND ON THIS COMPUTER"); color: Theme.primary; font-size: 10px; font-weight: 600; }
+            Text { x: 16px; y: 15px; text: @tr("FOUND ON THIS COMPUTER"); color: Theme.primary; font-size: 12px; font-weight: 600; }
             Text { x: 16px; y: parent.height - 116px; width: parent.width - 32px; height: 58px; text: root.import-scan-status; color: Theme.muted; font-size: 10px; wrap: word-wrap; }
             SecondaryButton { x: 14px; y: parent.height - 48px; width: parent.width - 28px; height: 36px; text: @tr("Browse folders…"); enabled: !root.import-scanning && !root.import-busy; clicked => { root.choose-import-folder(); } }
             source-scroll := ScrollView { x: 10px; y: 42px; width: parent.width - 20px; height: parent.height - 174px; content-width: source-scroll.width;
@@ -2254,7 +2353,7 @@ export component MainWindow inherits Window {
                             Text { text: launcher.kind == "tlauncher" ? "TL" : "IM"; color: Theme.primary; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                         }
                         Text { x: 70px; y: 14px; width: parent.width - 88px; text: launcher.name; color: Theme.text; font-size: 15px; font-weight: 600; overflow: elide; }
-                        Text { x: 70px; y: 38px; width: parent.width - 88px; text: launcher.detail; color: Theme.text-soft; font-size: 10px; overflow: elide; }
+                        Text { x: 70px; y: 38px; width: parent.width - 88px; text: launcher.detail; color: Theme.text-soft; font-size: 12px; overflow: elide; }
                         Text { x: 70px; y: 59px; width: parent.width - 88px; text: launcher.path; color: Theme.muted; font-size: 9px; overflow: elide; }
                         TouchArea { enabled: !root.import-busy; clicked => { root.import-source-name = launcher.name; root.import-source-path = launcher.path; root.open-import-source(launcher.name, launcher.path); } }
                     }
@@ -2266,9 +2365,16 @@ export component MainWindow inherits Window {
         }
 
         Rectangle { x: 394px; y: 98px; width: parent.width - 424px; height: parent.height - 152px; border-radius: 18px; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border;
-            Text { x: 18px; y: 15px; text: @tr("INSTANCES TO IMPORT"); color: Theme.primary; font-size: 10px; font-weight: 600; }
-            Text { x: 18px; y: 36px; width: parent.width - 220px; text: root.import-reading ? @tr("Reading Minecraft and loader versions…") : root.import-read-status; color: Theme.muted; font-size: 10px; overflow: elide; }
+            Text { x: 18px; y: 15px; text: @tr("INSTANCES TO IMPORT"); color: Theme.primary; font-size: 12px; font-weight: 600; }
+            Text { x: 18px; y: 36px; width: parent.width - 220px; text: root.import-reading ? @tr("Reading Minecraft and loader versions…") : root.import-read-status; color: Theme.hint; font-size: 12px; overflow: elide; }
             PrimaryButton { x: parent.width - 174px; y: 14px; width: 156px; height: 36px; text: root.import-busy ? @tr("Copying…") : @tr("Import · ") + root.import-selected-count; enabled: !root.import-reading && !root.import-busy && root.import-selected-count > 0; clicked => { root.import-selected(root.import-source-name, root.import-source-path); } }
+            if root.import-source-path == "" && !root.import-reading && root.import-items.length == 0: Rectangle {
+                x: 16px; y: 70px; width: parent.width - 32px; height: parent.height - 88px;
+                border-radius: 14px; clip: true;
+                Image { width: parent.width; height: parent.height; source: @image-url("../assets/panorama/03-thumb.jpg"); image-fit: cover; opacity: 0.72; }
+                Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(180deg, Theme.layer.with-alpha(0.58), Theme.layer.with-alpha(0.02) 40%, Theme.layer.with-alpha(0.92)); }
+                Text { x: 18px; y: parent.height - 62px; width: parent.width - 36px; text: @tr("Select the instances to import. Their format is detected automatically."); color: Theme.text; font-size: 15px; font-weight: 600; wrap: word-wrap; }
+            }
             import-item-scroll := ScrollView { x: 12px; y: 68px; width: parent.width - 24px; height: parent.height - 82px; content-width: import-item-scroll.width;
                 VerticalLayout { width: import-item-scroll.content-width; spacing: 7px;
                     for item[i] in root.import-items: Rectangle { height: 96px; border-radius: 13px; background: item.selected ? Theme.panel-hover-glass : Theme.surface-glass; border-width: 1px; border-color: item.selected ? Theme.primary : Theme.border;
@@ -2313,13 +2419,19 @@ export component MainWindow inherits Window {
     // IMLINK · a conversation-first layout, with sharing tools in a drawer.
     if root.displayed-page == 5: Rectangle {
         width: parent.width; height: parent.height;
-        Text { x: 32px; y: 28px; text: @tr("Friends & LAN"); color: Theme.text; font-size: 30px; font-weight: 600; font-family: VisualFX.theme == 4 ? "Georgia" : (VisualFX.theme == 5 || VisualFX.theme == 8) ? "Consolas" : "Segoe UI"; }
-        Text { x: 33px; y: 72px; text: root.imlink-enabled ? @tr("Chat and share worlds on the same network") : @tr("Enable ImLink in Settings to use this feature"); color: Theme.muted; font-size: 12px; }
+        PageHeading {
+            width: parent.width - 395px; glyph: @image-url("../assets/nav/friends.svg");
+            title: @tr("Friends & LAN");
+            subtitle: root.imlink-enabled ? @tr("Chat and share worlds on the same network") : @tr("Enable ImLink in Settings to use this feature");
+        }
         SecondaryButton { x: parent.width - 338px; y: 34px; width: 166px; text: @tr("Requests · ") + root.pending-social-count; enabled: root.pending-social-count > 0; clicked => { root.open-social-requests(); } }
         QuietButton { x: parent.width - 158px; y: 34px; width: 126px; text: @tr("Update"); clicked => { root.refresh-friends(); } }
         Rectangle { x: 32px; y: 111px; width: parent.width - 64px; height: 65px; border-radius: 14px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
-            Text { x: 18px; y: 14px; text: @tr("Share instance"); color: Theme.text; font-size: 13px; font-weight: 600; }
-            Text { x: 18px; y: 37px; text: root.pack-sharing ? @tr("Sharing is on. A friend can get a copy.") : @tr("Worlds are shared separately and require confirmation."); color: root.pack-sharing ? Theme.primary : Theme.muted; font-size: 10px; }
+            Rectangle { x: 15px; y: 11px; width: 43px; height: 43px; border-radius: 13px; background: Theme.accent.with-alpha(0.11);
+                Image { x: 10px; y: 10px; width: 23px; height: 23px; source: @image-url("../assets/actions/share.svg"); colorize: Theme.accent; }
+            }
+            Text { x: 72px; width: parent.width - 465px; overflow: elide; y: 14px; text: @tr("Share instance"); color: Theme.text; font-size: 13px; font-weight: 600; }
+            Text { x: 72px; width: parent.width - 465px; overflow: elide; y: 37px; text: root.pack-sharing ? @tr("Sharing is on. A friend can get a copy.") : @tr("Worlds are shared separately and require confirmation."); color: root.pack-sharing ? Theme.primary : Theme.muted; font-size: 10px; }
             ComboBox { x: parent.width - 376px; y: 13px; width: 280px; height: 38px; model: root.instance-selector-items; current-value: root.active-instance-name; selected(value) => { root.select-instance-by-name(value); if root.pack-sharing { root.share-pack(root.active-instance-id,true); } } }
             ToggleSwitch { x: parent.width - 72px; y: 20px; checked <=> root.pack-sharing; changed(value) => { root.share-pack(root.active-instance-id,value); } }
         }
@@ -2332,7 +2444,10 @@ export component MainWindow inherits Window {
             TopTab { x: 154px; y: 148px; width: 132px; height: 34px; label: @tr("Groups"); active: root.show-group-list; clicked => { root.show-group-list = true; } }
             if !root.show-group-list: friend-list := ListView { x: 10px; y: 194px; width: parent.width - 20px; height: parent.height - (root.group-create-mode ? 311px : 251px);
                 for item in root.friends: Rectangle { width: friend-list.visible-width; height: 76px; border-radius: 12px; background: root.friend-selected-address == item.address && root.selected-group-id == "" ? Theme.panel-hover-glass : transparent;
-                    Rectangle { x: 10px; y: 19px; width: 36px; height: 36px; border-radius: 12px; background: Theme.surface-hover-glass; Text { text: "◉"; color: item.online ? Theme.primary : Theme.muted; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; } }
+                    Rectangle { x: 10px; y: 18px; width: 38px; height: 38px; border-radius: 15px; background: item.online ? Theme.accent.with-alpha(0.15) : Theme.surface-hover-glass;
+                        Image { x: 9px; y: 9px; width: 20px; height: 20px; source: @image-url("../assets/nav/friends.svg"); colorize: item.online ? Theme.accent : Theme.hint; }
+                        Rectangle { x: 27px; y: 27px; width: 12px; height: 12px; border-radius: 6px; border-width: 2px; border-color: Theme.deck; background: item.online ? Theme.accent : Theme.hint; }
+                    }
                     Text { x: 58px; y: 17px; width: parent.width - 96px; text: item.nickname; color: Theme.text; font-size: 13px; font-weight: 600; overflow: elide; }
                     Text { x: 58px; y: 39px; width: parent.width - 78px; text: item.status; color: item.online ? Theme.primary : Theme.muted; font-size: 10px; overflow: elide; }
                     TouchArea { width: parent.width - (root.group-create-mode ? 40px : 0px); clicked => { root.selected-group-id = ""; root.select-friend(item.address); } }
@@ -2350,8 +2465,12 @@ export component MainWindow inherits Window {
             SecondaryButton { x: 14px; y: parent.height - 55px; width: parent.width - 28px; height: 38px; text: root.group-create-mode ? @tr("Create · ") + root.group-selection-count : @tr("+ Create group"); enabled: !root.group-create-mode || root.group-selection-count > 0; clicked => { if root.group-create-mode { root.create-group(root.group-name-input); } else { root.group-create-mode = true; root.show-group-list = false; } } }
         }
         Rectangle { x: 350px; y: 194px; width: parent.width - 382px; height: parent.height - 214px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
-            Text { x: 22px; y: 20px; width: parent.width - 208px; text: root.selected-group-id != "" ? root.selected-group-name : root.friend-selected-name; color: Theme.text; font-size: 21px; font-weight: 600; overflow: elide; }
-            Text { x: 22px; y: 51px; width: parent.width - 208px; text: root.selected-group-id != "" ? @tr("Group chat") : root.friend-selected-status; color: Theme.muted; font-size: 11px; overflow: elide; }
+            Rectangle { x: 22px; y: 19px; width: 44px; height: 44px; border-radius: 14px; background: Theme.accent.with-alpha(0.12);
+                Image { x: 10px; y: 10px; width: 24px; height: 24px; source: @image-url("../assets/workspace/chat.svg"); colorize: Theme.accent; }
+            }
+            Rectangle { x: 20px; y: 79px; width: parent.width - 40px; height: 1px; background: Theme.text.with-alpha(0.08); }
+            Text { x: 80px; y: 20px; width: parent.width - 280px; text: root.selected-group-id != "" ? root.selected-group-name : root.friend-selected-name; color: Theme.text; font-size: 21px; font-weight: 600; overflow: elide; }
+            Text { x: 80px; y: 51px; width: parent.width - 280px; text: root.selected-group-id != "" ? @tr("Group chat") : root.friend-selected-status; color: Theme.muted; font-size: 11px; overflow: elide; }
             if root.selected-group-id == "": QuietButton { x: parent.width - 182px; y: 24px; width: 160px; height: 36px; text: @tr("Actions  •••"); enabled: root.friend-selected-address != ""; clicked => { root.friend-more-open = !root.friend-more-open; } }
             if root.selected-group-id != "": QuietButton { x: parent.width - 182px; y: 24px; width: 160px; height: 36px; text: @tr("Invite to world"); clicked => { root.invite-group-to-session(root.selected-group-id); } }
             if root.selected-group-id == "" && root.friend-selected-joinable: Rectangle { x: 16px; y: 85px; width: parent.width - 32px; height: 55px; border-radius: 12px; background: Theme.primary.with-alpha(0.1);
@@ -2360,15 +2479,20 @@ export component MainWindow inherits Window {
                 PrimaryButton { x: parent.width - 142px; y: 10px; width: 130px; height: 35px; text: @tr("Connect"); enabled: !root.world-share-busy; clicked => { root.join-friend(root.friend-selected-address); } }
             }
             chat-list := ListView { x: 16px; y: root.friend-selected-joinable && root.selected-group-id == "" ? 154px : 91px; width: parent.width - 32px; height: parent.height - self.y - 102px;
-                for line in root.chat-lines: Rectangle { width: chat-list.visible-width; height: max(76px,msg.preferred-height + 45px); border-radius: 12px; background: line.outgoing ? Theme.surface-hover-glass : Theme.surface-glass;
-                    Text { x: 14px; y: 11px; width: parent.width - 28px; text: line.author; color: line.outgoing ? Theme.primary : Theme.cyan; font-size: 10px; font-weight: 600; }
-                    msg := Text { x: 14px; y: 33px; width: parent.width - 28px; text: line.text; color: Theme.text-soft; font-size: 13px; wrap: word-wrap; }
+                for line in root.chat-lines: Rectangle { width: chat-list.visible-width; height: max(80px,msg.preferred-height + 54px);
+                    bubble := Rectangle {
+                        width: min(parent.width * 0.79, max(152px, max(author.preferred-width, msg.preferred-width) + 32px));
+                        height: parent.height - 9px; x: line.outgoing ? parent.width - self.width - 3px : 0px;
+                        border-radius: 15px; background: line.outgoing ? Theme.accent.with-alpha(0.12) : Theme.surface-glass;
+                        author := Text { x: 14px; y: 11px; width: parent.width - 28px; overflow: elide; text: line.author; color: line.outgoing ? Theme.primary : Theme.cyan; font-size: 11px; font-weight: 600; }
+                        msg := Text { x: 14px; y: 33px; width: parent.width - 28px; text: line.text; color: Theme.text; font-size: 14px; wrap: word-wrap; }
+                    }
                 }
             }
-            if root.chat-lines.length == 0: Text { x: 32px; y: 156px; width: parent.width - 64px; text: root.friend-selected-is-friend || root.selected-group-id != "" ? @tr("Start a conversation. Your messages will still be here after restarting.") : @tr("Select a friend or add their local IP address. Chat becomes available once they accept."); color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+            if root.chat-lines.length == 0: Text { x: 32px; y: chat-list.y; height: chat-list.height; vertical-alignment: center; horizontal-alignment: center; width: parent.width - 64px; text: root.friend-selected-is-friend || root.selected-group-id != "" ? @tr("Start a conversation. Your messages will still be here after restarting.") : @tr("Select a friend or add their local IP address. Chat becomes available once they accept."); color: Theme.muted; font-size: 13px; wrap: word-wrap; }
             AppLineEdit { x: 16px; y: parent.height - 62px; width: parent.width - 150px; height: 42px; text <=> root.chat-input; placeholder-text: @tr("Write a message…"); accepted => { if root.chat-input != "" && (root.friend-selected-is-friend || root.selected-group-id != "") { root.send-chat(root.friend-selected-address,root.selected-group-id,root.chat-input); root.chat-input = ""; } } }
             PrimaryButton { x: parent.width - 124px; y: parent.height - 62px; width: 108px; height: 42px; text: @tr("Send"); enabled: root.chat-input != "" && (root.friend-selected-is-friend || root.selected-group-id != ""); clicked => { root.send-chat(root.friend-selected-address,root.selected-group-id,root.chat-input); root.chat-input = ""; } }
-            if root.friend-more-open: Rectangle { x: parent.width - 330px; y: 70px; width: 310px; height: 346px; border-radius: 16px; background: Theme.surface; border-width: 1px; border-color: Theme.border-strong; z: 10;
+            if root.friend-more-open: Rectangle { x: parent.width - 330px; y: min(70px,parent.height - self.height); width: 310px; height: min(346px,parent.height); border-radius: 16px; background: Theme.surface; border-width: 1px; border-color: Theme.border-strong; z: 10;
                 VerticalLayout { x: 14px; y: 14px; width: parent.width - 28px; height: 246px; spacing: 8px;
                     SecondaryButton { text: root.friend-selected-is-friend ? @tr("Get friend’s instance") : @tr("Add friend"); clicked => { if root.friend-selected-is-friend { root.copy-friend-pack(root.friend-selected-address); } else { root.add-friend-by-ip(root.friend-selected-address); } root.friend-more-open = false; } }
                     QuietButton { text: @tr("Invite to my world"); enabled: root.friend-selected-is-friend; clicked => { root.invite-friend-to-session(root.friend-selected-address); root.friend-more-open = false; } }
@@ -2376,7 +2500,7 @@ export component MainWindow inherits Window {
                     QuietButton { text: @tr("Request a friend’s world"); enabled: root.friend-selected-is-friend; clicked => { root.request-friend-world(root.friend-selected-address); root.friend-more-open = false; } }
                     ComboBox { model: root.world-name-items; current-value <=> root.world-share-name; }
                 }
-                PrimaryButton { x: 14px; y: 280px; width: parent.width - 28px; height: 42px; text: @tr("Send selected world"); enabled: root.world-share-name != "" && root.friend-selected-is-friend && !root.world-share-busy; clicked => { root.offer-world(root.active-instance-id,root.world-share-name,root.friend-selected-address); root.friend-more-open = false; } }
+                PrimaryButton { x: 14px; y: parent.height - 63px; width: parent.width - 28px; height: 42px; text: @tr("Send selected world"); enabled: root.world-share-name != "" && root.friend-selected-is-friend && !root.world-share-busy; clicked => { root.offer-world(root.active-instance-id,root.world-share-name,root.friend-selected-address); root.friend-more-open = false; } }
             }
         }
         if root.world-share-busy: Rectangle { x: 350px; y: parent.height - 110px; width: parent.width - 382px; height: 38px; border-radius: 12px; background: Theme.surface;
@@ -2388,10 +2512,10 @@ export component MainWindow inherits Window {
     if root.displayed-page == 4: Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         BackButton { x: 30px; y: 27px; clicked => { root.page = 1; } }
-        Text { x: 140px; y: 18px; text: "Server Manager · " + root.active-instance-name; color: Theme.text; font-size: 26px; font-weight: 600; }
+        Text { x: 140px; y: 18px; width: parent.width - 340px; overflow: elide; text: @tr("workspace" => "Server") + " · " + root.active-instance-name; color: Theme.text; font-size: 26px; font-weight: 600; }
         Rectangle { x: 142px; y: 53px; width: 10px; height: 10px; border-radius: 5px; background: root.server-ready ? Theme.primary : root.server-running ? Theme.warning : Theme.muted; }
-        Text { x: 160px; y: 50px; text: root.server-ready ? "ONLINE · READY" : root.server-running ? "STARTING" : "OFFLINE"; color: root.server-ready ? Theme.primary : root.server-running ? Theme.warning : Theme.muted; font-size: 11px; font-weight: 600; }
-        Text { x: 276px; y: 50px; width: parent.width - 500px; text: root.server-path == "" ? @tr("No server has been prepared for this instance yet") : "127.0.0.1:" + root.server-port + "  ·  " + root.server-players-online + "/" + root.server-max-players + @tr(" players"); color: Theme.muted; font-size: 11px; overflow: elide; }
+        host-state := Text { x: 160px; y: 50px; text: root.server-ready ? @tr("Server ready") : root.server-running ? @tr("SERVER STARTING") : @tr("Process stopped"); color: root.server-ready ? Theme.primary : root.server-running ? Theme.warning : Theme.muted; font-size: 11px; font-weight: 600; }
+        Text { x: host-state.x + host-state.preferred-width + 20px; y: 50px; width: parent.width - self.x - 208px; text: root.server-path == "" ? @tr("No server has been prepared for this instance yet") : "127.0.0.1:" + root.server-port + "  ·  " + root.server-players-online + "/" + root.server-max-players + @tr(" players"); color: Theme.muted; font-size: 11px; overflow: elide; }
         SecondaryButton { x: parent.width - 178px; y: 24px; width: 148px; height: 40px; text: @tr("Server folder"); enabled: root.server-path != ""; clicked => { root.open-path(root.server-path); } }
 
         HorizontalLayout { x: 30px; y: 88px; width: parent.width - 60px; height: 78px; spacing: 10px;
@@ -2399,7 +2523,7 @@ export component MainWindow inherits Window {
             StatCard { value: root.server-tps; label: @tr("REPORTED TPS"); }
             StatCard { value: root.server-memory-live; label: @tr("JAVA PROCESS RAM"); }
             StatCard { value: root.server-cpu-live; label: @tr("JAVA PROCESS CPU"); }
-            StatCard { value: root.server-uptime; label: "UPTIME"; }
+            StatCard { value: root.server-uptime; label: @tr("workspace" => "Uptime"); }
         }
 
         if root.server-busy: Rectangle { x: 30px; y: 176px; width: parent.width - 60px; height: 44px; border-radius: 13px; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border-strong;
@@ -2409,46 +2533,50 @@ export component MainWindow inherits Window {
         }
 
         Rectangle { x: 30px; y: root.server-busy ? 232px : 176px; width: 356px; height: parent.height - (root.server-busy ? 286px : 230px); border-radius: 20px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;} border-width: 1px; border-color: Theme.border;
-            Rectangle { x: 0px; y: 0px; width: 6px; height: parent.height; border-radius: 3px; background: Theme.warning; }
-            Text { x: 20px; y: 17px; text: @tr("SERVER CONTROLS"); color: Theme.warning; font-size: 10px; font-weight: 600; }
-            Text { x: 20px; y: 39px; width: parent.width - 40px; height: 48px; text: root.server-summary; color: Theme.text-soft; font-size: 10px; wrap: word-wrap; overflow: elide; }
+            server-controls := ScrollView { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; content-height: max(self.height, 426px); content-width: self.width;
+                Rectangle { width: server-controls.content-width; height: server-controls.content-height;
 
-            Text { x: 20px; y: 96px; text: @tr("ALLOCATED RAM"); color: Theme.muted; font-size: 9px; font-weight: 600; }
-            Stepper { x: 20px; y: 114px; width: 148px; height: 36px; value <=> root.server-memory; step: 512; minimum: 1024; maximum: root.system-memory-mb * 80 / 100; suffix: "MB"; }
-            Text { x: 186px; y: 96px; text: @tr("GAME PORT"); color: Theme.muted; font-size: 11px; font-weight: 600; }
-            Stepper { x: 186px; y: 114px; width: 148px; height: 36px; value <=> root.server-port; step: 1; minimum: 1024; maximum: 65535; }
+                    Text { x: 20px; y: 17px; text: @tr("SERVER CONTROLS"); color: Theme.accent; font-size: 12px; font-weight: 600; }
+                    Text { x: 20px; y: 39px; width: parent.width - 40px; height: 48px; text: root.server-summary; color: Theme.text-soft; font-size: 10px; wrap: word-wrap; overflow: elide; }
 
-            Text { x: 20px; y: 164px; text: "MAX PLAYERS"; color: Theme.muted; font-size: 11px; font-weight: 600; }
-            Stepper { x: 20px; y: 182px; width: 148px; height: 36px; value <=> root.server-max-players; step: 1; minimum: 1; maximum: 1000; }
-            SecondaryButton { x: 186px; y: 182px; width: 148px; height: 36px; text: @tr("Save"); enabled: root.server-path != "" && !root.server-running; clicked => { root.save-server-settings(root.active-instance-id, root.server-memory, root.server-port, root.server-max-players); } }
+                    Text { x: 20px; y: 96px; text: @tr("ALLOCATED RAM"); color: Theme.muted; font-size: 11px; font-weight: 600; }
+                    Stepper { x: 20px; y: 114px; width: 148px; height: 36px; value <=> root.server-memory; step: 512; minimum: 1024; maximum: root.system-memory-mb * 80 / 100; suffix: "MB"; }
+                    Text { x: 186px; y: 96px; text: @tr("GAME PORT"); color: Theme.muted; font-size: 11px; font-weight: 600; }
+                    Stepper { x: 186px; y: 114px; width: 148px; height: 36px; value <=> root.server-port; step: 1; minimum: 1024; maximum: 65535; }
 
-            Text { x: 20px; y: 232px; text: "MINECRAFT EULA"; color: Theme.muted; font-size: 11px; font-weight: 600; }
-            Text { x: 20px; y: 249px; text: root.server-eula-accepted ? @tr("Accepted by user") : @tr("Acceptance required"); color: root.server-eula-accepted ? Theme.primary : Theme.warning; font-size: 10px; font-weight: 600; }
-            if !root.server-eula-accepted: SecondaryButton { x: 20px; y: 270px; width: parent.width - 40px; height: 34px; text: @tr("I accept the Minecraft EULA"); enabled: root.server-path != ""; clicked => { root.accept-server-eula(root.active-instance-id); } }
+                    Text { x: 20px; y: 164px; text: @tr("workspace" => "Player limit"); color: Theme.muted; font-size: 11px; font-weight: 600; }
+                    Stepper { x: 20px; y: 182px; width: 148px; height: 36px; value <=> root.server-max-players; step: 1; minimum: 1; maximum: 1000; }
+                    SecondaryButton { x: 186px; y: 182px; width: 148px; height: 36px; text: @tr("Save"); enabled: root.server-path != "" && !root.server-running; clicked => { root.save-server-settings(root.active-instance-id, root.server-memory, root.server-port, root.server-max-players); } }
 
-            if !root.server-running: PrimaryButton { x: 20px; y: root.server-eula-accepted ? 270px : 314px; width: parent.width - 40px; height: 40px; text: root.server-path == "" ? @tr("PREPARE SERVER") : @tr("START SERVER"); enabled: !root.server-busy && (root.server-path == "" || root.server-eula-accepted); clicked => { if root.server-path == "" { root.build-server(root.active-instance-id); } else { root.start-server(root.active-instance-id, root.server-memory); } } }
-            if root.server-running: SecondaryButton { x: 20px; y: 270px; width: parent.width - 40px; height: 40px; text: root.server-ready ? @tr("Stop gracefully") : @tr("Cancel startup"); clicked => { root.stop-server(); } }
+                    Text { x: 20px; y: 232px; text: "MINECRAFT EULA"; color: Theme.muted; font-size: 11px; font-weight: 600; }
+                    Text { x: 20px; y: 249px; text: root.server-eula-accepted ? @tr("Accepted by user") : @tr("Acceptance required"); color: root.server-eula-accepted ? Theme.primary : Theme.warning; font-size: 10px; font-weight: 600; }
+                    if !root.server-eula-accepted: SecondaryButton { x: 20px; y: 270px; width: parent.width - 40px; height: 34px; text: @tr("I accept the Minecraft EULA"); enabled: root.server-path != ""; clicked => { root.accept-server-eula(root.active-instance-id); } }
 
-            QuietButton { x: 20px; y: parent.height - 52px; width: 148px; height: 34px; text: "Backup"; enabled: root.server-path != "" && !root.server-running; clicked => { root.backup-server(root.active-instance-id); } }
-            Rectangle { x: 186px; y: parent.height - 52px; width: 148px; height: 34px; border-radius: 10px; background: delete-server-area.has-hover ? Theme.danger-hover-glass : Theme.danger-surface-glass; border-width: 1px; border-color: Theme.danger-border;
-                Text { text: @tr("Delete server"); color: Theme.text; font-size: 10px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-                delete-server-area := TouchArea { enabled: root.server-path != "" && !root.server-running; clicked => { root.server-delete-confirm = true; } }
+                    if !root.server-running: PrimaryButton { x: 20px; y: root.server-eula-accepted ? 270px : 314px; width: parent.width - 40px; height: 40px; text: root.server-path == "" ? @tr("PREPARE SERVER") : @tr("START SERVER"); enabled: !root.server-busy && (root.server-path == "" || root.server-eula-accepted); clicked => { if root.server-path == "" { root.build-server(root.active-instance-id); } else { root.start-server(root.active-instance-id, root.server-memory); } } }
+                    if root.server-running: SecondaryButton { x: 20px; y: 270px; width: parent.width - 40px; height: 40px; text: root.server-ready ? @tr("Stop gracefully") : @tr("Cancel startup"); clicked => { root.stop-server(); } }
+
+                    QuietButton { x: 20px; y: parent.height - 52px; width: 148px; height: 34px; text: @tr("Backup"); enabled: root.server-path != "" && !root.server-running; clicked => { root.backup-server(root.active-instance-id); } }
+                    Rectangle { x: 186px; y: parent.height - 52px; width: 148px; height: 34px; border-radius: 10px; background: delete-server-area.has-hover ? Theme.danger-hover-glass : Theme.danger-surface-glass; border-width: 1px; border-color: Theme.danger-border;
+                        Text { text: @tr("Delete server"); color: Theme.text; font-size: 10px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                        delete-server-area := TouchArea { enabled: root.server-path != "" && !root.server-running; clicked => { root.server-delete-confirm = true; } }
+                    }
+                }
             }
         }
 
         Rectangle { x: 400px; y: root.server-busy ? 232px : 176px; width: parent.width - 430px; height: parent.height - (root.server-busy ? 286px : 230px); border-radius: 20px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;} border-width: 1px; border-color: Theme.border;
             Rectangle { x: 0px; y: 0px; width: parent.width; height: 54px; border-radius: 20px; background: Theme.surface-glass;
-                Text { x: 18px; y: 11px; text: "LIVE CONSOLE"; color: Theme.primary; font-size: 10px; font-weight: 600; }
+                Text { x: 18px; y: 11px; text: @tr("workspace" => "Console"); color: Theme.primary; font-size: 12px; font-weight: 600; }
                 Text { x: 18px; y: 30px; width: parent.width - 280px; text: root.server-ready ? @tr("Server ready") : root.server-running ? @tr("Process started · waiting for ready signal") : @tr("Process stopped"); color: Theme.muted; font-size: 10px; overflow: elide; }
-                Text { x: parent.width - 236px; y: 19px; width: 218px; text: root.server-players-online + "/" + root.server-max-players + " online"; color: Theme.text-soft; font-size: 10px; font-weight: 600; horizontal-alignment: right; }
+                Text { x: parent.width - 236px; y: 19px; width: 218px; text: root.server-players-online + "/" + root.server-max-players + @tr(" players"); color: Theme.text-soft; font-size: 10px; font-weight: 600; horizontal-alignment: right; }
             }
 
             Rectangle { x: 18px; y: 66px; width: parent.width - 280px; height: parent.height - 144px; border-radius: 14px; background: Theme.background; border-width: 1px; border-color: Theme.border;
-                Text { x: 12px; y: 10px; width: parent.width - 24px; height: parent.height - 20px; text: root.server-log-tail == "" ? @tr("Server output appears here after startup.") : root.server-log-tail; color: Theme.text-soft; font-size: 10px; wrap: word-wrap; overflow: elide; }
+                Text { x: 12px; y: 10px; width: parent.width - 24px; height: parent.height - 20px; text: root.server-log-tail == "" ? @tr("Server output appears here after startup.") : root.server-log-tail; color: Theme.text-soft; font-size: 12px; font-family: "Consolas"; wrap: word-wrap; overflow: elide; }
             }
 
             Rectangle { x: parent.width - 248px; y: 66px; width: 230px; height: parent.height - 86px; border-radius: 14px; background: Theme.surface-glass; border-width: 1px; border-color: Theme.border;
-                Rectangle { x: 0px; y: 0px; width: 5px; height: parent.height; border-radius: 3px; background: Theme.cyan; }
+
                 Text { x: 16px; y: 13px; text: @tr("PLAYERS"); color: Theme.cyan; font-size: 10px; font-weight: 600; }
                 Text { x: 16px; y: 35px; text: root.server-players-online + " / " + root.server-max-players; color: Theme.text; font-size: 20px; font-weight: 600; }
                 Rectangle { x: 16px; y: 68px; width: parent.width - 32px; height: 1px; background: Theme.border; }
@@ -2457,7 +2585,7 @@ export component MainWindow inherits Window {
             }
 
             AppLineEdit { x: 18px; y: parent.height - 62px; width: parent.width - 416px; height: 40px; text <=> root.server-command; placeholder-text: @tr("Server console command…"); enabled: root.server-running; accepted => { root.send-server-command(root.server-command); root.server-command = ""; } }
-            PrimaryButton { x: parent.width - 388px; y: parent.height - 62px; width: 108px; height: 40px; text: "SEND"; enabled: root.server-running; clicked => { root.send-server-command(root.server-command); root.server-command = ""; } }
+            PrimaryButton { x: parent.width - 388px; y: parent.height - 62px; width: 108px; height: 40px; text: @tr("Send"); enabled: root.server-running; clicked => { root.send-server-command(root.server-command); root.server-command = ""; } }
         }
     }
 
@@ -2614,8 +2742,11 @@ export component MainWindow inherits Window {
     // CREATE INSTANCE
     if root.displayed-page == 7: Rectangle {
         width: parent.width; height: parent.height; background: transparent;
-        Text { x: 32px; y: 20px; text: @tr("Create instance"); color: Theme.text; font-size: 27px; font-weight: 600; }
-        Text { x: 142px; y: 55px; text: @tr("Choose the basics now. You can edit the instance later."); color: Theme.muted; font-size: 11px; }
+        PageHeading {
+            width: parent.width - 170px; glyph: @image-url("../assets/nav/catalog.svg");
+            title: @tr("Create instance");
+            subtitle: @tr("Choose the basics now. You can edit the instance later.");
+        }
 
         Rectangle { x: 30px; y: 104px; width: parent.width - 60px; height: 430px; border-radius: 20px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;} border-width: 1px; border-color: Theme.border;
             Text { x: 24px; y: 20px; text: @tr("NAME"); color: Theme.primary; font-size: 10px; font-weight: 600; }
@@ -2650,20 +2781,70 @@ export component MainWindow inherits Window {
     // SETTINGS · focused categories with complete appearance customization.
     if root.displayed-page == 6: Rectangle {
         width: parent.width; height: parent.height;
-        Text { x: 32px; y: 28px; text: @tr("Settings"); color: Theme.text; font-size: 30px; font-weight: 600; font-family: VisualFX.theme == 4 ? "Georgia" : (VisualFX.theme == 5 || VisualFX.theme == 8) ? "Consolas" : "Segoe UI"; }
+        PageHeading {
+            width: parent.width - 245px; glyph: @image-url("../assets/nav/settings.svg");
+            title: @tr("Settings");
+        }
         if root.settings-section != 6: PrimaryButton { x: parent.width - 190px; y: 28px; width: 158px; text: @tr("Save all"); clicked => { root.save-all-settings(); } }
-        HorizontalLayout { x: 32px; y: 85px; width: parent.width - 64px; height: 42px; spacing: 6px;
-            TopTab { label: @tr("Appearance"); active: root.settings-section == 0; clicked => { root.settings-section = 0; root.settings-scroll-y = 0px; } }
-            TopTab { label: @tr("Application"); active: root.settings-section == 1; clicked => { root.settings-section = 1; root.settings-scroll-y = 0px; } }
-            TopTab { label: @tr("Downloads & network"); active: root.settings-section == 2; clicked => { root.settings-section = 2; root.settings-scroll-y = 0px; } }
-            TopTab { label: @tr("Friends & skins"); active: root.settings-section == 3; clicked => { root.settings-section = 3; root.settings-scroll-y = 0px; } }
+        settings-rail := Rectangle {
+            property <bool> stacked: content-stage.width >= 1090px;
+            x: 32px; y: 92px;
+            width: self.stacked ? clamp(parent.width * 0.195, 220px, 280px) : parent.width - 64px;
+            height: self.stacked ? min(418px, parent.height - self.y - 14px) : 90px;
+            border-radius: 17px; background: Theme.layer.with-alpha(Theme.ui-opacity);
+            border-width: 1px; border-color: Theme.border;
+            TopTab {
+                glyph: @image-url("../assets/nav/appearance.svg"); navigation: settings-rail.stacked;
+                x: settings-rail.stacked ? 10px : 6px + (parent.width - 8px) * 0 / 4;
+                y: settings-rail.stacked ? 10px + (parent.height - 16px) * 0 / 7 : 5px;
+                width: settings-rail.stacked ? parent.width - 20px : (parent.width - 8px) / 4 - 4px;
+                height: settings-rail.stacked ? (parent.height - 16px) / 7 - 4px : 38px;
+                label: @tr("Appearance"); active: root.settings-section == 0; clicked => { root.settings-section = 0; root.settings-scroll-y = 0px; } }
+            TopTab {
+                glyph: @image-url("../assets/workspace/screen.svg"); navigation: settings-rail.stacked;
+                x: settings-rail.stacked ? 10px : 6px + (parent.width - 8px) * 1 / 4;
+                y: settings-rail.stacked ? 10px + (parent.height - 16px) * 1 / 7 : 5px;
+                width: settings-rail.stacked ? parent.width - 20px : (parent.width - 8px) / 4 - 4px;
+                height: settings-rail.stacked ? (parent.height - 16px) / 7 - 4px : 38px;
+                label: @tr("Application"); active: root.settings-section == 1; clicked => { root.settings-section = 1; root.settings-scroll-y = 0px; } }
+            TopTab {
+                glyph: @image-url("../assets/workspace/download.svg"); navigation: settings-rail.stacked;
+                x: settings-rail.stacked ? 10px : 6px + (parent.width - 8px) * 2 / 4;
+                y: settings-rail.stacked ? 10px + (parent.height - 16px) * 2 / 7 : 5px;
+                width: settings-rail.stacked ? parent.width - 20px : (parent.width - 8px) / 4 - 4px;
+                height: settings-rail.stacked ? (parent.height - 16px) / 7 - 4px : 38px;
+                label: @tr("Downloads & network"); active: root.settings-section == 2; clicked => { root.settings-section = 2; root.settings-scroll-y = 0px; } }
+            TopTab {
+                glyph: @image-url("../assets/nav/friends.svg"); navigation: settings-rail.stacked;
+                x: settings-rail.stacked ? 10px : 6px + (parent.width - 8px) * 3 / 4;
+                y: settings-rail.stacked ? 10px + (parent.height - 16px) * 3 / 7 : 5px;
+                width: settings-rail.stacked ? parent.width - 20px : (parent.width - 8px) / 4 - 4px;
+                height: settings-rail.stacked ? (parent.height - 16px) / 7 - 4px : 38px;
+                label: @tr("Friends & skins"); active: root.settings-section == 3; clicked => { root.settings-section = 3; root.settings-scroll-y = 0px; } }
+
+            TopTab {
+                glyph: @image-url("../assets/workspace/pulse.svg"); navigation: settings-rail.stacked;
+                x: settings-rail.stacked ? 10px : 6px + (parent.width - 8px) * 0 / 3;
+                y: settings-rail.stacked ? 10px + (parent.height - 16px) * 4 / 7 : 47px;
+                width: settings-rail.stacked ? parent.width - 20px : (parent.width - 8px) / 3 - 4px;
+                height: settings-rail.stacked ? (parent.height - 16px) / 7 - 4px : 38px;
+                label: @tr("Game & performance"); active: root.settings-section == 5; clicked => { root.settings-section = 5; root.settings-scroll-y = 0px; root.load-performance(true); } }
+            TopTab {
+                glyph: @image-url("../assets/workspace/packs.svg"); navigation: settings-rail.stacked;
+                x: settings-rail.stacked ? 10px : 6px + (parent.width - 8px) * 1 / 3;
+                y: settings-rail.stacked ? 10px + (parent.height - 16px) * 5 / 7 : 47px;
+                width: settings-rail.stacked ? parent.width - 20px : (parent.width - 8px) / 3 - 4px;
+                height: settings-rail.stacked ? (parent.height - 16px) / 7 - 4px : 38px;
+                label: @tr("Versions"); active: root.settings-section == 4; clicked => { root.settings-section = 4; root.settings-scroll-y = 0px; } }
+            TopTab {
+                glyph: @image-url("../assets/workspace/info.svg"); navigation: settings-rail.stacked;
+                x: settings-rail.stacked ? 10px : 6px + (parent.width - 8px) * 2 / 3;
+                y: settings-rail.stacked ? 10px + (parent.height - 16px) * 6 / 7 : 47px;
+                width: settings-rail.stacked ? parent.width - 20px : (parent.width - 8px) / 3 - 4px;
+                height: settings-rail.stacked ? (parent.height - 16px) / 7 - 4px : 38px;
+                label: @tr("About & updates"); badge: root.update-ready ? "●" : ""; active: root.settings-section == 6; clicked => { root.settings-section = 6; root.settings-scroll-y = 0px; } }
         }
-        HorizontalLayout { x: 32px; y: 133px; width: parent.width - 64px; height: 42px; spacing: 6px;
-            TopTab { label: @tr("Game & performance"); active: root.settings-section == 5; clicked => { root.settings-section = 5; root.settings-scroll-y = 0px; root.load-performance(true); } }
-            TopTab { label: @tr("Versions"); active: root.settings-section == 4; clicked => { root.settings-section = 4; root.settings-scroll-y = 0px; } }
-            TopTab { label: @tr("About & updates"); badge: root.update-ready ? "●" : ""; active: root.settings-section == 6; clicked => { root.settings-section = 6; root.settings-scroll-y = 0px; } }
-        }
-        settings-scroll := ScrollView { x: 32px; y: 192px + (1 - settings-motion.reveal) * 6px; opacity: settings-motion.reveal; width: parent.width - 64px; height: parent.height - 212px; content-width: settings-scroll.width; content-y <=> root.settings-scroll-y;
+        settings-scroll := ScrollView { x: settings-rail.stacked ? settings-rail.width + 48px : 32px; y: (settings-rail.stacked ? 92px : 192px) + (1 - settings-motion.reveal) * 6px; opacity: settings-motion.reveal; width: parent.width - self.x - 32px; height: parent.height - self.y - 18px; content-width: settings-scroll.width; content-y <=> root.settings-scroll-y;
             VerticalLayout { width: settings-scroll.content-width; spacing: 16px;
                 if settings-motion.shown == 5: PerformanceForm { gc-custom-args <=> root.gc-custom-args; gc-custom-enabled <=> root.gc-custom-enabled; gc-generational <=> root.gc-generational; gc-disable-explicit <=> root.gc-disable-explicit; gc-pre-touch <=> root.gc-pre-touch; gc-dedup <=> root.gc-dedup; gc-concurrent-threads <=> root.gc-concurrent-threads; gc-parallel-threads <=> root.gc-parallel-threads; gc-pause <=> root.gc-pause; gc-collector <=> root.gc-collector; launch-min-memory <=> root.launch-min-memory; launch-max-memory <=> root.launch-max-memory; launch-width <=> root.launch-width; launch-height <=> root.launch-height; launch-fullscreen <=> root.launch-fullscreen; launch-ignore-memory-limit <=> root.launch-ignore-memory-limit; launch-java-mode <=> root.launch-java-mode; launch-java-path <=> root.launch-java-path; launch-gc-preset <=> root.launch-gc-preset; performance-advanced <=> root.performance-advanced; performance-jvm-args <=> root.performance-jvm-args; performance-render <=> root.performance-render; performance-simulation <=> root.performance-simulation; performance-fps <=> root.performance-fps; performance-vsync <=> root.performance-vsync; performance-fancy <=> root.performance-fancy; performance-clouds <=> root.performance-clouds; performance-shadows <=> root.performance-shadows; performance-particles <=> root.performance-particles; performance-mipmaps <=> root.performance-mipmaps; performance-entities <=> root.performance-entities; total-memory: root.system-memory-mb; save => { root.save-performance(); } preset(name) => { root.performance-preset(name); } }
                 if settings-motion.shown == 0: Rectangle { height: 364px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
@@ -2671,22 +2852,22 @@ export component MainWindow inherits Window {
                     Text { x: 22px; y: 19px; text: @tr("Themes"); color: Theme.text; font-size: 18px; font-weight: 600; }
                     Text { x: 22px; y: 49px; text: @tr("Select a preset and customize its colors."); color: Theme.muted; font-size: 12px; }
                     SecondaryButton { x: 22px; y: 314px; width: parent.width - 44px; height: 36px; text: @tr("Studio: library layouts, profile decorations, menus and more →"); clicked => { Studio.tab = 4; root.page = 14; } }
-                    HorizontalLayout { x: 22px; y: 83px; width: parent.width - 44px; height: 46px; spacing: 10px;
+                    HorizontalLayout { x: 22px; y: 83px; width: parent.width - 44px; height: 54px; spacing: 10px;
                         AccentSwatch { name: @tr("Graphite"); hex: "graphite"; swatch: #A4E3AD; selected: root.setting-theme-preset == "graphite"; clicked => { root.preview-theme-preset("graphite"); } }
                         AccentSwatch { name: @tr("Forest"); hex: "forest"; swatch: #82DFA8; selected: root.setting-theme-preset == "forest"; clicked => { root.preview-theme-preset("forest"); } }
                         AccentSwatch { name: @tr("Ocean"); hex: "ocean"; swatch: #71B7FF; selected: root.setting-theme-preset == "ocean"; clicked => { root.preview-theme-preset("ocean"); } }
                     }
-                    HorizontalLayout { x: 22px; y: 140px; width: parent.width - 44px; height: 46px; spacing: 10px;
+                    HorizontalLayout { x: 22px; y: 140px; width: parent.width - 44px; height: 54px; spacing: 10px;
                         AccentSwatch { name: @tr("Lavender"); hex: "lavender"; swatch: #B1A0FF; selected: root.setting-theme-preset == "lavender"; clicked => { root.preview-theme-preset("lavender"); } }
                         AccentSwatch { name: @tr("Amber"); hex: "amber"; swatch: #EBC17A; selected: root.setting-theme-preset == "amber"; clicked => { root.preview-theme-preset("amber"); } }
                         AccentSwatch { name: @tr("Rose"); hex: "rose"; swatch: #EE9AAE; selected: root.setting-theme-preset == "rose"; clicked => { root.preview-theme-preset("rose"); } }
                     }
-                    HorizontalLayout { x: 22px; y: 197px; width: parent.width - 44px; height: 46px; spacing: 10px;
+                    HorizontalLayout { x: 22px; y: 197px; width: parent.width - 44px; height: 54px; spacing: 10px;
                         AccentSwatch { name: @tr("Arctic"); hex: "arctic"; swatch: #78BADB; selected: root.setting-theme-preset == "arctic"; clicked => { root.preview-theme-preset("arctic"); } }
                         AccentSwatch { name: @tr("Cherry blossom"); hex: "sakura"; swatch: #DE91B0; selected: root.setting-theme-preset == "sakura"; clicked => { root.preview-theme-preset("sakura"); } }
                         AccentSwatch { name: @tr("Slate"); hex: "slate"; swatch: #9BDCD5; selected: root.setting-theme-preset == "slate"; clicked => { root.preview-theme-preset("slate"); } }
                     }
-                    HorizontalLayout { x: 22px; y: 254px; width: parent.width - 44px; height: 46px; spacing: 10px;
+                    HorizontalLayout { x: 22px; y: 254px; width: parent.width - 44px; height: 54px; spacing: 10px;
                         AccentSwatch { name: @tr("Terminal"); hex: "terminal"; swatch: #78E6A2; selected: root.setting-theme-preset == "terminal"; clicked => { root.preview-theme-preset("terminal"); } }
                         AccentSwatch { name: @tr("Sunset"); hex: "sunset"; swatch: #F4A67C; selected: root.setting-theme-preset == "sunset"; clicked => { root.preview-theme-preset("sunset"); } }
                     }
@@ -2880,12 +3061,16 @@ export component MainWindow inherits Window {
             if Studio.profile == 2: Rectangle { x: 75px; y: 152px; width: 240px; height: 240px; border-radius: 14px; border-width: 2px; border-color: #e9c87866; background: #e9c87808; transform-rotation: 45deg; }
             Text { x: 20px; y: 16px; text:VisualFX.theme==4?@tr("TRAVELER’S PASSPORT"):VisualFX.theme==3?@tr("EXPLORER’S FILE"):VisualFX.theme==5?"PLAYER / ID":@tr("CHARACTER"); color: Theme.primary; font-size: 12px; font-weight: 600; }
             Text { x: 20px; y: 39px; width: parent.width - 40px; text: root.launch-profile-name; color: Theme.text; font-size: 21px; font-weight: 600; overflow: elide; }
-            Rectangle { x: 20px; y: 72px; width: parent.width - 40px; height: parent.height - 186px; border-radius: 18px; background: Theme.background-alt-glass; border-width: 1px; border-color: Theme.border-strong; clip: true;
+            Rectangle { x: 20px; y: 72px; width: parent.width - 40px; height: parent.height - 138px; border-radius: 18px; background: Theme.background-alt-glass; border-width: 1px; border-color: Theme.border-strong; clip: true;
+                if Studio.profile == 0: Rectangle { width: parent.width; height: parent.height; clip: true; border-radius: 18px;
+                    Image { width: parent.width; height: parent.height; source: root.panorama-image; image-fit: cover; opacity: 0.72; }
+                    Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(180deg, Theme.layer.with-alpha(0.16), Theme.layer.with-alpha(0.88)); }
+                }
                 Ornament { width: parent.width; height: parent.height; kind: Studio.profile == 1 ? 1 : Studio.profile == 3 ? 3 : 0; accent: Theme.primary; }
                 if Studio.profile == 1: Rectangle { x: 25px; y: 42px; width: 300px; height: 300px; border-radius: 150px; border-width: 1px; border-color: Theme.primary.with-alpha(0.5); background: transparent; }
                 if Studio.profile == 2: Rectangle { x: 55px; y: 72px; width: 240px; height: 240px; border-radius: 14px; border-width: 2px; border-color: #e9c87888; background: #e9c87808; transform-rotation: 45deg; }
                 if root.profile-model-preview.width > 0: Image { x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px; source: root.profile-model-preview; image-fit: contain; }
-                if root.profile-model-preview.width == 0: Text { text: @tr("Loading character…"); color: Theme.muted; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+                if root.profile-model-preview.width == 0: Text { text: @tr("Loading character…"); color: Theme.text; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
                 profile-orbit := TouchArea {
                     property <int> start-yaw;
                     property <int> start-pitch;
@@ -2907,17 +3092,13 @@ export component MainWindow inherits Window {
                     double-clicked => { root.profile-preview-yaw = -18; root.profile-preview-pitch = 7; root.profile-preview-zoom = 108; root.render-profile-preview(root.profile-preview-yaw, root.profile-preview-pitch, root.profile-preview-zoom); }
                 }
             }
-            Text { x: 20px; y: parent.height - 106px; width: parent.width - 40px; text: @tr("Left-drag to rotate · scroll to zoom"); color: Theme.muted; font-size: 9px; horizontal-alignment: center; }
-            Text { x: 20px; y: parent.height - 77px; width: parent.width - 40px; text: root.profile-skin-summary; color: Theme.text-soft; font-size: 10px; overflow: elide; }
-            SecondaryButton { x: 14px; y: parent.height - 54px; width: parent.width - 218px; height: 36px; text: @tr("Upload PNG"); clicked => { root.choose-profile-skin(); } }
-            QuietButton { x: parent.width - 198px; y: parent.height - 54px; width: 60px; height: 36px; text: @tr("Reset"); enabled: root.profile-skin-preview.width > 0; clicked => { root.clear-profile-skin(); } }
-            TopTab { x: parent.width - 132px; y: parent.height - 54px; width: 60px; height: 36px; label: "Steve"; active: root.profile-model == "wide"; clicked => { root.profile-model = "wide"; root.save-local-profile(root.launch-profile-name, root.profile-model); } }
-            TopTab { x: parent.width - 66px; y: parent.height - 54px; width: 60px; height: 36px; label: "Alex"; active: root.profile-model == "slim"; clicked => { root.profile-model = "slim"; root.save-local-profile(root.launch-profile-name, root.profile-model); } }
+            Text { x: 20px; y: parent.height - 41px; width: parent.width - 40px; text: @tr("Left-drag to rotate · scroll to zoom"); color: Theme.muted; font-size: 11px; horizontal-alignment: center; }
+
         }
 
         Rectangle { x: root.profile-panel == 1 || parent.reverse-portrait ? 30px : parent.portrait-width + 48px; y: 92px; width: parent.width - (root.profile-panel == 1 ? 60px : parent.portrait-width + 78px); height: root.profile-panel == 1 ? parent.height - 112px : min(570px,parent.height - 112px); border-radius: 20px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;} border-width: 1px; border-color: Theme.border;
-            TopTab { x: 20px; y: 16px; width: 142px; height: 38px; label: @tr("Profile"); active: root.profile-panel == 0; clicked => { root.profile-panel = 0; } }
-            TopTab { x: 172px; y: 16px; width: 168px; height: 38px; label: @tr("Skin catalog"); active: root.profile-panel == 1; clicked => { root.profile-panel = 1; if root.profile-catalog-items.length == 0 { root.refresh-skin-catalog(root.profile-catalog-query, root.profile-catalog-sort); } } }
+            TopTab { glyph: @image-url("../assets/nav/friends.svg"); x: 20px; y: 16px; width: 142px; height: 38px; label: @tr("Profile"); active: root.profile-panel == 0; clicked => { root.profile-panel = 0; } }
+            TopTab { glyph: @image-url("../assets/nav/skin-editor.svg"); x: 172px; y: 16px; width: 168px; height: 38px; label: @tr("Skin catalog"); active: root.profile-panel == 1; clicked => { root.profile-panel = 1; if root.profile-catalog-items.length == 0 { root.refresh-skin-catalog(root.profile-catalog-query, root.profile-catalog-sort); } } }
 
             if root.profile-panel == 0: Rectangle {
                 x: 20px; y: 68px; width: parent.width - 40px; height: 482px; background: transparent;
@@ -2932,15 +3113,16 @@ export component MainWindow inherits Window {
                         if root.profile-skin-preview.width > 0: Image { x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px; source: root.profile-skin-preview; image-fit: contain; }
                         if root.profile-skin-preview.width == 0: Text { text: "—"; color: Theme.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
                     }
-                    Text { x: 104px; y: 45px; width: parent.width - 120px; text: root.profile-skin-summary; color: Theme.text; font-size: 13px; font-weight: 600; }
+                QuietButton { x: parent.width - 120px; y: 9px; width: 104px; height: 30px; text: @tr("Reset"); enabled: root.profile-skin-preview.width > 0; clicked => { root.clear-profile-skin(); } }
+                    Text { x: 104px; y: 45px; width: parent.width - 120px; overflow: elide; text: root.profile-skin-summary; color: Theme.text; font-size: 13px; font-weight: 600; }
                     Text { x: 104px; y: 70px; width: parent.width - 120px; text: root.profile-model == "slim" ? @tr("Arm model: Alex") : @tr("Arm model: Steve"); color: Theme.text-soft; font-size: 11px; }
                     SecondaryButton { x: 104px; y: 98px; width: (parent.width - 130px) / 2; height: 34px; text: @tr("Upload PNG"); clicked => { root.choose-profile-skin(); } }
                     PrimaryButton { x: 114px + (parent.width - 130px) / 2; y: 98px; width: (parent.width - 130px) / 2; height: 34px; text: @tr("Open catalog"); clicked => { root.profile-panel = 1; if root.profile-catalog-items.length == 0 { root.refresh-skin-catalog(root.profile-catalog-query, root.profile-catalog-sort); } } }
                 }
 
-                Text { x: 0px; y: 298px; text: @tr("ARM MODEL"); color: Theme.muted; font-size: 10px; font-weight: 600; }
-                TopTab { x: 0px; y: 322px; width: 142px; height: 40px; label: "Steve"; active: root.profile-model == "wide"; clicked => { root.profile-model = "wide"; root.save-local-profile(root.launch-profile-name, root.profile-model); } }
-                TopTab { x: 152px; y: 322px; width: 142px; height: 40px; label: "Alex"; active: root.profile-model == "slim"; clicked => { root.profile-model = "slim"; root.save-local-profile(root.launch-profile-name, root.profile-model); } }
+                Text { x: 0px; y: 285px; text: @tr("ARM MODEL"); color: Theme.muted; font-size: 10px; font-weight: 600; }
+                TopTab { x: 0px; y: 310px; width: 142px; height: 40px; label: "Steve"; active: root.profile-model == "wide"; clicked => { root.profile-model = "wide"; root.save-local-profile(root.launch-profile-name, root.profile-model); } }
+                TopTab { x: 152px; y: 310px; width: 142px; height: 40px; label: "Alex"; active: root.profile-model == "slim"; clicked => { root.profile-model = "slim"; root.save-local-profile(root.launch-profile-name, root.profile-model); } }
             }
 
             if root.profile-panel == 1: Rectangle {
@@ -2973,20 +3155,27 @@ export component MainWindow inherits Window {
 
 
     if root.displayed-page == 12: Rectangle { width: parent.width; height: parent.height;
-        Text { x: 32px; y: 28px; text: @tr("Servers"); color: Theme.text; font-size: 30px; font-weight: 600; font-family: VisualFX.theme == 4 ? "Georgia" : (VisualFX.theme == 5 || VisualFX.theme == 8) ? "Consolas" : "Segoe UI"; }
-        Text { x: 33px; y: 72px; text: @tr("Local servers, saved addresses and shared worlds"); color: Theme.muted; font-size: 12px; }
+        PageHeading {
+            width: parent.width - 255px; glyph: @image-url("../assets/nav/servers.svg");
+            title: @tr("Servers");
+            subtitle: @tr("Local servers, saved addresses and shared worlds");
+        }
         PrimaryButton { x: parent.width - 200px; y: 32px; width: 168px; text: @tr("+ Add server"); enabled: !root.normal-busy; clicked => { root.edit-normal-server(""); } }
         HorizontalLayout { x: 32px; y: 108px; width: parent.width - 64px; height: 42px; spacing: 10px;
-            TopTab { label: @tr("All"); active: root.server-hub-filter == 0; clicked => { root.server-hub-filter = 0; } }
-            TopTab { label: @tr("update20" => "On this computer"); active: root.server-hub-filter == 1; clicked => { root.server-hub-filter = 1; } }
-            TopTab { label: @tr("update20" => "Saved addresses"); active: root.server-hub-filter == 2; clicked => { root.server-hub-filter = 2; } }
-            TopTab { label: @tr("Shared worlds / Multi"); clicked => { root.previous-page = 12; root.page = 8; root.refresh-multiservers(); } }
+            TopTab { glyph: @image-url("../assets/nav/library.svg"); label: @tr("All"); active: root.server-hub-filter == 0; clicked => { root.server-hub-filter = 0; } }
+            TopTab { glyph: @image-url("../assets/workspace/screen.svg"); label: @tr("update20" => "On this computer"); active: root.server-hub-filter == 1; clicked => { root.server-hub-filter = 1; } }
+            TopTab { glyph: @image-url("../assets/workspace/globe.svg"); label: @tr("update20" => "Saved addresses"); active: root.server-hub-filter == 2; clicked => { root.server-hub-filter = 2; } }
+            TopTab { glyph: @image-url("../assets/nav/friends.svg"); label: @tr("Shared worlds / Multi"); clicked => { root.previous-page = 12; root.page = 8; root.refresh-multiservers(); } }
         }
         server-list := ScrollView { x: 32px; y: 172px; width: parent.width - 64px; height: parent.height - 192px; content-width: server-list.width;
             VerticalLayout { width: server-list.content-width; spacing: 12px;
             for item in root.normal-servers: Rectangle { property <bool> matches-filter: root.server-hub-filter == 0 || (root.server-hub-filter == 1 && !item.external) || (root.server-hub-filter == 2 && item.external); height: self.matches-filter ? 148px : 0px; visible: self.matches-filter; border-radius: 18px; background: server-area.has-hover ? Theme.panel-hover-glass : Theme.panel-glass; border-width: 1px; border-color: server-area.has-hover ? Theme.primary.with-alpha(0.65) : Theme.border; animate border-color, background { duration: Studio.motion ? 130ms : 0ms; }
+                Rectangle { x: 2px; y: 2px; width: min(390px, parent.width * 0.32); height: parent.height - 4px; clip: true; border-radius: 16px;
+                    Image { width: parent.width; height: parent.height; source: item.external ? @image-url("../assets/panorama/04-thumb.jpg") : @image-url("../assets/panorama/01-thumb.jpg"); image-fit: cover; opacity: 0.44; }
+                    Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(90deg, Theme.deck.with-alpha(0.33), Theme.deck 95%); }
+                }
                 Rectangle { x: 20px; y: 24px; width: 56px; height: 56px; border-radius: 15px; background: Theme.surface-hover-glass;
-                    Image { x: 14px; y: 14px; width: 28px; height: 28px; source: item.external ? @image-url("../assets/nav/friends.svg") : @image-url("../assets/actions/server.svg"); image-fit: contain; }
+                    Image { x: 14px; y: 14px; width: 28px; height: 28px; source: item.external ? @image-url("../assets/nav/friends.svg") : @image-url("../assets/actions/server.svg"); image-fit: contain; colorize: Theme.accent; }
                 }
                 Text { x: 96px; y: 21px; width: parent.width - 330px; text: item.name; color: Theme.text; font-size: 19px; font-weight: 600; overflow: elide; }
                 Text { x: 96px; y: 53px; width: parent.width - 330px; text: item.meta; color: Theme.text-soft; font-size: 12px; overflow: elide; }
@@ -3000,14 +3189,18 @@ export component MainWindow inherits Window {
             }
 
             if root.normal-servers.length == 0: Rectangle { x: 32px; y: 172px; width: parent.width - 64px; height: 250px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
+                Rectangle { x: parent.width * 0.48; width: parent.width * 0.52; height: parent.height; border-radius: 18px; clip: true;
+                    Image { width: parent.width; height: parent.height; source: @image-url("../assets/panorama/04-thumb.jpg"); image-fit: cover; }
+                    Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(90deg, Theme.deck, Theme.deck.with-alpha(0.01) 70%); }
+                }
                 Text { x: 32px; y: 40px; text: @tr("Host your own world"); color: Theme.text; font-size: 25px; font-weight: 600; }
-                Text { x: 32px; y: 89px; width: parent.width - 64px; text: @tr("Create a local server, copy mods from an instance or save an external address. You can link an instance later."); color: Theme.muted; font-size: 13px; wrap: word-wrap; }
-                SecondaryButton { x: 32px; y: 159px; width: 210px; text: @tr("Create first server"); clicked => { root.edit-normal-server(""); } }
+                Text { x: 32px; y: 89px; width: parent.width * 0.49; height: 66px; overflow: elide; text: @tr("Create a local server, copy mods from an instance or save an external address. You can link an instance later."); color: Theme.text-soft; font-size: 13px; wrap: word-wrap; }
+                PrimaryButton { x: 32px; y: 159px; width: 210px; text: @tr("Create first server"); clicked => { root.edit-normal-server(""); } }
             }
     }
     if root.displayed-page == 13: Rectangle { width: parent.width; height: parent.height;
         BackButton { x: 30px; y: 27px; clicked => { root.page = 12; root.refresh-normal-servers(); } }
-        Text { x: 140px; y: 27px; width: parent.width - 370px; text: root.normal-selected-name; color: Theme.text; font-size: 28px; font-weight: 600; overflow: elide; }
+        Text { x: 140px; y: 27px; width: parent.width - 370px; text: root.normal-selected-name == "" ? @tr("workspace" => "Server") : root.normal-selected-name; color: Theme.text; font-size: 28px; font-weight: 600; overflow: elide; }
         Text { x: 142px; y: 70px; width: parent.width - 174px; text: root.normal-selected-meta; color: Theme.muted; font-size: 12px; overflow: elide; }
         QuietButton { x: parent.width - 206px; y: 32px; width: 174px; text: @tr("Server settings"); enabled: !root.normal-busy && !root.normal-running; clicked => { root.edit-normal-server(root.normal-selected-id); } }
         Rectangle { x: 32px; y: 112px; width: parent.width - 64px; height: 158px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
@@ -3024,8 +3217,8 @@ export component MainWindow inherits Window {
             QuietButton { text: @tr("Open folder"); clicked => { root.open-path(root.normal-selected-path); } }
         }
         if !root.normal-selected-external: Rectangle { x: 32px; y: 342px; width: parent.width - 64px; height: parent.height - 362px; border-radius: 18px; background: Theme.panel-glass; PanelChrome {width:parent.width;height:parent.height;}
-            Text { x: 18px; y: 14px; width: parent.width - 36px; text: root.normal-ready ? @tr("● Server online · ") + root.normal-stage : root.normal-stage; color: root.normal-ready ? Theme.primary : Theme.text-soft; font-size: 12px; overflow: elide; }
-            TextEdit { x: 16px; y: 50px; width: parent.width - 32px; height: parent.height - 114px; text: root.normal-console; read-only: true; wrap: word-wrap; font-size: 11px; }
+            Text { x: 18px; y: 14px; width: parent.width - 36px; text: root.normal-ready ? @tr("● Server online · ") + root.normal-stage : root.normal-stage == "" ? @tr("workspace" => "Console") : root.normal-stage; color: root.normal-ready ? Theme.primary : Theme.text-soft; font-size: 12px; overflow: elide; }
+            TextEdit { x: 16px; y: 50px; width: parent.width - 32px; height: parent.height - 114px; text: root.normal-console; read-only: true; wrap: word-wrap; font-size: 12px; font-family: "Consolas"; }
             AppLineEdit { x: 16px; y: parent.height - 52px; width: parent.width - 158px; height: 36px; text <=> root.normal-command-text; placeholder-text: @tr("Command: list, say, whitelist…"); enabled: root.normal-running; accepted => { root.normal-command(root.normal-command-text); root.normal-command-text = ""; } }
             SecondaryButton { x: parent.width - 130px; y: parent.height - 52px; width: 114px; height: 36px; text: @tr("Send"); enabled: root.normal-running && root.normal-command-text != ""; clicked => { root.normal-command(root.normal-command-text); root.normal-command-text = ""; } }
         }
@@ -3038,11 +3231,27 @@ export component MainWindow inherits Window {
     if root.page != root.displayed-page: TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     } // content-stage
 
-    Rectangle {
-        x: 190px; y: parent.height - 30px; width: parent.width - 190px; height: 30px; z: 100; background: Theme.background-alt-glass; border-width: 1px; border-color: Theme.border;
+    if root.navigation-open: Rectangle {
+        z: 40; width: canvas.width; height: canvas.height;
+        TouchArea { clicked => { root.navigation-open = false; } }
+        Rectangle {
+            x: parent.width / 2 + 66px; y: root.header-h + 4px; width: 256px; height: 200px;
+            background: Theme.panel; border-color: Theme.border; border-width: 1px; border-radius: 17px;
+            drop-shadow-blur: 20px; drop-shadow-color: #00000052; drop-shadow-offset-y: 8px;
+            VerticalLayout { padding: 12px; spacing: 8px;
+                NavItem { label: @tr("Servers"); icon: @image-url("../assets/nav/servers.svg"); active: root.page == 12 || root.page == 13 || root.page == 8 || root.page == 9; clicked => { root.navigate(12); } }
+                NavItem { label: "ImCraft"; icon: @image-url("../assets/nav/imcraft.svg"); active: root.page == 16; clicked => { root.navigate(16); } }
+                NavItem { label: @tr("Screenshots"); icon: @image-url("../assets/nav/gallery.svg"); active: root.page == 11; clicked => { root.navigate(11); } }
+                NavItem { label: Studio.hidden ? @tr("Studio") : @tr("Studio & arcade"); icon: @image-url("../assets/nav/atelier.svg"); active: root.page == 14; clicked => { root.navigate(14); } }
+            }
+        }
+    }
+
+    if (!root.home && root.status-text != "") || root.download-active || (root.home-status && !root.launch-busy): Rectangle {
+        x: 0px; y: parent.height - 30px; width: parent.width; height: 30px; z: 30; background: root.home ? #071222ee : Theme.background-alt-glass; border-width: root.home ? 0px : 1px; border-color: Theme.border;
         Rectangle { x: 18px; y: 11px; width: 7px; height: 7px; border-radius: 4px; background: Theme.primary; }
         if root.download-active: QuietButton { x: parent.width - 175px; y: 2px; width: 165px; height: 26px; text: root.download-cancelling ? @tr("Canceling…") : @tr("Cancel downloads"); enabled: !root.download-cancelling; clicked => { root.cancel-downloads(); } }
-        Text { x: 34px; width: parent.width - (root.download-active ? 222px : 52px); text: root.download-cancelling ? root.download-label : root.status-text; color: Theme.muted; font-size: 10px; vertical-alignment: center; overflow: elide; }
+        Text { x: 34px; width: parent.width - (root.download-active ? 222px : 52px); text: root.download-cancelling ? root.download-label : root.status-text; color: root.home ? #ddebf7 : Theme.text-soft; font-size: 11px; vertical-alignment: center; overflow: elide; }
     }
 
     if root.instance-more-open: Rectangle {
@@ -3059,7 +3268,17 @@ export component MainWindow inherits Window {
             Rectangle { x: 26px; y: 25px; width: 102px; height: 66px; border-radius: 12px; clip: true; background: Theme.surface;
                 Image { width: parent.width; height: parent.height; source: root.instance-more-cover; image-fit: cover; }
             }
-            Text { x: 146px; y: 27px; width: parent.width - 200px; text: root.instance-more-name; color: Theme.text; font-size: 24px; font-weight: 600; overflow: elide; }
+            if root.page != 1: QuietButton {
+                x: parent.width - 220px; y: 40px; width: 197px;
+                text: @tr("Open instance") + "  →";
+                clicked => {
+                    root.instance-more-open = false;
+                    root.active-instance-id = root.instance-more-id; root.instance-loading-title = root.instance-more-name;
+                    root.instance-loading = true; root.instance-open-error = ""; root.page = 1;
+                    root.instance-section = 0; root.content-kind = "mod"; root.open-instance(root.instance-more-id);
+                }
+            }
+            Text { x: 146px; y: 27px; width: root.page == 1 ? parent.width - 200px : parent.width - 378px; text: root.instance-more-name; color: Theme.text; font-size: 24px; font-weight: 600; overflow: elide; }
             Text { x: 147px; y: 63px; text: @tr("update20" => "Your instance, your way"); color: Theme.muted; font-size: 12px; }
             Text { x: 28px; y: 119px; text: @tr("Appearance"); color: Theme.muted; font-size: 11px; font-weight: 600; }
             Text { x: 390px; y: 119px; text: @tr("update20" => "Sharing and management"); color: Theme.muted; font-size: 11px; font-weight: 600; }
@@ -3125,7 +3344,7 @@ export component MainWindow inherits Window {
             }
             Text { x: 94px; y: 25px; width: parent.width - 235px; text: @tr("update20" => "Modpacks together"); color: Theme.text; font-size: 24px; font-weight: 600; }
             Text { x: 95px; y: 58px; width: parent.width - 220px; text: root.exchange-subtitle; color: Theme.muted; font-size: 11px; overflow: elide; }
-            QuietButton { x: parent.width - 115px; y: 25px; width: 90px; text: root.exchange-busy ? @tr("Cancel") : @tr("Close"); clicked => { root.cancel-exchange(); } }
+            QuietButton { x: parent.width - 115px; y: 25px; width: 90px; text: root.exchange-busy || root.exchange-mode == "waiting" ? @tr("Cancel") : @tr("Close"); clicked => { root.cancel-exchange(); } }
             Text { x: 26px; y: 101px; width: parent.width - 52px; text: root.exchange-title; color: Theme.primary; font-size: 18px; font-weight: 600; overflow: elide; }
             Text { x: 26px; y: 132px; width: parent.width - 52px; text: @tr("update20" => "Review the contents. Receiving always needs your confirmation."); color: Theme.muted; font-size: 11px; }
             ListView { x: 26px; y: 162px; width: root.exchange-mode == "send" ? 470px : parent.width - 52px; height: parent.height - 288px;

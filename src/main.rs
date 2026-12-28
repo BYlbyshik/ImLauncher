@@ -114,7 +114,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => None,
     };
     if let Some(index) = arguments.iter().position(|arg| arg == "--probe-exchange") {
-        return crate::imlink::exchange::probe::run(Path::new(arguments.get(index+1).ok_or("Missing report directory")?));
+        return crate::imlink::exchange::probe::run(Path::new(arguments.get(index+1).ok_or("Missing report directory")?), arguments.get(index+2).map(Path::new));
     }
     if let Some(index) = arguments.iter().position(|arg| arg == "--probe-setup") {
         let output = arguments.get(index + 1).ok_or("Specify a screenshot output directory")?;
@@ -209,7 +209,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     thread::spawn(move||{for instance in load_instances(&cleanup_paths).unwrap_or_default(){let _=prune_expired_update_backups(&instance);}});
     let mut initial_config = AppConfig::load_or_create(&paths)?;
     let now=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
-    initial_config.imlink.pending_friend_requests.retain(|r|now.saturating_sub(r.created_unix)<=900);
+    initial_config.imlink.pending_friend_requests.retain(|r|now.saturating_sub(r.created_unix)<=crate::imlink::outbox::REQUEST_TTL);
     crate::network::set_download_policy(initial_config.downloads.parallel_downloads, initial_config.downloads.bandwidth_limit_kib);
     // ImProfile is local-first. The first profile is the stable local identity:
     // its UUID survives nickname changes and keeps the selected skin attached to the same profile.
@@ -246,7 +246,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let imlink_share: crate::imlink::sync::SharedPackState = Arc::new(Mutex::new(None));
     let imlink_world_share: crate::imlink::world_share::SharedWorldState = Arc::new(Mutex::new(None));
     let imlink_world_offers: crate::imlink::world_share::IncomingWorldOfferState = Arc::new(Mutex::new(Vec::new()));
-    let imlink_social = crate::imlink::social::SocialState::with_history(paths.root.join("chat-history.json"));
+    let imlink_social = crate::imlink::social::SocialState::with_history(paths.root.join("chat-history.json"))
+        .with_peers(imlink_peers.clone());
     let imlink_share_allowed = Arc::new(AtomicBool::new(false));
     let pending_join_target: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
     let managed_server: Arc<Mutex<Option<crate::server::manager::ManagedServer>>> = Arc::new(Mutex::new(None));
@@ -288,7 +289,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let guard = config.lock().expect("config lock");
         for friend in &guard.imlink.friends {
-            if let Ok(ip) = friend.address.parse::<std::net::IpAddr>() { imlink_social.trust_peer(ip); }
+            if let Ok(ip) = friend.address.parse::<std::net::IpAddr>() { imlink_social.trust_contact(ip, &friend.profile_id); }
         }
         for pending in &guard.imlink.pending_friend_requests {
             if let Ok(ip) = pending.address.parse::<std::net::IpAddr>() { imlink_social.restore_friend_request(&pending.request_id, ip); }
@@ -353,13 +354,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut synced: std::collections::HashMap<std::net::IpAddr, String> = std::collections::HashMap::new();
             loop {
                 if !enabled.load(Ordering::Relaxed) { thread::sleep(Duration::from_secs(2)); continue; }
-                let trusted: HashSet<std::net::IpAddr> = {
-                    let guard = config.lock().expect("config lock");
-                    guard.imlink.friends.iter().filter_map(|f| f.address.parse().ok()).collect()
-                };
-                for peer in peers.snapshot() {
+                let trusted = config.lock().expect("config lock").imlink.friends.clone();
+                for peer in peers.verified_snapshot() {
                     let ip = peer.address.ip();
-                    if !trusted.contains(&ip) { continue; }
+                    if !trusted.iter().any(|friend| matches_friend(friend, &peer)) { continue; }
                     let Some(port) = peer.presence.cosmetics_port else { continue; };
                     if peer.presence.cosmetics_hash.is_empty() { continue; }
                     if synced.get(&ip).is_some_and(|hash| hash == &peer.presence.cosmetics_hash) { continue; }
@@ -444,8 +442,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let peers = peers.clone(); let nickname = &nickname;
                         scope.spawn(move || {
                             let Ok(ip) = friend.address.parse::<std::net::IpAddr>() else { return; };
-                            let port = peers.snapshot().iter().find(|p|p.address.ip()==ip).and_then(|p|p.presence.social_port).unwrap_or(social_port);
-                            if let Ok((route,presence)) = crate::imlink::social::find_peer(peers.route_candidates(ip,port,&friend.profile_id),&friend.profile_id,nickname) { peers.upsert_direct(route.ip(), presence); }
+                            let _ = peers.resolve_contact(ip, &friend.profile_id, nickname);
                         });
                     }
                 });
@@ -481,8 +478,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 for event in events {
                     match event.kind.as_str() {
                         "friend_accepted" => {
-                            upsert_imlink_friend(&mut guard, &event.peer_ip.to_string(), &event.peer_nickname, event.presence.as_ref().map(|p| p.profile_id.as_str()).unwrap_or(""));
-                            social.trust_peer(event.peer_ip);
+                            let profile = event.presence.as_ref().map(|p| p.profile_id.as_str()).unwrap_or("");
+                            let Some(pending) = guard.imlink.pending_friend_requests.iter().find(|r| r.request_id == event.detail) else { continue; };
+                            if !pending.profile_id.is_empty() && pending.profile_id != profile {
+                                social.remember_friend_request(&event.detail, event.peer_ip);
+                                continue;
+                            }
+                            upsert_imlink_friend(&mut guard, &event.peer_ip.to_string(), &event.peer_nickname, profile);
+                            social.trust_contact(event.peer_ip, profile);
                             if let Some(presence) = event.presence { peers.upsert_direct(event.peer_ip, presence); }
                             guard.imlink.pending_friend_requests.retain(|pending| pending.request_id != event.detail);
                             event_status = Some(crate::locale::formatted("{} теперь в друзьях · связь ImLink установлена.", &[format!("{}", event.peer_nickname)], &[]));
@@ -499,15 +502,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if changed { let _ = guard.save(&paths); }
             }
 
+            let mut moved_contacts = Vec::new();
             {
-                let peer_snapshot = peers.snapshot();
                 let mut guard = config.lock().expect("config lock");
-                for peer in &peer_snapshot {
-                    if guard.imlink.friends.iter().any(|friend| friend.address == peer.address.ip().to_string() || (!friend.profile_id.is_empty() && friend.profile_id == peer.presence.profile_id)) {
-                        social.trust_peer(peer.address.ip());
-                    }
+                if reconcile_friend_addresses(&mut guard, &peers, &social, &mut moved_contacts) {
+                    let _ = guard.save(&paths);
                 }
-                if reconcile_friend_addresses(&mut guard, &peer_snapshot) { let _ = guard.save(&paths); }
+            }
+            if !moved_contacts.is_empty() {
+                let mut selected = group_selection.lock().expect("group selection lock");
+                for (old, new) in &moved_contacts {
+                    if selected.remove(old) { selected.insert(new.clone()); }
+                }
             }
             let cfg = config.lock().expect("config lock").clone();
             let mut active_id = active_host.lock().expect("multiserver host lock").clone();
@@ -567,6 +573,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if slint::invoke_from_event_loop(move || {
                 if let Some(ui) = weak_ui.upgrade() {
                     populate_friends(&ui, &peers_ui, &cfg, &selected);
+                    for (old, new) in &moved_contacts {
+                        if ui.get_friend_selected_address().as_str() == old.as_str() {
+                            select_friend_in_ui(&ui, &peers_ui, &cfg, new);
+                        }
+                    }
                     populate_groups(&ui, &cfg);
                     populate_multiservers(&ui, &paths_ui, &peers_ui, active_ui.as_deref(), runtime, &nickname_ui);
                     populate_incoming_world_offer(&ui, offer.as_ref());
@@ -698,7 +709,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("ImLink: некорректный адрес друга.", "Invalid friend address.").into()); }
                 return;
             };
-            let nickname = config.lock().expect("config lock").imlink.network_name.clone();
+            let (nickname, expected) = {
+                let guard = config.lock().expect("config lock");
+                let expected = guard.imlink.friends.iter().find(|f| f.address == address)
+                    .map(|f| f.profile_id.clone()).unwrap_or_else(|| peers.identity_for_address(ip));
+                (guard.imlink.network_name.clone(), expected)
+            };
             if let Some(ui) = weak.upgrade() {
                 ui.set_launch_busy(true);
                 ui.set_launch_progress(2);
@@ -711,15 +727,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let pending = Arc::clone(&pending_join);
             thread::spawn(move || {
                 let result = (|| -> Result<(Instance, String), String> {
-                    let peer = if let Some(peer) = peers_thread.snapshot().into_iter().find(|p| p.address.ip() == ip) {
-                        peer
-                    } else {
-                        let presence = crate::imlink::social::probe_peer(ip, social_port, &nickname)
-                            .map_err(|e| crate::locale::formatted("друг не отвечает: {e}", &[], &[("e", format!("{}", e))]))?;
-                        peers_thread.upsert_direct(ip, presence);
-                        peers_thread.snapshot().into_iter().find(|p| p.address.ip() == ip)
-                            .ok_or_else(|| crate::locale::tr("не удалось обновить presence друга").to_string())?
-                    };
+                    let (route, presence) = peers_thread.resolve_contact(ip, &expected, &nickname)
+                        .map_err(|e| crate::locale::formatted("друг не отвечает: {e}", &[], &[("e", format!("{}", e))]))?;
+                    let ip = route.ip();
+                    let peer = crate::imlink::Peer { address: route, presence, last_seen: std::time::Instant::now() };
                     let target = crate::imlink::safe_join_address(&peer)
                         .ok_or_else(|| crate::locale::tr("сессия не открыта для подключения").to_string())?;
                     let sync_port = peer.presence.sync_port
@@ -807,13 +818,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let request_id;
                     {
                         let mut guard=config_thread.lock().expect("config lock");
+                        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+                        crate::imlink::outbox::prune_expired(&mut guard, &social_thread, now);
                         let original_pending=guard.imlink.pending_friend_requests.clone();
-                        let old=guard.imlink.pending_friend_requests.iter().find(|r|r.address==route.ip().to_string()||(!r.profile_id.is_empty()&&r.profile_id==remote.profile_id)).cloned();
-                        request_id=old.as_ref().map(|r|r.request_id.clone()).unwrap_or_else(||uuid::Uuid::new_v4().to_string());
-                        social_thread.remember_friend_request(&request_id,route.ip());
+                        let old = original_pending.iter().find(|r| {
+                            if !r.profile_id.is_empty() { r.profile_id == remote.profile_id }
+                            else { r.address == route.ip().to_string() }
+                        });
+                        request_id=old.map(|r|r.request_id.clone()).unwrap_or_else(||uuid::Uuid::new_v4().to_string());
                         guard.imlink.pending_friend_requests.retain(|r|r.request_id!=request_id);
-                        guard.imlink.pending_friend_requests.push(ImLinkPendingFriendRequest{request_id:request_id.clone(),address:route.ip().to_string(),nickname:remote.nickname.clone(),created_unix:old.map(|r|r.created_unix).unwrap_or_else(||std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs()),profile_id:remote.profile_id.clone(),social_port:Some(route.port()),delivered:false});
+                        guard.imlink.pending_friend_requests.push(ImLinkPendingFriendRequest{
+                            request_id:request_id.clone(), address:route.ip().to_string(), nickname:remote.nickname.clone(),
+                            created_unix:old.map(|r|r.created_unix).unwrap_or(now), profile_id:remote.profile_id.clone(),
+                            social_port:Some(route.port()), delivered:false
+                        });
                         if let Err(error)=guard.save(&paths_thread){guard.imlink.pending_friend_requests=original_pending;return Err(error)}
+                        social_thread.remember_friend_request(&request_id, route.ip());
                     }
                     crate::imlink::social::send_friend_request_with_id(route.ip(),route.port(),&nickname,&local_presence,&request_id)?;
                     {let mut guard=config_thread.lock().expect("config lock");if let Some(r)=guard.imlink.pending_friend_requests.iter_mut().find(|r|r.request_id==request_id){r.delivered=true;}guard.save(&paths_thread)?;}
@@ -848,7 +868,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut guard = config.lock().expect("config lock");
             let removed_profiles: Vec<String> = guard.imlink.friends.iter().filter(|f| f.address == address).map(|f| f.profile_id.clone()).collect();
             guard.imlink.friends.retain(|friend| friend.address != address);
-            guard.imlink.pending_friend_requests.retain(|pending| pending.address != address);
+            guard.imlink.pending_friend_requests.retain(|pending| {
+                let remove = pending.address == address || (!pending.profile_id.is_empty() && removed_profiles.contains(&pending.profile_id));
+                if remove { social.forget_friend_request(&pending.request_id); }
+                !remove
+            });
             for group in &mut guard.imlink.groups { group.members.retain(|member| member.address != address); }
             guard.imlink.groups.retain(|group| !group.members.is_empty());
             let _ = guard.save(&paths);
@@ -898,6 +922,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     }
 
+    // Resolve the intended contact on a worker, without holding the settings
+    // lock during TCP probes. Keep personal payloads off stale/default ports.
+    let resolve_social = {
+        let config = Arc::clone(&config);
+        let peers = imlink_peers.clone();
+        move |ip: std::net::IpAddr, nickname: &str| -> std::io::Result<std::net::SocketAddr> {
+            let address = ip.to_string();
+            let expected = {
+                let guard = config.lock().expect("config lock");
+                if !guard.imlink.enabled { return Err(std::io::Error::other(crate::locale::tr("Включи ImLink в настройках."))); }
+                match guard.imlink.friends.iter().find(|f| f.address == address) {
+                    Some(friend) => friend.profile_id.clone(),
+                    None if guard.imlink.groups.iter().any(|g| g.members.iter().any(|m| m.address == address)) => peers.identity_for_address(ip),
+                    None => return Err(std::io::Error::other(crate::locale::tr("Друг недоступен"))),
+                }
+            };
+            peers.resolve_contact(ip, &expected, nickname).map(|(endpoint, _)| endpoint)
+        }
+    };
+
     {
         let weak = ui.as_weak();
         let peers = imlink_peers.clone();
@@ -905,6 +949,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let group_selection = Arc::clone(&group_selection);
         let paths = paths.clone();
         let imlink_social = imlink_social.clone();
+        let resolve_social = resolve_social.clone();
         ui.on_create_group(move |name| {
             let name: String = name.to_string().trim().chars().take(64).collect();
             if name.is_empty() {
@@ -919,7 +964,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let (nickname, members) = {
                 let guard = config.lock().expect("config lock");
                 let members: Vec<ImLinkGroupMember> = guard.imlink.friends.iter()
-                    .filter(|friend| selected.contains(&friend.address) && peers.snapshot().iter().any(|peer| peer.address.ip().to_string() == friend.address))
+                    .filter(|friend| selected.contains(&friend.address) && peers.snapshot().iter().any(|peer| matches_friend(friend, peer)))
                     .map(|friend| ImLinkGroupMember { address: friend.address.clone(), nickname: friend.nickname.clone() })
                     .collect();
                 (guard.imlink.network_name.clone(), members)
@@ -948,6 +993,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_status_text(locale::message!("Группа «{name}» создана. Отправляем приглашения…", "Group “{name}” created. Sending invitations…"; name).into());
             }
             let weak_thread = weak.clone();
+            let resolve_social = resolve_social.clone();
             thread::spawn(move || {
                 let wire_members: Vec<crate::imlink::social::GroupMemberWire> = members.iter().map(|member| crate::imlink::social::GroupMemberWire {
                     address: member.address.clone(), nickname: member.nickname.clone(),
@@ -955,7 +1001,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let mut delivered = 0usize;
                 for member in &members {
                     let Ok(ip) = member.address.parse::<std::net::IpAddr>() else { continue; };
-                    if crate::imlink::social::send_group_invite(ip, social_port, &nickname, &group_id, &name, &wire_members).is_ok() { delivered += 1; }
+                    if resolve_social(ip, &nickname).and_then(|route| crate::imlink::social::send_group_invite(route.ip(), route.port(), &nickname, &group_id, &name, &wire_members)).is_ok() { delivered += 1; }
                 }
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak_thread.upgrade() {
@@ -989,6 +1035,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let weak = ui.as_weak();
         let config = Arc::clone(&config);
         let social = imlink_social.clone();
+        let resolve_social = resolve_social.clone();
         ui.on_send_chat(move |friend_address, group_id, text| {
             let friend_address = friend_address.to_string();
             let group_id = group_id.to_string();
@@ -1014,11 +1061,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Some(ui) = weak.upgrade() { populate_current_chat(&ui, &social); }
             let weak_thread = weak.clone();
             let social = social.clone();
+            let resolve_social = resolve_social.clone();
             thread::spawn(move || {
                 let mut delivered = 0usize;
                 for address in &targets {
                     let Ok(ip) = address.parse::<std::net::IpAddr>() else { continue; };
-                    if crate::imlink::social::send_chat_with_id(ip, social_port, &nickname, &text, &group_id, &message_id).is_ok() { delivered += 1; }
+                    if resolve_social(ip, &nickname).and_then(|route| crate::imlink::social::send_chat_with_id(route.ip(), route.port(), &nickname, &text, &group_id, &message_id)).is_ok() { delivered += 1; }
                 }
                 social.set_delivery(&message_id, &crate::locale::formatted("Доставлено {delivered}/{}", &[format!("{}", targets.len())], &[("delivered", format!("{}", delivered))]));
                 let w = weak_thread.clone(); let social_ui = social.clone();
@@ -1037,6 +1085,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let weak = ui.as_weak();
         let presence = Arc::clone(&imlink_presence);
+        let resolve_social = resolve_social.clone();
         ui.on_invite_friend_to_session(move |address| {
             let address = address.to_string();
             let snapshot = presence.lock().map(|p| p.clone()).unwrap_or_default();
@@ -1047,8 +1096,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let Ok(ip) = address.parse::<std::net::IpAddr>() else { return; };
             let nickname = snapshot.nickname.clone();
             let weak_thread = weak.clone();
+            let resolve_social = resolve_social.clone();
             thread::spawn(move || {
-                let result = crate::imlink::social::send_session_invite(ip, social_port, &nickname);
+                let result = resolve_social(ip, &nickname).and_then(|route| crate::imlink::social::send_session_invite(route.ip(), route.port(), &nickname));
                 let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak_thread.upgrade() {
                     ui.set_status_text(match result { Ok(_) => crate::locale::tr("Приглашение подключиться отправлено.").into(), Err(err) => crate::locale::formatted("Не удалось отправить приглашение: {err}", &[], &[("err", format!("{}", err))]).into() });
                 });
@@ -1059,13 +1109,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let weak = ui.as_weak();
         let config = Arc::clone(&config);
+        let resolve_social = resolve_social.clone();
         ui.on_request_friend_session(move |address| {
             let address = address.to_string();
             let Ok(ip) = address.parse::<std::net::IpAddr>() else { return; };
             let nickname = config.lock().expect("config lock").imlink.network_name.clone();
             let weak_thread = weak.clone();
+            let resolve_social = resolve_social.clone();
             thread::spawn(move || {
-                let result = crate::imlink::social::send_join_request(ip, social_port, &nickname);
+                let result = resolve_social(ip, &nickname).and_then(|route| crate::imlink::social::send_join_request(route.ip(), route.port(), &nickname));
                 let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak_thread.upgrade() {
                     ui.set_status_text(match result { Ok(_) => crate::locale::tr("Запрос на подключение отправлен. Друг должен разрешить вход.").into(), Err(err) => crate::locale::formatted("Запрос не отправлен: {err}", &[], &[("err", format!("{}", err))]).into() });
                 });
@@ -1076,13 +1128,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let weak = ui.as_weak();
         let config = Arc::clone(&config);
+        let resolve_social = resolve_social.clone();
         ui.on_request_friend_world(move |address| {
             let address = address.to_string();
             let Ok(ip) = address.parse::<std::net::IpAddr>() else { return; };
             let nickname = config.lock().expect("config lock").imlink.network_name.clone();
             let weak_thread = weak.clone();
+            let resolve_social = resolve_social.clone();
             thread::spawn(move || {
-                let result = crate::imlink::social::send_world_request(ip, social_port, &nickname);
+                let result = resolve_social(ip, &nickname).and_then(|route| crate::imlink::social::send_world_request(route.ip(), route.port(), &nickname));
                 let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak_thread.upgrade() {
                     ui.set_status_text(match result { Ok(_) => crate::locale::tr("Запрос мира отправлен. Друг сам выберет, какой мир предложить.").into(), Err(err) => crate::locale::formatted("Запрос мира не отправлен: {err}", &[], &[("err", format!("{}", err))]).into() });
                 });
@@ -1094,6 +1148,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let weak = ui.as_weak();
         let config = Arc::clone(&config);
         let presence = Arc::clone(&imlink_presence);
+        let resolve_social = resolve_social.clone();
         ui.on_invite_group_to_session(move |group_id| {
             let group_id = group_id.to_string();
             let snapshot = presence.lock().map(|p| p.clone()).unwrap_or_default();
@@ -1104,11 +1159,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let members = config.lock().expect("config lock").imlink.groups.iter().find(|g| g.id == group_id).map(|g| g.members.clone()).unwrap_or_default();
             let nickname = snapshot.nickname;
             let weak_thread = weak.clone();
+            let resolve_social = resolve_social.clone();
             thread::spawn(move || {
                 let mut delivered = 0usize;
                 for member in &members {
                     let Ok(ip) = member.address.parse::<std::net::IpAddr>() else { continue; };
-                    if crate::imlink::social::send_group_session_invite(ip, social_port, &nickname, &group_id).is_ok() { delivered += 1; }
+                    if resolve_social(ip, &nickname).and_then(|route| crate::imlink::social::send_group_session_invite(route.ip(), route.port(), &nickname, &group_id)).is_ok() { delivered += 1; }
                 }
                 let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak_thread.upgrade() {
                     ui.set_status_text(locale::message!("Приглашение в мир отправлено участникам группы: {delivered}/{}.", "World invitations delivered: {delivered}/{}.", members.len(); delivered).into());
@@ -1124,6 +1180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let presence = Arc::clone(&imlink_presence);
         let peers = imlink_peers.clone();
         let paths = paths.clone();
+        let resolve_social = resolve_social.clone();
         ui.on_respond_social_request(move |request_id, kind, accepted, world_name| {
             let request_id = request_id.to_string();
             let kind = kind.to_string();
@@ -1158,7 +1215,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         if let Err(error)=guard.save(&paths){*guard=original;if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::message!("Не удалось сохранить друга: {error}", "Could not save friend: {error}"; error).into());}return}
                     }
                     if let Err(error)=social.decide_friend(&request_id,true){if let Some(ui)=weak.upgrade(){ui.set_status_text(locale::message!("Не удалось сохранить подтверждение: {error}", "Could not save confirmation: {error}"; error).into());}return}
-                    social.trust_peer(request.sender_ip);
+                    social.trust_contact(request.sender_ip, &request.sender_profile_id);
                     let nickname = config.lock().expect("config lock").imlink.network_name.clone();
                     let local_presence = presence.lock().map(|p| p.clone()).unwrap_or_default();
                     let ip = request.sender_ip;
@@ -1221,8 +1278,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let nickname = snapshot.nickname;
                     let ip = request.sender_ip;
                     let weak_thread = weak.clone();
+                    let resolve_social = resolve_social.clone();
                     thread::spawn(move || {
-                        let result = crate::imlink::social::send_join_approved(ip, social_port, &request_id, &nickname);
+                        let result = resolve_social(ip, &nickname).and_then(|route| crate::imlink::social::send_join_approved(route.ip(), route.port(), &request_id, &nickname));
                         let _ = slint::invoke_from_event_loop(move || if let Some(ui) = weak_thread.upgrade() {
                             ui.set_status_text(match result { Ok(()) => crate::locale::tr("Доступ разрешён. Друг получил подтверждение.").into(), Err(err) => crate::locale::formatted("Не удалось доставить разрешение: {err}", &[], &[("err", format!("{}", err))]).into() });
                         });
@@ -1254,19 +1312,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let share_state = Arc::clone(&imlink_world_share);
         let presence = Arc::clone(&imlink_presence);
         let share_paths = paths.clone();
+        let social = imlink_social.clone();
         ui.on_offer_world(move |instance_id, world_name, friend_address| {
             let instance_id = instance_id.to_string();
             let world_name = world_name.to_string();
             let friend_address = friend_address.to_string();
-            let Some(peer) = peers.snapshot().into_iter().find(|peer| peer.address.ip().to_string() == friend_address) else {
+            let Some(peer) = peers.snapshot().into_iter().find(|peer| peer.address.ip().to_string() == friend_address
+                && social.can_share_profile(peer.address.ip(), &peer.presence.profile_id)) else {
                 if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("ImLink: друг больше не отвечает.", "Your friend has stopped responding.").into()); }
                 return;
             };
-            let Some(peer_sync_port) = peer.presence.sync_port else {
+            let Some(receiver_world_port) = peer.presence.world_port.or_else(|| peer.presence.sync_port.and_then(|port|port.checked_add(1))) else {
                 if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("ImLink: у друга недоступен канал синхронизации.", "Your friend's sync service is unavailable.").into()); }
                 return;
             };
-            let receiver_world_port = peer.presence.world_port.unwrap_or_else(|| peer_sync_port.saturating_add(1));
             let Some(instance) = load_instances(&share_paths).unwrap_or_default().into_iter().find(|item| item.id.to_string() == instance_id) else {
                 if let Some(ui) = weak.upgrade() { ui.set_status_text(locale::text("Сборка для отправки мира не найдена.", "The instance containing the world could not be found.").into()); }
                 return;
@@ -2454,7 +2513,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_instance_loading(true);ui.set_instance_open_error("".into());
                 ui.set_instance_loading_stage(crate::locale::tr("Читаем параметры сборки…").into());
                 ui.set_active_instance_id(id.clone().into());
-                if let Some(card)=ui.get_instances().iter().find(|c|c.id.as_str()==id) {
+                focus_panorama(&ui, &id);
+                if let Some(card)=ui.get_library_all_items().iter().find(|c|c.id.as_str()==id) {
                     ui.set_instance_loading_title(card.title.clone());ui.set_active_instance_name(card.title);
                     ui.set_active_instance_meta(card.meta);
                     ui.set_active_instance_cover(card.cover);
@@ -2638,6 +2698,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             if let Some(ui) = weak.upgrade() {
                 ui.set_status_text(locale::message!("Подготавливаем {}…", "Preparing {}…", instance.name).into());
+                focus_panorama(&ui, &instance.id.to_string());
                 ui.set_launch_busy(true);
                 ui.set_launch_progress(3);
                 ui.set_launch_stage(locale::text("Подготовка runtime", "Preparing the runtime").into());
@@ -2860,6 +2921,8 @@ error: {}
                     }
                 };
 
+                // Remember only launches that reached a running Java process.
+                let _ = fs::write(paths_thread.cache.join("last-played-id"), instance.id.to_string());
                 let weak_started = weak_thread.clone();
                 let tray_started = tray_thread.clone();
                 let version_id = plan.version_id.clone();
@@ -5382,6 +5445,10 @@ fn populate_multiserver_detail(
     }
 }
 
+fn matches_friend(friend: &ImLinkFriend, peer: &crate::imlink::Peer) -> bool {
+    friend.address == peer.address.ip().to_string() && (friend.profile_id.is_empty() || friend.profile_id == peer.presence.profile_id)
+}
+
 fn populate_friends(
     ui: &MainWindow,
     peers: &crate::imlink::PeerStore,
@@ -5395,7 +5462,7 @@ fn populate_friends(
     for peer in snapshot {
         let address = peer.address.ip().to_string();
         seen.insert(address.clone());
-        let saved = config.imlink.friends.iter().find(|friend| friend.address == address || (!peer.presence.profile_id.is_empty() && !friend.profile_id.is_empty() && friend.profile_id == peer.presence.profile_id));
+        let saved = config.imlink.friends.iter().find(|friend| matches_friend(friend, &peer));
         let pending = config.imlink.pending_friend_requests.iter().find(|request| request.address == address || (!request.profile_id.is_empty() && request.profile_id==peer.presence.profile_id));
         let is_friend = saved.is_some();
         let nickname = if peer.presence.nickname.trim().is_empty() {
@@ -5468,13 +5535,13 @@ fn populate_friends(
             .then_with(|| b.online.cmp(&a.online))
             .then_with(|| a.nickname.as_str().to_lowercase().cmp(&b.nickname.as_str().to_lowercase()))
     });
+    ui.set_panorama_friends_online(rows.iter().any(|row| row.is_friend && row.online));
     ui.set_friends(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
 fn select_friend_in_ui(ui: &MainWindow, peers: &crate::imlink::PeerStore, config: &AppConfig, address: &str) {
     let saved = config.imlink.friends.iter().find(|friend| friend.address == address);
     let pending = config.imlink.pending_friend_requests.iter().find(|request| request.address == address);
-    let is_friend = saved.is_some();
     let Some(peer) = peers.snapshot().into_iter().find(|p| p.address.ip().to_string() == address) else {
         if let Some(friend) = saved {
             ui.set_friend_selected_address(address.into());
@@ -5515,6 +5582,7 @@ fn select_friend_in_ui(ui: &MainWindow, peers: &crate::imlink::PeerStore, config
         }
         return;
     };
+    let is_friend = saved.is_some_and(|friend| matches_friend(friend, &peer));
     let p = &peer.presence;
     let status = if p.joinable { crate::locale::tr("Можно подключиться") } else if p.playing { crate::locale::tr("Сейчас играет") } else if is_friend { crate::locale::tr("Друг онлайн") } else { crate::locale::tr("Найден в LAN") };
     let pack = if p.pack_id.is_empty() { crate::locale::tr("Не указана").to_string() } else { p.pack_id.chars().take(24).collect() };
@@ -5553,7 +5621,7 @@ fn populate_current_chat(ui: &MainWindow, social: &crate::imlink::social::Social
     let friend = ui.get_friend_selected_address().to_string();
     let conversation = if !group_id.is_empty() {
         format!("group:{group_id}")
-    } else if !friend.is_empty() {
+    } else if !friend.is_empty() && ui.get_friend_selected_is_friend() {
         format!("friend:{friend}")
     } else {
         String::new()
@@ -5598,6 +5666,13 @@ fn populate_social_request(ui: &MainWindow, request: Option<&crate::imlink::soci
 fn upsert_imlink_friend(config: &mut AppConfig, address: &str, nickname: &str, profile_id: &str) {
     let by_identity = !profile_id.is_empty();
     if let Some(friend) = config.imlink.friends.iter_mut().find(|friend| friend.address == address || (by_identity && friend.profile_id == profile_id)) {
+        if friend.address != address {
+            for group in &mut config.imlink.groups {
+                for member in &mut group.members {
+                    if member.address == friend.address { member.address = address.to_owned(); }
+                }
+            }
+        }
         friend.address = address.to_string();
         friend.nickname = nickname.chars().take(48).collect();
         if by_identity { friend.profile_id = profile_id.to_string(); }
@@ -5612,15 +5687,25 @@ fn upsert_imlink_friend(config: &mut AppConfig, address: &str, nickname: &str, p
     });
 }
 
-fn reconcile_friend_addresses(config: &mut AppConfig, peers: &[crate::imlink::Peer]) -> bool {
+fn reconcile_friend_addresses(
+    config: &mut AppConfig,
+    peers: &crate::imlink::PeerStore,
+    social: &crate::imlink::social::SocialState,
+    moved: &mut Vec<(String, String)>,
+) -> bool {
     let mut changed = false;
-    for peer in peers {
+    for peer in peers.verified_snapshot() {
         let profile_id = peer.presence.profile_id.trim();
         if profile_id.is_empty() { continue; }
+        let address = peer.address.ip().to_string();
+        if config.imlink.friends.iter().any(|f| f.address == address && f.profile_id != profile_id) {
+            continue;
+        }
         if let Some(friend) = config.imlink.friends.iter_mut().find(|friend| !friend.profile_id.is_empty() && friend.profile_id == profile_id) {
-            let address = peer.address.ip().to_string();
             if friend.address != address {
                 let old = friend.address.clone();
+                if let Ok(ip) = old.parse() { social.move_contact(ip, peer.address.ip()); }
+                moved.push((old.clone(), address.clone()));
                 friend.address = address.clone();
                 for group in &mut config.imlink.groups {
                     for member in &mut group.members {
@@ -5636,6 +5721,31 @@ fn reconcile_friend_addresses(config: &mut AppConfig, peers: &[crate::imlink::Pe
         }
     }
     changed
+}
+
+#[test]
+fn imlink_friend_address_and_trust_change_only_after_tcp_verification() {
+    use crate::imlink::{Peer, PeerStore, Presence, social::SocialState};
+    let mut cfg = AppConfig::default();
+    let state = SocialState::default();
+    let peers = PeerStore::default();
+    let old = "26.1.2.3".parse().unwrap();
+    let new = "100.80.1.2".parse().unwrap();
+    state.trust_contact(old, "alice");
+    upsert_imlink_friend(&mut cfg, &old.to_string(), "Alice", "alice");
+    let presence = Presence { nickname: "Alice".into(), profile_id: "alice".into(), ..Default::default() };
+    let mut moved = Vec::new();
+    peers.upsert(Peer { address: std::net::SocketAddr::new(new, 48888), presence: presence.clone(), last_seen: std::time::Instant::now() });
+    assert!(!reconcile_friend_addresses(&mut cfg, &peers, &state, &mut moved));
+    assert!(state.is_trusted_peer(old) && !state.can_share_with(new));
+    peers.upsert_direct(new, presence);
+    assert!(reconcile_friend_addresses(&mut cfg, &peers, &state, &mut moved));
+    assert!(!state.can_share_with(old) && state.is_trusted_peer(new));
+    assert!(state.can_share_profile(new, "alice") && !state.can_share_profile(new, "wrong"));
+    state.untrust_peer(new);
+    assert!(!state.can_share_profile(new, "alice"));
+    assert_eq!(cfg.imlink.friends[0].address, new.to_string());
+    assert_eq!(moved, vec![(old.to_string(), new.to_string())]);
 }
 
 fn local_ip_for_peer(peer: std::net::IpAddr) -> Option<std::net::IpAddr> {
@@ -5762,6 +5872,19 @@ fn cache_screenshot_thumbnail(cache_root: &Path, source: &Path) -> Option<PathBu
     Some(destination)
 }
 
+fn focus_panorama(ui: &MainWindow, id: &str) {
+    if let Some(index) = ui.get_library_all_items().iter().position(|row| row.id.as_str() == id) {
+        ui.set_panorama_index(index as i32);
+    }
+}
+
+fn library_meta(instance: &Instance) -> slint::SharedString {
+    let ver = instance.loader_version.as_deref().map(str::trim)
+        .filter(|v| !v.is_empty() && *v != "unknown")
+        .map(|v| format!(" {v}")).unwrap_or_default();
+    format!("Minecraft {} • {}{ver}", instance.minecraft_version, instance.loader.label()).into()
+}
+
 fn populate_instances(ui: &MainWindow, paths: &AppPaths) {
     let loaded=match crate::core::config::read_instances_report(paths){
         Ok(report)=>{ui.set_library_load_warning(if report.issues.is_empty(){"".into()}else{locale::message!("Не удалось прочитать записей: {}. Данные сохранены; проверь папку библиотеки.", "Could not read {} entries. Check the library folder.",report.issues.len()).into()});report.instances},
@@ -5769,33 +5892,43 @@ fn populate_instances(ui: &MainWindow, paths: &AppPaths) {
     };
     let defaults=AppConfig::load_or_create(paths).map(|c|c.game).unwrap_or_default();
     let physical=crate::system_memory_mb();
-    let rows: Vec<InstanceCard> = loaded.iter().map(|i| {
+    let mut rows: Vec<InstanceCard> = loaded.iter().map(|i| {
         let launch = crate::performance::effective_with_defaults(i,&defaults,physical);
         InstanceCard {
             id: i.id.to_string().into(),
             title: i.name.clone().into(),
-            meta: format!("Minecraft {} • {}", i.minecraft_version, i.loader.label()).into(),
+            meta: library_meta(i),
             detail: locale::message!("{} МБ RAM • {} модов", "{} MB RAM • {} mods", launch.max_memory_mb, i.mods.len()).into(),
             accent: i.loader.accent().into(),
             icon: load_image_or_default(i.icon_path.as_deref()),
-            cover: crate::gallery::load_cover(paths,&i.id.to_string()),
+            cover: slint::Image::default(),
         }
     }).collect();
+    crate::gallery::prepare_covers(paths, &mut rows);
+    let mut selected = ui.get_panorama_id().to_string();
+    if selected.is_empty() {
+        selected = fs::read_to_string(paths.cache.join("last-played-id")).unwrap_or_default();
+    }
+    let position = rows.iter().position(|row| row.id.as_str() == selected)
+        .or_else(|| rows.iter().position(|row| row.id == ui.get_active_instance_id()))
+        .unwrap_or(0);
     if !loaded.iter().any(|i| i.id.to_string() == ui.get_active_instance_id().as_str()) {
         ui.set_active_instance_id("".into());
         ui.set_active_instance_name(locale::text("Сборка не выбрана", "No instance selected").into());
         ui.set_active_instance_meta("".into());
         ui.set_active_instance_cover(slint::Image::default());
-        if let Some(first) = loaded.first() {
+        if let Some(first) = loaded.get(position) {
             ui.set_active_instance_id(first.id.to_string().into());
             ui.set_active_instance_name(first.name.clone().into());
             ui.set_active_instance_meta(locale::message!("Minecraft {} • {} • {} модов", "Minecraft {} • {} • {} mods", first.minecraft_version, first.loader.label(), first.mods.len()).into());
-            ui.set_active_instance_cover(crate::gallery::load_cover(paths,&first.id.to_string()));
+            ui.set_active_instance_cover(rows[position].cover.clone());
         }
     }
     let selector_names: Vec<slint::SharedString> = loaded.iter().map(|i| i.name.clone().into()).collect();
     ui.set_instance_selector_items(ModelRc::from(Rc::new(VecModel::from(selector_names))));
     ui.set_library_all_items(ModelRc::from(Rc::new(VecModel::from(rows))));
+    ui.set_panorama_index(position as i32);
+    ui.invoke_request_panorama(ui.get_panorama_id());
     populate_instances_filtered(ui,paths,ui.get_library_query().as_str(),ui.get_library_loader_filter().as_str());
 }
 
@@ -5815,13 +5948,17 @@ fn populate_instance_detail(ui: &MainWindow, paths: &AppPaths, instance_id: &str
 fn apply_instance_detail(ui:&MainWindow,paths:&AppPaths,detail:crate::instance_view::Detail) {
     let crate::instance_view::Detail{instance,launch,pending:pending_queue,mods:display_mods,resources,shaders,worlds,cover,profile_name,server}=detail;
     let old=ui.get_library_all_items();
-    let rows=(0..old.row_count()).filter_map(|n|old.row_data(n)).map(|mut card|{if card.id.as_str()==instance.id.to_string(){card.title=instance.name.clone().into();card.meta=format!("Minecraft {} • {}",instance.minecraft_version,instance.loader.label()).into();card.detail=locale::message!("{} МБ RAM • {} модов", "{} MB RAM • {} mods",launch.max_memory_mb,instance.mods.len()).into();}card}).collect::<Vec<_>>();
+    let rows=(0..old.row_count()).filter_map(|n|old.row_data(n)).map(|mut card|{if card.id.as_str()==instance.id.to_string(){card.title=instance.name.clone().into();card.meta=library_meta(&instance);card.detail=locale::message!("{} МБ RAM • {} модов", "{} MB RAM • {} mods",launch.max_memory_mb,instance.mods.len()).into();}card}).collect::<Vec<_>>();
     ui.set_library_all_items(ModelRc::from(Rc::new(VecModel::from(rows))));
     populate_instances_filtered(ui,paths,ui.get_library_query().as_str(),ui.get_library_loader_filter().as_str());
     let pending_count=pending_queue.items.len();
     crate::enhancements::set_performance_ui(ui,&launch,false);
     ui.set_launch_use_defaults(instance.launch.use_launcher_settings);
-    ui.set_active_instance_cover(crate::instance_view::image(cover));
+    let cover = crate::instance_view::image(cover);
+    ui.set_active_instance_cover(if cover.size().width > 0 { cover } else {
+        ui.get_library_all_items().iter().find(|row| row.id.as_str() == instance.id.to_string())
+            .map(|row| row.cover).unwrap_or_default()
+    });
     ui.set_active_instance_id(instance.id.to_string().into());
     ui.set_active_instance_name(instance.name.clone().into());
     ui.set_active_instance_meta(locale::message!(
@@ -6007,7 +6144,7 @@ fn populate_instances_filtered(ui: &MainWindow, _paths: &AppPaths, query: &str, 
     let query=query.trim().to_lowercase();let filter=loader_filter.trim().to_lowercase();
     let rows=ui.get_library_all_items().iter().filter(|row|{
         let text=format!("{} {}",row.title,row.meta).to_lowercase();
-        let loader=row.meta.split('•').nth(1).unwrap_or("").trim().to_ascii_lowercase();
+        let loader=row.meta.split(['•', '·']).nth(1).and_then(|part| part.split_whitespace().next()).unwrap_or_default().to_ascii_lowercase();
         (query.is_empty()||text.contains(&query)) && (filter.is_empty()||filter=="all"||filter=="все"||loader==filter)
     }).collect::<Vec<_>>();
     ui.set_instances(ModelRc::from(Rc::new(VecModel::from(rows))));

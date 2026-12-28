@@ -42,6 +42,7 @@ pub struct Presence {
     pub mod_count: u32,
     pub sync_port: Option<u16>,
     pub exchange_port: Option<u16>,
+    pub pack_duplex: bool,
     pub world_port: Option<u16>,
     pub social_port: Option<u16>,
     pub multiserver_port: Option<u16>,
@@ -76,36 +77,98 @@ pub struct PeerStore {
 impl PeerStore {
     pub fn with_identity(id: String) -> Self { Self { local_identity: Arc::new(Mutex::new(id)), ..Default::default() } }
     pub fn snapshot(&self) -> Vec<Peer> {
+        self.live_peers(false)
+    }
+
+    /// Only TCP responses, never a UDP advertisement, may migrate a saved contact.
+    pub fn verified_snapshot(&self) -> Vec<Peer> {
+        self.live_peers(true)
+    }
+
+    fn live_peers(&self, verified_only: bool) -> Vec<Peer> {
         let mut guard = self.inner.lock().expect("imlink peers lock");
         guard.retain(|_, peer| peer.last_seen.elapsed() <= PEER_TTL);
-        let mut peers: Vec<_> = guard.values().cloned().collect();
-        let mut verified=self.verified.lock().expect("verified routes");
-        verified.retain(|_,at|at.elapsed()<Duration::from_secs(300));
-        peers.sort_by(|a,b|verified.get(&b.address.ip()).cmp(&verified.get(&a.address.ip())).then_with(||b.last_seen.cmp(&a.last_seen)));
-        let mut identities=std::collections::HashSet::new();peers.retain(|p|p.presence.profile_id.is_empty()||identities.insert(p.presence.profile_id.clone()));
+        let mut verified = self.verified.lock().expect("verified routes");
+        verified.retain(|ip, _| guard.contains_key(ip));
+        let mut peers: Vec<_> = guard.values()
+            .filter(|p| !verified_only || verified.contains_key(&p.address.ip()))
+            .cloned().collect();
+        peers.sort_by(|a,b| verified.get(&b.address.ip()).cmp(&verified.get(&a.address.ip())).then_with(||b.last_seen.cmp(&a.last_seen)));
+        let mut identities = std::collections::HashSet::new();
+        peers.retain(|p| p.presence.profile_id.is_empty() || identities.insert(p.presence.profile_id.clone()));
         peers.sort_by(|a, b| a.presence.nickname.to_lowercase().cmp(&b.presence.nickname.to_lowercase()));
         peers
     }
 
     pub fn upsert_direct(&self, ip: IpAddr, presence: Presence) {
-        if let Ok(mut v)=self.verified.lock(){v.insert(ip,Instant::now());}
-        self.upsert(Peer { address: SocketAddr::new(ip, 0), presence, last_seen: Instant::now() });
+        self.insert(Peer { address: SocketAddr::new(ip, 0), presence, last_seen: Instant::now() }, true);
     }
 
-    pub fn route_candidates(&self,ip:IpAddr,port:u16,expected:&str)->Vec<SocketAddr>{
-        let Ok(peers)=self.inner.lock()else{return vec![SocketAddr::new(ip,port)]};
-        let identity=if expected.is_empty(){peers.get(&ip).map(|p|p.presence.profile_id.as_str()).unwrap_or("")}else{expected};
-        let mut routes=vec![SocketAddr::new(ip,port)];
-        if !identity.is_empty(){for p in peers.values().filter(|p|p.presence.profile_id==identity){let service=p.presence.social_port.unwrap_or(port);routes.push(SocketAddr::new(p.address.ip(),service));for alias in &p.presence.social_addresses{if let Ok(ip)=alias.parse::<IpAddr>(){if is_private_or_local(ip){routes.push(SocketAddr::new(ip,service));}}}}}
-        if let Ok(verified)=self.verified.lock(){routes.sort_by(|a,b|verified.get(&b.ip()).cmp(&verified.get(&a.ip())));}
-        for offset in 0..=8{if let Some(p)=social::DEFAULT_SOCIAL_PORT.checked_add(offset*16){routes.push(SocketAddr::new(ip,p));}}
-        let mut unique=std::collections::HashSet::new();routes.retain(|a|unique.insert(*a));routes.truncate(16);routes
+    pub fn resolve_contact(&self, ip: IpAddr, expected: &str, nickname: &str) -> io::Result<(SocketAddr, Presence)> {
+        let preferred = self.inner.lock().ok().and_then(|peers| peers.get(&ip)
+            .filter(|p| expected.is_empty() || p.presence.profile_id == expected)
+            .and_then(|p| p.presence.social_port)).unwrap_or(social::DEFAULT_SOCIAL_PORT);
+        let (endpoint, mut presence) = social::find_peer(self.route_candidates(ip, preferred, expected), expected, nickname)?;
+        // The contacted port is authoritative even behind a local port mapping.
+        presence.social_port = Some(endpoint.port());
+        self.upsert_direct(endpoint.ip(), presence.clone());
+        Ok((endpoint, presence))
     }
-    pub fn identity_for_address(&self,ip:IpAddr)->String{self.inner.lock().ok().and_then(|p|p.values().find(|p|p.address.ip()==ip||p.presence.social_addresses.iter().any(|a|a==&ip.to_string())).map(|p|p.presence.profile_id.clone())).unwrap_or_default()}
 
-    fn upsert(&self, peer: Peer) {
+    pub fn route_candidates(&self, ip: IpAddr, port: u16, expected: &str) -> Vec<SocketAddr> {
+        if !is_private_or_local(ip) { return Vec::new(); }
+        let mut routes = vec![SocketAddr::new(ip, port)];
+        // Without a known identity only the supplied IP can receive a request.
+        if !expected.is_empty() {
+            if let Ok(peers) = self.inner.lock() {
+                let mut aliases = Vec::new();
+                for peer in peers.values().filter(|p| p.presence.profile_id == expected && p.last_seen.elapsed() <= PEER_TTL) {
+                    let service = peer.presence.social_port.unwrap_or(port);
+                    routes.push(SocketAddr::new(peer.address.ip(), service));
+                    for alias in &peer.presence.social_addresses {
+                        if let Ok(alias) = alias.parse::<IpAddr>() {
+                            if is_private_or_local(alias) && !alias.is_loopback() { aliases.push(SocketAddr::new(alias, service)); }
+                        }
+                    }
+                }
+                routes.extend(aliases);
+            }
+            if let Ok(verified) = self.verified.lock() {
+                routes.sort_by(|a,b| verified.get(&b.ip()).cmp(&verified.get(&a.ip())));
+            }
+        }
+        for offset in 0..=8 {
+            routes.push(SocketAddr::new(ip, social::DEFAULT_SOCIAL_PORT + offset * 16));
+        }
+        let mut unique = std::collections::HashSet::new();
+        routes.retain(|a| a.port() != 0 && unique.insert(*a));
+        routes.truncate(20);
+        routes
+    }
+
+    pub fn identity_for_address(&self, ip: IpAddr) -> String {
+        // VPN peers often advertise identical 192.168.x.y aliases. An alias
+        // alone cannot establish the owner of a manually entered address.
+        self.inner.lock().ok().and_then(|peers| peers.get(&ip)
+            .filter(|p| p.last_seen.elapsed() <= PEER_TTL)
+            .map(|p| p.presence.profile_id.clone())).unwrap_or_default()
+    }
+
+    pub(super) fn upsert(&self, peer: Peer) { self.insert(peer, false); }
+
+    fn insert(&self, peer: Peer, direct: bool) {
         if !peer.presence.profile_id.is_empty() && self.local_identity.lock().map(|id|*id == peer.presence.profile_id).unwrap_or(false) { return; }
-        self.inner.lock().expect("imlink peers lock").insert(peer.address.ip(), peer);
+        let ip = peer.address.ip();
+        if !is_private_or_local(ip) { return; }
+        let mut peers = self.inner.lock().expect("imlink peers lock");
+        let mut verified = self.verified.lock().expect("verified routes");
+        if direct {
+            verified.insert(ip, peer.last_seen);
+        } else {
+            if verified.get(&ip).is_some_and(|at| at.elapsed() <= PEER_TTL) { return; }
+            verified.remove(&ip);
+        }
+        peers.insert(ip, peer);
     }
 }
 
@@ -245,6 +308,21 @@ mod tests {
         assert!(sanitize_pack_path("mods/evil.dll").is_none());
         assert!(sanitize_pack_path("C:/Windows/file.jar").is_none());
     }
+    #[test]
+    fn udp_alias_cannot_replace_the_owner_or_inherit_verification() {
+        let store = PeerStore::default();
+        let ip: IpAddr = "192.168.1.7".parse().unwrap();
+        let bob = Presence { profile_id: "bob".into(), social_addresses: vec![ip.to_string()], ..Default::default() };
+        store.upsert(Peer { address: "100.80.1.2:48888".parse().unwrap(), presence: bob.clone(), last_seen: Instant::now() });
+        assert!(store.identity_for_address(ip).is_empty());
+        assert!(store.verified_snapshot().is_empty());
+        store.upsert_direct(ip, Presence { profile_id: "alice".into(), ..Default::default() });
+        store.upsert(Peer { address: SocketAddr::new(ip, 48888), presence: bob, last_seen: Instant::now() });
+        assert_eq!(store.identity_for_address(ip), "alice");
+        assert_eq!(store.verified_snapshot()[0].presence.profile_id, "alice");
+        assert!(store.route_candidates(ip, 48891, "").iter().all(|route| route.ip() == ip));
+    }
+
     #[test]fn udp_announcements_do_not_replace_a_verified_route_or_duplicate_a_person(){
         let store=PeerStore::default();let p=Presence{nickname:"Bob".into(),profile_id:uuid::Uuid::new_v4().to_string(),social_port:Some(48891),social_addresses:vec!["100.90.80.70".into(),"26.1.2.3".into()],..Default::default()};
         store.upsert_direct("100.90.80.70".parse().unwrap(),p.clone());store.upsert(Peer{address:"26.1.2.3:48888".parse().unwrap(),presence:p.clone(),last_seen:Instant::now()});let peers=store.snapshot();assert_eq!(peers.len(),1);assert_eq!(peers[0].address.ip().to_string(),"100.90.80.70");let routes=store.route_candidates("26.1.2.3".parse().unwrap(),48891,&p.profile_id);assert_eq!(routes[0].ip().to_string(),"100.90.80.70");assert!(routes.iter().any(|a|a.ip().to_string()=="26.1.2.3"));

@@ -73,7 +73,10 @@ pub fn render(output:&Path)->Result<(),Box<dyn std::error::Error>> {
 
 #[cfg(test)]mod tests {
     #[test]fn goal_dialog_and_new_themes_remain_responsive_and_persist(){
-        let output=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("goal-ui-verification");
-        super::render(&output).unwrap();
+        if !crate::regression_tests::isolated_slint_test(goal_dialog_and_new_themes_remain_responsive_and_persist) {
+            return;
+        }
+        let output = tempfile::tempdir().unwrap();
+        super::render(output.path()).unwrap();
     }
 }

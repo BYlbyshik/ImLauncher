@@ -95,27 +95,23 @@ pub fn start_world_server(
 ) -> io::Result<(u16, thread::JoinHandle<()>)> {
     let listener = crate::network::bind_lan_listener(port)?;
     let bound_port = listener.local_addr()?.port();
-    listener.set_nonblocking(true)?;
+    let workers = Arc::new(());
     Ok((bound_port, thread::spawn(move || loop {
-        if !enabled.load(Ordering::Relaxed) {
-            thread::sleep(Duration::from_millis(500));
-            continue;
-        }
         match listener.accept() {
             Ok((stream, from)) => {
-                if !is_private_or_local(from.ip()) {
-                    drop(stream);
+                // One Arc in this loop, plus at most eight in-flight clients.
+                if !enabled.load(Ordering::Relaxed) || !is_private_or_local(from.ip()) || Arc::strong_count(&workers) > 8 {
                     continue;
                 }
+                let worker = Arc::clone(&workers);
                 let shared = Arc::clone(&shared);
                 let incoming = Arc::clone(&incoming);
                 thread::spawn(move || {
+                    let _worker = worker;
                     let _ = handle_client(stream, from, shared, incoming);
                 });
             }
-            Err(err) if err.kind() == io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(100));
-            }
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
             Err(_) => thread::sleep(Duration::from_secs(1)),
         }
     })))
@@ -215,40 +211,34 @@ pub fn accept_offer(
 ) -> io::Result<PathBuf> {
     progress(crate::locale::tr("Получаем список файлов мира").into(), 4);
     let manifest = fetch_manifest(offer.sender_ip, offer.sender_port, &offer.offer_id)?;
-    if manifest.offer_id != offer.offer_id {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "world offer id changed"));
+    if manifest.offer_id != offer.offer_id || manifest.world_name != offer.world_name
+        || manifest.total_size != offer.total_size || manifest.files.len() != offer.file_count {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "world no longer matches the accepted offer"));
     }
-    validate_manifest(&manifest)?;
 
     let saves = game_dir.join("saves");
     fs::create_dir_all(&saves)?;
-    let temp = saves.join(format!(".imlauncher-receive-{}", &offer.offer_id));
-    if temp.exists() { fs::remove_dir_all(&temp)?; }
-    fs::create_dir_all(&temp)?;
-    let temp_canon = fs::canonicalize(&temp)?;
+    // Use a local, unique staging directory, independent of the remote offer ID.
+    let staging = tempfile::Builder::new().prefix(".imlauncher-receive-").tempdir_in(&saves)?;
+    let temp = staging.path();
+    let temp_canon = fs::canonicalize(temp)?;
 
     let total_files = manifest.files.len().max(1);
-    let result = (|| -> io::Result<()> {
-        for (index, file) in manifest.files.iter().enumerate() {
-            let target = safe_destination(&temp, &temp_canon, &file.relative_path)?;
-            let percent = 8 + (((index as f64 / total_files as f64) * 86.0) as i32);
-            progress(format!("{} · {}/{}", file.relative_path, index + 1, manifest.files.len()), percent);
-            let mut error = None;
-            for attempt in 0..3 {
-                match download_world_file(offer.sender_ip, offer.sender_port, &offer.offer_id, file, &target) { Ok(()) => { error = None; break; }, Err(e) => error = Some(e) }
-                thread::sleep(Duration::from_millis(250 * (attempt + 1)));
+    for (index, file) in manifest.files.iter().enumerate() {
+        let target = safe_destination(temp, &temp_canon, &file.relative_path)?;
+        let percent = 8 + (((index as f64 / total_files as f64) * 86.0) as i32);
+        progress(format!("{} · {}/{}", file.relative_path, index + 1, manifest.files.len()), percent);
+        for attempt in 0..3 {
+            match download_world_file(offer.sender_ip, offer.sender_port, &offer.offer_id, file, &target) {
+                Ok(()) => break,
+                Err(e) if attempt == 2 || e.kind() == io::ErrorKind::PermissionDenied => return Err(e),
+                Err(_) => thread::sleep(Duration::from_millis(250 * (attempt + 1))),
             }
-            if let Some(e) = error { return Err(e); }
         }
-        Ok(())
-    })();
-    if let Err(err) = result {
-        let _ = fs::remove_dir_all(&temp);
-        return Err(err);
     }
 
     let folder = unique_world_destination(&saves, &manifest.world_name);
-    fs::rename(&temp, &folder)?;
+    fs::rename(temp, &folder)?;
     progress(crate::locale::tr("Мир получен и проверен").into(), 100);
     Ok(folder)
 }
@@ -273,6 +263,7 @@ fn handle_client(
     shared: SharedWorldState,
     incoming: IncomingWorldOfferState,
 ) -> io::Result<()> {
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(20)))?;
     stream.set_write_timeout(Some(Duration::from_secs(90)))?;
     let request: Request = read_json_frame(&mut stream)?;
@@ -295,6 +286,7 @@ fn handle_client(
             guard.retain(|offer| offer.offer_id != offer_id);
             if guard.len() >= MAX_PENDING_OFFERS { guard.remove(0); }
             guard.push(incoming_offer);
+            drop(guard);
             write_json_frame(&mut stream, &Ack { ok: true, error: String::new() })
         }
         Request::Manifest { offer_id } => {
@@ -319,15 +311,16 @@ fn handle_client(
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "world file too large".into() });
             }
             let source = world.root.join(Path::new(&safe));
-            let meta = fs::symlink_metadata(&source)?;
-            if !meta.file_type().is_file() || meta.file_type().is_symlink() || meta.len() != expected.size {
+            if !fs::symlink_metadata(&source).is_ok_and(|m| m.is_file() && m.len() == expected.size) {
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "world file changed".into() });
             }
-            if sha256_file(&source)? != expected.sha256 {
+            if !sha256_file(&source).is_ok_and(|h| h.eq_ignore_ascii_case(&expected.sha256)) {
                 return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "world file hash changed".into() });
             }
+            let Ok(file) = File::open(source) else {
+                return write_json_frame(&mut stream, &FileHeader { ok: false, size: 0, error: "world file unavailable".into() });
+            };
             write_json_frame(&mut stream, &FileHeader { ok: true, size: expected.size, error: String::new() })?;
-            let file = File::open(source)?;
             io::copy(&mut file.take(expected.size), &mut stream)?;
             Ok(())
         }
@@ -337,9 +330,13 @@ fn handle_client(
 fn fetch_manifest(ip: IpAddr, port: u16, offer_id: &str) -> io::Result<WorldManifest> {
     let mut stream = connect(ip, port)?;
     write_json_frame(&mut stream, &Request::Manifest { offer_id: offer_id.to_string() })?;
-    // A manifest request normally returns WorldManifest. If the sender has
-    // withdrawn the offer, deserialization fails cleanly and the UI reports it.
-    let manifest: WorldManifest = read_json_frame(&mut stream)?;
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Response { Manifest(WorldManifest), Rejected(Ack) }
+    let manifest = match read_json_frame(&mut stream)? {
+        Response::Manifest(manifest) => manifest,
+        Response::Rejected(ack) => return Err(io::Error::new(io::ErrorKind::NotFound, ack.error)),
+    };
     validate_manifest(&manifest)?;
     Ok(manifest)
 }
@@ -393,7 +390,7 @@ fn download_world_file(
 }
 
 fn validate_manifest(manifest: &WorldManifest) -> io::Result<()> {
-    if manifest.protocol != PROTOCOL || manifest.offer_id.len() > 64 || manifest.world_name.is_empty() || manifest.world_name.len() > 96 {
+    if manifest.protocol != PROTOCOL || uuid::Uuid::parse_str(&manifest.offer_id).is_err() || manifest.world_name.is_empty() || manifest.world_name.chars().count() > 96 {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid world manifest"));
     }
     if manifest.files.len() > MAX_FILES || manifest.total_size > MAX_WORLD_SIZE {
@@ -427,19 +424,18 @@ fn valid_offer(
     sender_nickname: &str,
     sender_port: u16,
 ) -> bool {
-    !offer_id.is_empty()
-        && offer_id.len() <= 64
+    uuid::Uuid::parse_str(offer_id).is_ok()
         && !world_name.trim().is_empty()
-        && world_name.len() <= 96
+        && world_name.chars().count() <= 96
         && total_size <= MAX_WORLD_SIZE
         && file_count <= MAX_FILES
-        && sender_nickname.len() <= 48
+        && sender_nickname.chars().count() <= 48
         && sender_port >= 1024
 }
 
 fn sanitize_world_path(raw: &str) -> Option<String> {
     let value = raw.replace('\\', "/");
-    if value.is_empty() || value.len() > 768 || value.starts_with('/') || value.contains("../") || value.contains(":/") {
+    if value.is_empty() || value.len() > 768 || value.starts_with('/') || value.contains("../") || value.contains(':') || value.chars().any(char::is_control) {
         return None;
     }
     let path = Path::new(&value);
@@ -534,3 +530,34 @@ fn sha256_file(path: &Path) -> io::Result<String> {
 }
 
 fn is_private_or_local(ip: IpAddr) -> bool { super::is_private_or_local(ip) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn world_offers_handle_unicode_and_check_the_accepted_size() -> io::Result<()> {
+        let root = tempfile::tempdir()?;
+        let title = "Мой мир ".repeat(9);
+        let shared = build_shared_world(root.path(), &title, |_, _| {})?;
+        let id = shared.manifest.offer_id.clone();
+        assert!(valid_offer(&id, &title, 0, 0, "Друг", DEFAULT_WORLD_SHARE_PORT));
+        assert!(!valid_offer("../other", &title, 0, 0, "Друг", DEFAULT_WORLD_SHARE_PORT));
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let address = listener.local_addr()?;
+        let worker = thread::spawn(move || {
+            let (stream, from) = listener.accept()?;
+            handle_client(stream, from, Arc::new(Mutex::new(Some(shared))), Default::default())
+        });
+        let offer = IncomingWorldOffer {
+            offer_id: id, world_name: title, total_size: 1, file_count: 0,
+            sender_nickname: "Друг".into(), sender_ip: address.ip(), sender_port: address.port(),
+            received_unix: 0,
+        };
+        let error = accept_offer(root.path(), &offer, |_, _| {}).unwrap_err();
+        worker.join().unwrap()?;
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(!root.path().join("saves").exists());
+        Ok(())
+    }
+}

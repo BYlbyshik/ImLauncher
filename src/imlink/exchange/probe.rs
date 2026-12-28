@@ -1,6 +1,6 @@
 //! Run two isolated localhost clients; never contact the user's friends.
 use super::*;
-pub fn run(output:&Path)->Result<(),Box<dyn std::error::Error>> {
+pub fn run(output:&Path, sample:Option<&Path>)->Result<(),Box<dyn std::error::Error>> {
     fs::create_dir_all(output)?;
     let temporary=tempfile::tempdir()?;
     let root=temporary.path();
@@ -24,6 +24,7 @@ pub fn run(output:&Path)->Result<(),Box<dyn std::error::Error>> {
     let (export,file)=portable::create_offline(&paths,&instance,&root.join("exports"),|_|{})?;
     assert_eq!(export.recipe.files.len(),2);
     assert!(!serde_json::to_string(&export.recipe)?.contains("accounts"));
+    assert_eq!(fs::read_dir(&export.directory)?.count(),1,"Export must contain exactly one .impack");
     let recipe=portable::inspect(&file)?;assert_eq!(recipe.loader_version.as_deref(),Some("0.21.1"));
     let mut mixed=export.clone();mixed.directory=root.join("mixed");fs::create_dir_all(&mixed.directory)?;
     let source=mixed.recipe.files.iter_mut().find(|f|f.path=="mods/offline.jar").unwrap();
@@ -76,6 +77,78 @@ pub fn run(output:&Path)->Result<(),Box<dyn std::error::Error>> {
     let mut raw=fs::read(&bad)?;let needle=&bytes[0..128];let offset=raw.windows(needle.len()).position(|v|v==needle).ok_or("Payload missing")?;raw[offset]^=1;fs::write(&bad,raw)?;
     let count=fs::read_dir(&paths.instances)?.count();assert!(portable::import(&paths,&bad,&Default::default(),|_|{}).is_err());assert_eq!(fs::read_dir(&paths.instances)?.count(),count);
     sender.stop();receiver.stop();
-    fs::write(output.join("result.json"),serde_json::to_vec_pretty(&serde_json::json!({"multiserver_commit_rollback":true,"mixed_online_offline":true,"offers_delivered":true,"acceptance_required":true,"invalid_token_rejected":true,"decline_revokes_access":true,"resumed_at":resumed,"sha512_verified":true,"import_exact_versions":true,"personal_files_excluded":true,"fresh_instance":true,"sender_cancellation":true,"corrupt_payload_rollback":true}))?)?;
+    // Only the recipient's social port is reachable. Both advertised
+    // exchange endpoints below are deliberately unusable.
+    let localhost = std::net::IpAddr::from([127,0,0,1]);
+    let sender_peers = super::super::PeerStore::with_identity(a.clone());
+    let receiver_peers = super::super::PeerStore::with_identity(b.clone());
+    let alice = presence(&a);
+    let bob = presence(&b);
+    let trust_a = super::super::social::SocialState::default();
+    let trust_b = super::super::social::SocialState::default();
+    trust_a.trust_peer(localhost);
+    trust_b.trust_peer(localhost);
+    let mut origin = Exchange::start(enabled.clone(),trust_a,alice.clone(),Some(sender_peers.clone()))?;
+    let destination = Exchange::start(enabled.clone(),trust_b.clone(),bob.clone(),Some(receiver_peers.clone()))?;
+    let _social = super::super::social::start_social_server(0,bob.clone(),trust_b.clone(),enabled.clone())?;
+    origin.port = 1;
+    let mut public = bob.lock().unwrap().clone();
+    public.exchange_port = Some(1);
+    sender_peers.upsert_direct(localhost,public);
+    receiver_peers.upsert_direct(localhost,alice.lock().unwrap().clone());
+    let (endpoint, remote) = sender_peers.resolve_contact(localhost,&b,"Alice")?;
+    assert!(remote.pack_duplex);
+    let unreachable = SocketAddr::new(endpoint.ip(),1);
+    let send_duplex=||origin.send_offer(unreachable,&b,&a,"Alice",file.clone(),recipe.clone());
+    let session=send_duplex()?;
+    let incoming=destination.pending().ok_or("Social offer missing")?;
+    assert_eq!(incoming.offer.port,1);
+    let duplex_cache=paths.cache.join("duplex");
+    let paused=receive(&incoming,&duplex_cache,&cancel,|done,total|{
+        if done>0 && done<total { cancel.store(true,Ordering::Relaxed); }
+    });
+    assert!(paused.is_err());
+    let offset=fs::metadata(duplex_cache.join(format!("{}.partial", incoming.offer.sha512)))?.len();
+    assert!(offset>0 && offset<incoming.offer.size);
+    cancel.store(false,Ordering::Relaxed);
+    let mut resumed_at=None;
+    let received=receive(&incoming,&duplex_cache,&cancel,|done,_|{resumed_at.get_or_insert(done);})?;
+    assert_eq!(resumed_at,Some(offset));
+    assert_eq!(digest(&received)?,digest(&file)?);
+    assert_eq!(origin.progress(&session),1.0);
+    Exchange::complete(&incoming)?;
+    assert_eq!(origin.status(&session).as_deref(),Some("done"));
+    destination.remove(&session);
+    let declined=send_duplex()?;
+    let incoming=destination.pending().ok_or("Missing offer for decline")?;
+    Exchange::decide(&incoming,false)?;
+    assert_eq!(origin.status(&declined).as_deref(),Some("declined"));
+    destination.remove(&declined);
+    // Optional real-world sample: only transfer to localhost. Do not fetch
+    // external mods or install the sample into the user's library.
+    let mut sample_report = serde_json::Value::Null;
+    if let Some(sample) = sample {
+        let manifest = portable::inspect(sample)?;
+        let offer_id = origin.send_offer(unreachable, &b, &a, "Alice", sample.into(), manifest.clone())?;
+        let offered = destination.pending().ok_or("Missing sample")?;
+        if offered.offer.recipe != manifest { return Err("Sample preview mismatch".into()); }
+        let downloaded = receive(&offered, &paths.cache.join("sample"), &cancel, |_,_|{})?;
+        if digest(&downloaded)? != digest(sample)? { return Err("Sample hash mismatch".into()); }
+        crate::pack_link::archive_entries(Some(&downloaded), &manifest)?;
+        Exchange::complete(&offered)?;
+        destination.remove(&offer_id);
+        sample_report = serde_json::json!({
+            "files": manifest.files.len(), "online": manifest.files.iter().filter(|f| f.source.is_some()).count(),
+            "name": manifest.name, "loader": manifest.loader, "loader_version": manifest.loader_version,
+            "minecraft": manifest.minecraft, "size": fs::metadata(sample)?.len(),
+            "sha512_verified": true, "offline_verified": true, "completion_received": origin.status(&offer_id).as_deref()==Some("done")
+        });
+    }
+    trust_b.untrust_peer(localhost);
+    assert_eq!(send_duplex().unwrap_err(),explain("not_friends"));
+    assert!(destination.pending().is_none());
+    origin.stop();destination.stop();
+    enabled.store(false,Ordering::SeqCst);
+    fs::write(output.join("result.json"),serde_json::to_vec_pretty(&serde_json::json!({"sample":sample_report,"single_impack":true,"social_port_only":true,"duplex_resumed_at":offset,"duplex_import_bytes_verified":true,"duplex_decline":true,"untrusted_sender_refused":true,"multiserver_commit_rollback":true,"mixed_online_offline":true,"offers_delivered":true,"acceptance_required":true,"invalid_token_rejected":true,"decline_revokes_access":true,"resumed_at":resumed,"sha512_verified":true,"import_exact_versions":true,"personal_files_excluded":true,"fresh_instance":true,"sender_cancellation":true,"corrupt_payload_rollback":true}))?)?;
     Ok(())
 }

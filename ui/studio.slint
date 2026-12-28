@@ -105,12 +105,18 @@ component SButton inherits Rectangle {
     }
     area := TouchArea {
         enabled: root.enabled; mouse-cursor: pointer;
-        clicked => { keys.focus(); root.clicked(); }
+        clicked => { keys.focus(); click-flash.fire(); root.clicked(); }
+    }
+    click-flash := ClickBurst {
+        width: parent.width; height: parent.height;
+        cx: area.has-hover ? area.mouse-x : self.width / 2;
+        cy: area.has-hover ? area.mouse-y : self.height / 2;
+        clip: true;
     }
     keys := FocusScope {
         width: 0px; enabled: root.enabled;
         key-pressed(event) => {
-            if event.text == Key.Return || event.text == Key.Space { root.clicked(); return accept; }
+            if event.text == Key.Return || event.text == Key.Space { click-flash.fire(); root.clicked(); return accept; }
             return reject;
         }
     }

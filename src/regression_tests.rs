@@ -5,6 +5,30 @@ use slint::ComponentHandle;
 use sha2::{Digest, Sha512};
 use crate::{core::{config::{AppConfig, ContentSettings}, models::{Instance, InstanceSource, LaunchSettings, LoaderKind}, paths::AppPaths}, content::{modrinth::ModrinthProvider, repair::update_single_mod}, server::{builder, backups}, imlink::sync};
 
+/// Slint installs one process-wide event loop proxy. A lock cannot unset it
+/// between tests, so each UI harness runs once in its own copy of this binary.
+pub(crate) fn isolated_slint_test<T: Fn()>(_: T) -> bool {
+    const CHILD: &str = "IMLAUNCHER_ISOLATED_SLINT_TEST";
+    let (_, name) = std::any::type_name::<T>().split_once("::").expect("test name");
+    if std::env::var(CHILD).as_deref() == Ok(name) {
+        println!("Starting Slint test {name}");
+        return true;
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", name, "--nocapture"])
+        .env(CHILD, name)
+        .output()
+        .expect("run isolated Slint test");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    // libtest reports success for zero matches. Verify that the child actually ran.
+    assert!(
+        output.status.success() && stdout.contains(&format!("Starting Slint test {name}")),
+        "Isolated test {name} returned {}\n{stdout}\n{}",
+        output.status, String::from_utf8_lossy(&output.stderr)
+    );
+    false
+}
+
 fn paths() -> AppPaths {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures").join(uuid::Uuid::new_v4().to_string());
     let paths = AppPaths { instances: root.join("instances"), cache: root.join("cache"), objects: root.join("objects"), logs: root.join("logs"), servers: root.join("servers"), runtime: root.join("runtime"), cosmetics: root.join("cosmetics"), root };
@@ -256,6 +280,7 @@ fn friends_exchange_skins_and_repair_the_cache_for_the_game_provider() {
 
 #[test]
 fn settings_commit_preserves_edits_across_multiple_categories() {
+    if !isolated_slint_test(settings_commit_preserves_edits_across_multiple_categories) { return; }
     use slint::platform::{Platform,PlatformError,WindowAdapter,software_renderer::{MinimalSoftwareWindow,RepaintBufferType}};
     type Events=Arc<Mutex<Vec<Box<dyn FnOnce()+Send>>>>;
     #[derive(Clone)]struct Proxy(Events);
@@ -267,7 +292,10 @@ fn settings_commit_preserves_edits_across_multiple_categories() {
     impl Platform for TestPlatform {fn new_event_loop_proxy(&self)->Option<Box<dyn slint::platform::EventLoopProxy>>{Some(Box::new(Proxy(self.2.clone())))} fn create_window_adapter(&self)->Result<std::rc::Rc<dyn WindowAdapter>,PlatformError>{Ok(self.0.clone())} fn clipboard_text(&self,_:slint::platform::Clipboard)->Option<String>{Some(self.1.borrow().clone())} fn set_clipboard_text(&self,text:&str,_:slint::platform::Clipboard){*self.1.borrow_mut()=text.into();}}
     let events:Events=Arc::new(Mutex::new(vec![]));
     let window=MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);let clipboard=std::rc::Rc::new(std::cell::RefCell::new(String::new()));slint::platform::set_platform(Box::new(TestPlatform(window.clone(),clipboard.clone(),events.clone()))).unwrap();
-    let ui=crate::MainWindow::new().unwrap();let p=paths();let cfg=Arc::new(Mutex::new(AppConfig::default()));let enabled=Arc::new(AtomicBool::new(true));
+    let ui=crate::MainWindow::new().unwrap();
+    slint::select_bundled_translation("ru").unwrap();
+    crate::locale::set_language("ru");
+    let p=paths();let cfg=Arc::new(Mutex::new(AppConfig::default()));let enabled=Arc::new(AtomicBool::new(true));
     crate::settings::register(&ui,cfg.clone(),p.clone(),enabled);
     crate::apply_config_to_ui(&ui,&AppConfig::default());
     ui.set_setting_color_primary("#B1A0FF".into());ui.set_setting_hide_on_launch(false);ui.set_setting_parallel_downloads(3);ui.set_setting_lan_skins(false);ui.set_imlink_show_pack_name(false);
@@ -287,10 +315,16 @@ fn settings_commit_preserves_edits_across_multiple_categories() {
     use slint::platform::{WindowEvent,PointerEventButton};
     let launched=Arc::new(std::sync::atomic::AtomicUsize::new(0));let counter=launched.clone();ui.on_launch_instance(move|_|{counter.fetch_add(1,std::sync::atomic::Ordering::SeqCst);});ui.on_open_instance(|_|{});ui.on_search_catalog(|_,_,_,_,_,_,_|{});
     ui.set_page(0);ui.set_instances(slint::ModelRc::from(std::rc::Rc::new(slint::VecModel::from(vec![crate::InstanceCard{id:build.id.to_string().into(),title:"Test build".into(),meta:"1.21.1".into(),detail:"".into(),accent:"Fabric".into(),icon:slint::Image::default(),cover:slint::Image::default()}]))));
+    ui.set_library_all_items(ui.get_instances());
+    ui.set_launch_profile_name("Player".into());
     window.set_size(slint::PhysicalSize::new(1440,860));ui.show().unwrap();let mut pixels=slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(1440,860);window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
     let click=|x,y|{let position=slint::LogicalPosition::new(x,y);window.dispatch_event(WindowEvent::PointerPressed{position,button:PointerEventButton::Left});window.dispatch_event(WindowEvent::PointerReleased{position,button:PointerEventButton::Left});};
-    click(350.0,560.0);assert_eq!(launched.load(std::sync::atomic::Ordering::SeqCst),1);assert_eq!(ui.get_page(),0);
-    click(350.0,420.0);assert_eq!(ui.get_page(),1);assert_eq!(launched.load(std::sync::atomic::Ordering::SeqCst),1);
+    // The full library is now one click away from Panorama.
+    click(1310.0,648.0);
+    assert!(ui.get_panorama_all());
+    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
+    click(151.0,392.0);assert_eq!(launched.load(std::sync::atomic::Ordering::SeqCst),1);assert_eq!(ui.get_page(),0);
+    click(151.0,302.0);assert_eq!(ui.get_page(),1);assert_eq!(launched.load(std::sync::atomic::Ordering::SeqCst),1);
     assert!(ui.get_instance_loading(),"opening must show its loader in the click handler");
     // The outgoing menu stays alive while fading, then the latest destination
     // appears. This verifies animation over time, not just the target value.
@@ -321,22 +355,22 @@ fn settings_commit_preserves_edits_across_multiple_categories() {
     ui.set_installed_mods(slint::ModelRc::from(std::rc::Rc::new(slint::VecModel::from(vec![crate::InstalledModCard{file_name:"sample.jar".into(),disabled:false,title:"Long mod name".into(),version:"1".into(),meta:"mod".into(),project_id:"sample".into(),pending:false,icon:slint::Image::default()}]))));
     for _ in 0..7{slint::platform::update_timers_and_animations();let _=(ui.get_navigation_reveal(),ui.get_workspace_reveal());thread::sleep(Duration::from_millis(70));}
     window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
-    click(300.0,302.0);assert_eq!(updates.load(std::sync::atomic::Ordering::SeqCst),1);assert_eq!(toggles.load(std::sync::atomic::Ordering::SeqCst),0);
-    click(350.0,343.0);assert_eq!(toggles.load(std::sync::atomic::Ordering::SeqCst),1);assert_eq!(updates.load(std::sync::atomic::Ordering::SeqCst),1);
-    click(350.0,243.0);assert_eq!(opens.load(std::sync::atomic::Ordering::SeqCst),1);
-    click(450.0,302.0);assert_eq!(ui.get_installed_delete_name().as_str(),"sample.jar");ui.set_installed_delete_name("".into());
-    // The sidebar displays the selected head texture, and its whole card opens
+    click(111.0,475.0);assert_eq!(updates.load(std::sync::atomic::Ordering::SeqCst),1);assert_eq!(toggles.load(std::sync::atomic::Ordering::SeqCst),0);
+    click(161.0,515.0);assert_eq!(toggles.load(std::sync::atomic::Ordering::SeqCst),1);assert_eq!(updates.load(std::sync::atomic::Ordering::SeqCst),1);
+    click(161.0,421.0);assert_eq!(opens.load(std::sync::atomic::Ordering::SeqCst),1);
+    click(251.0,475.0);assert_eq!(ui.get_installed_delete_name().as_str(),"sample.jar");ui.set_installed_delete_name("".into());
+    // The top navigation displays the selected head, and its whole card opens
     // the profile. Inspect a real rendered pixel in the head, not just a model.
     let head=vec![210u8,35,70,255].repeat(32*32);ui.set_profile_head_preview(slint::Image::from_rgba8(slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&head,32,32)));
     window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
-    let face=pixels.as_slice()[818*1440+35];assert_eq!((face.r,face.g,face.b),(210,35,70));
-    click(95.0,820.0);assert_eq!(ui.get_page(),10);
-    assert_eq!(ui.get_previous_page(),1);click(95.0,820.0);assert_eq!(ui.get_previous_page(),1,"repeated profile click must preserve Back destination");
+    let face=pixels.as_slice()[30*1440+1308];assert_eq!((face.r,face.g,face.b),(210,35,70));
+    click(1360.0,30.0);assert_eq!(ui.get_page(),10);
+    assert_eq!(ui.get_previous_page(),1);click(1360.0,30.0);assert_eq!(ui.get_previous_page(),1,"repeated profile click must preserve Back destination");
     ui.set_profile_panel(1);ui.set_profile_catalog_items(slint::ModelRc::from(std::rc::Rc::new(slint::VecModel::from(vec![crate::CosmeticCatalogCard{id:"skin".into(),name:"Chosen skin".into(),detail:"test".into(),remote_url:"https://laby.net/texture/test.png".into(),model:"slim".into(),preview:ui.get_profile_head_preview()}]))));
     for _ in 0..7{slint::platform::update_timers_and_animations();let _=ui.get_navigation_reveal();thread::sleep(Duration::from_millis(70));}
     window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
     let applied=Arc::new(std::sync::atomic::AtomicUsize::new(0));let c=applied.clone();ui.on_apply_catalog_skin(move|_,model,_|{assert_eq!(model.as_str(),"slim");c.fetch_add(1,std::sync::atomic::Ordering::SeqCst);});
-    click(350.0,410.0);assert!(ui.get_skin_preview_open());assert_eq!(applied.load(std::sync::atomic::Ordering::SeqCst),0);
+    click(125.0,450.0);assert!(ui.get_skin_preview_open());assert_eq!(applied.load(std::sync::atomic::Ordering::SeqCst),0);
     window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
     click(1050.0,760.0);assert_eq!(applied.load(std::sync::atomic::Ordering::SeqCst),1);assert!(!ui.get_skin_preview_open());
     ui.set_project_detail_open(true);ui.set_project_detail_tab(1);ui.set_project_detail_kind("mod".into());ui.set_project_detail_instance(build.id.to_string().into());ui.set_project_detail_id("project".into());
@@ -352,10 +386,10 @@ fn settings_commit_preserves_edits_across_multiple_categories() {
     ui.set_skin_preview_open(false);ui.set_page(5);
     for _ in 0..7{slint::platform::update_timers_and_animations();let _=ui.get_navigation_reveal();thread::sleep(Duration::from_millis(70));}
     window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
-    *clipboard.borrow_mut()="26.12.34.56".into();click(275.0,227.0);
+    *clipboard.borrow_mut()="26.12.34.56".into();click(110.0,288.0);
     window.dispatch_event(WindowEvent::KeyPressed{text:slint::platform::Key::Control.into()});window.dispatch_event(WindowEvent::KeyPressed{text:"м".into()});window.dispatch_event(WindowEvent::KeyReleased{text:"м".into()});window.dispatch_event(WindowEvent::KeyReleased{text:slint::platform::Key::Control.into()});
     assert_eq!(ui.get_friend_ip_input().as_str(),"26.12.34.56","Russian Ctrl+V must paste at the focused address field");
-    ui.set_friend_ip_input("".into());*clipboard.borrow_mut()="100.90.80.70".into();click(270.0,266.0);assert_eq!(ui.get_friend_ip_input().as_str(),"100.90.80.70","explicit Paste button must work");
+    ui.set_friend_ip_input("".into());*clipboard.borrow_mut()="100.90.80.70".into();click(90.0,328.0);assert_eq!(ui.get_friend_ip_input().as_str(),"100.90.80.70","explicit Paste button must work");
     // A request stays above other dialogs, and Later preserves the invitation.
     let request=crate::imlink::social::IncomingSocialRequest{request_id:"native-ui-request".into(),kind:"friend_request".into(),sender_nickname:"Alice".into(),sender_ip:"100.90.80.70".parse().unwrap(),sender_profile_id:uuid::Uuid::new_v4().to_string(),sender_social_port:Some(48891),detail:"test".into(),group_id:String::new(),group_name:String::new(),group_members:vec![],received_unix:0};
     ui.set_pack_dialog_open(true);ui.global::<crate::Doctor>().set_open(true);ui.set_pending_social_count(1);crate::populate_social_request(&ui,Some(&request));window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
@@ -365,26 +399,31 @@ fn settings_commit_preserves_edits_across_multiple_categories() {
     // Purchases, live previews and free mode use the same callbacks as the UI.
     crate::studio::bridge::register(&ui,p.clone(),cfg.clone());
     let studio=ui.global::<crate::Studio>();
-    studio.invoke_command("buy-equip".into(),"lib-portals".into());assert_eq!(studio.get_library(),1);
-    let saved=crate::studio::Store::load(p.root.join("studio.json")).unwrap();assert_eq!(saved.state.balance,60);
+    // Free themes already include Portals and Journal. Shelf and Stars remain paid.
+    studio.invoke_command("buy-equip".into(),"lib-shelf".into());assert_eq!(studio.get_library(),2);
+    let saved=crate::studio::Store::load(p.root.join("studio.json")).unwrap();assert_eq!(saved.state.balance,40);
+    assert!(saved.state.unlocked.contains("lib-shelf"));
     studio.invoke_command("preview-live".into(),"card-crystal".into());assert_eq!(studio.get_cards(),3);
     assert_eq!(crate::studio::Store::load(p.root.join("studio.json")).unwrap().state.style.cards,0);
     studio.invoke_command("cancel-preview".into(),"".into());assert_eq!(studio.get_cards(),0);
     studio.invoke_command("free".into(),"on".into());studio.invoke_command("equip".into(),"menu-journal".into());assert_eq!(studio.get_menu(),2);
-    studio.invoke_command("free".into(),"off".into());assert_eq!(studio.get_menu(),0);assert_eq!(studio.get_library(),1);
+    studio.invoke_command("equip".into(),"decor-stars".into());assert_eq!(studio.get_decor(),2);
+    studio.invoke_command("free".into(),"off".into());assert_eq!(studio.get_menu(),2);
+    assert_eq!(studio.get_decor(),0);assert_eq!(studio.get_library(),2);
+    studio.invoke_command("equip".into(),"menu-classic".into());assert_eq!(studio.get_menu(),0);
     studio.invoke_command("equip".into(),"lib-classic".into());
     studio.invoke_command("select-game".into(),"1".into());studio.invoke_command("play".into(),"".into());
     let before=fs::read(p.root.join("studio.json")).unwrap();studio.invoke_command("play".into(),"".into());assert_eq!(fs::read(p.root.join("studio.json")).unwrap(),before,"a second click during the animation must not create another round");
     studio.set_spin(0);ui.set_page(14);studio.set_tab(0);
     for _ in 0..7{slint::platform::update_timers_and_animations();let _=ui.get_navigation_reveal();thread::sleep(Duration::from_millis(50));}
-    let fx=ui.global::<crate::VisualFX>();fx.set_active(true);let pulses=fx.get_pulse_count();window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(550.0,122.0);assert_eq!(studio.get_tab(),1,"the Arcade tab must remain clickable at its actual position");assert!(fx.get_pulse_count()>pulses,"the real tab click must emit a native pulse");studio.invoke_command("effects".into(),"0".into());let pulses=fx.get_pulse_count();click(330.0,122.0);assert_eq!(fx.get_pulse_count(),pulses,"disabled click effects must not run");studio.invoke_command("effects".into(),"2".into());studio.invoke_command("select-game".into(),"3".into());studio.invoke_command("play".into(),"".into());let balance=crate::studio::Store::load(p.root.join("studio.json")).unwrap().state.balance;studio.invoke_command("hit".into(),studio.get_reaction_cell().to_string().into());studio.invoke_command("finish-reaction".into(),"".into());assert_eq!(crate::studio::Store::load(p.root.join("studio.json")).unwrap().state.balance,balance+2);let paid=fs::read(p.root.join("studio.json")).unwrap();studio.invoke_command("finish-reaction".into(),"".into());assert_eq!(fs::read(p.root.join("studio.json")).unwrap(),paid);assert_eq!(fx.get_kind(),2);studio.invoke_command("select-game".into(),"4".into());assert_eq!(fx.get_kind(),0,"a previous reward must not cover the next game");
+    let fx=ui.global::<crate::VisualFX>();fx.set_active(true);let pulses=fx.get_pulse_count();window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(440.0,182.0);assert_eq!(studio.get_tab(),1,"the Arcade tab must remain clickable at its actual position");assert!(fx.get_pulse_count()>pulses,"the real tab click must emit a native pulse");studio.invoke_command("effects".into(),"0".into());let pulses=fx.get_pulse_count();click(155.0,182.0);assert_eq!(fx.get_pulse_count(),pulses,"disabled click effects must not run");studio.invoke_command("effects".into(),"2".into());studio.invoke_command("select-game".into(),"3".into());studio.invoke_command("play".into(),"".into());let balance=crate::studio::Store::load(p.root.join("studio.json")).unwrap().state.balance;studio.invoke_command("hit".into(),studio.get_reaction_cell().to_string().into());studio.invoke_command("finish-reaction".into(),"".into());assert_eq!(crate::studio::Store::load(p.root.join("studio.json")).unwrap().state.balance,balance+2);let paid=fs::read(p.root.join("studio.json")).unwrap();studio.invoke_command("finish-reaction".into(),"".into());assert_eq!(fs::read(p.root.join("studio.json")).unwrap(),paid);assert_eq!(fx.get_kind(),2);studio.invoke_command("select-game".into(),"4".into());assert_eq!(fx.get_kind(),0,"a previous reward must not cover the next game");
     let skin=ui.global::<crate::SkinStudio>();let profiles_before=fs::read(p.profiles_file()).ok();skin.set_color("#123456".into());skin.invoke_stroke(8,8,0);skin.invoke_stroke(10,8,1);skin.invoke_stroke(0,0,2);assert!(skin.get_undo());skin.invoke_command("draft".into());
     let image=image::open(p.root.join("skin-studio/draft.png")).unwrap().to_rgba8();assert_eq!(image.get_pixel(9,8)[0],0x12);assert_eq!(fs::read(p.profiles_file()).ok(),profiles_before,"drawing and saving a draft must not replace the worn skin");
     skin.invoke_command("undo".into());assert!(skin.get_redo());skin.set_slim(true);skin.invoke_command("model".into());skin.invoke_command("draft".into());let model:Value=serde_json::from_slice(&fs::read(p.root.join("skin-studio/draft-model.json")).unwrap()).unwrap();assert_eq!(model["slim"],true);
     skin.set_yaw(0);skin.set_pitch(0);skin.set_zoom(100);skin.set_layer(1);skin.set_editor_3d(true);skin.invoke_command("show-all".into());skin.invoke_command("view".into());skin.set_color("#DE4422".into());ui.set_page(15);
     for _ in 0..7{slint::platform::update_timers_and_animations();let _=ui.get_navigation_reveal();thread::sleep(Duration::from_millis(70));}
     window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
-    let before3d=image::open(p.root.join("skin-studio/draft.png")).unwrap().to_rgba8();click(788.0,269.0);
+    let before3d=image::open(p.root.join("skin-studio/draft.png")).unwrap().to_rgba8();click(693.0,318.0);
     let painted=image::open(p.root.join("skin-studio/draft.png")).unwrap().to_rgba8();let hit=crate::cosmetics::render3d::editor::pick(&before3d,true,crate::cosmetics::render3d::editor::View{yaw:0,pitch:0,zoom:100,..Default::default()},0.5,0.18).unwrap();
     assert_eq!(painted.get_pixel(hit.x,hit.y).0,[0xDE,0x44,0x22,255],"the native 3D canvas must paint the UV under the pointer");
     skin.invoke_command("undo".into());skin.invoke_command("draft".into());assert_eq!(image::open(p.root.join("skin-studio/draft.png")).unwrap().to_rgba8(),before3d);
@@ -408,17 +447,19 @@ fn settings_commit_preserves_edits_across_multiple_categories() {
     for _ in 0..7{slint::platform::update_timers_and_animations();let _=ui.get_navigation_reveal();thread::sleep(Duration::from_millis(60));}
     assert_eq!(ui.get_displayed_page(),0,"the library transition must finish before clicking its reset button");
     if let Some(output)=std::env::var_os("IMLAUNCHER_UI_CHECKS_DIR"){let output=std::path::PathBuf::from(output);fs::create_dir_all(&output).unwrap();crate::ui_preview::snapshot(&ui,&window,&output,"library-filtered",1440,860).unwrap();}
-    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(330.0,if studio.get_library()==0{500.0}else{300.0});
+    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(124.0,355.0);
     assert_eq!(ui.get_library_query().as_str(),"");assert_eq!(ui.get_library_loader_filter().as_str(),"Все");assert_eq!(ui.get_instances().row_count(),before);
     // The ImCraft menu entry and its primary action are hit-tested on the real UI.
     ui.set_library_query("".into());ui.set_imcraft_instance_choices(slint::ModelRc::from(std::rc::Rc::new(slint::VecModel::from(vec!["Test build".into()]))));
     ui.set_imcraft_selected_label("Test build".into());ui.set_imcraft_selected_id(build.id.to_string().into());ui.set_imcraft_compatible(true);ui.set_imcraft_busy(false);
     ui.set_page(0);for _ in 0..7{slint::platform::update_timers_and_animations();let _=ui.get_navigation_reveal();thread::sleep(Duration::from_millis(60));}
-    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(95.0,270.0);assert_eq!(ui.get_page(),16);
+    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(899.0,30.0);
+    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});
+    click(885.0,142.0);assert_eq!(ui.get_page(),16);
     let played=Arc::new(std::sync::atomic::AtomicUsize::new(0));let count=played.clone();ui.on_play_imcraft(move||{count.fetch_add(1,std::sync::atomic::Ordering::SeqCst);});
     for _ in 0..7{slint::platform::update_timers_and_animations();let _=ui.get_navigation_reveal();thread::sleep(Duration::from_millis(60));}
     if let Some(output)=std::env::var_os("IMLAUNCHER_UI_CHECKS_DIR"){let output=std::path::PathBuf::from(output);fs::create_dir_all(&output).unwrap();crate::ui_preview::snapshot(&ui,&window,&output,"imcraft-before-click",1440,860).unwrap();}
-    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(345.0,526.0);assert_eq!(played.load(std::sync::atomic::Ordering::SeqCst),1);
+    window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(245.0,570.0);assert_eq!(played.load(std::sync::atomic::Ordering::SeqCst),1);
     let cancelled=Arc::new(std::sync::atomic::AtomicUsize::new(0));let count=cancelled.clone();ui.on_cancel_downloads(move||{count.fetch_add(1,std::sync::atomic::Ordering::SeqCst);});
     ui.set_download_active(true);ui.set_download_cancelling(false);window.request_redraw();window.draw_if_needed(|r|{r.render(pixels.make_mut_slice(),1440);});click(1340.0,845.0);assert_eq!(cancelled.load(std::sync::atomic::Ordering::SeqCst),1);ui.set_download_active(false);
     // Run the actual resourcepack installation callback while the game flag is true.
@@ -1072,6 +1113,7 @@ fn beta15_library_bom_and_damaged_record_do_not_hide_other_builds_or_rewrite_met
 
 #[test]
 fn catalog_switch_publishes_resourcepacks_before_slow_icons_and_clears_errors() {
+    if !isolated_slint_test(catalog_switch_publishes_resourcepacks_before_slow_icons_and_clears_errors) { return; }
     use slint::platform::{Platform,PlatformError,WindowAdapter,software_renderer::{MinimalSoftwareWindow,RepaintBufferType}};
     type Events=Arc<Mutex<Vec<Box<dyn FnOnce()+Send>>>>;
     #[derive(Clone)]struct Proxy(Events);

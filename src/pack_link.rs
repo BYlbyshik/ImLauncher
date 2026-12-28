@@ -3,7 +3,8 @@ pub mod ui;
 pub mod portable;
 mod presentation;
 mod loader;
-use std::{collections::{HashMap,HashSet},fs,io::{Read,Write},path::{Path,PathBuf}};
+use std::{collections::{HashMap,HashSet},fs,io::Read,path::{Path,PathBuf}};
+#[cfg(test)]use std::io::Write;
 use base64::{Engine as _,engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use serde::{Serialize,Deserialize};
 use sha2::{Digest,Sha512};
@@ -15,13 +16,13 @@ const MAX_FILE:u64=1024*1024*1024;
 const MAX_TOTAL:u64=16*1024*1024*1024;
 const MAX_FILES:usize=20000;
 
-#[derive(Clone,Debug,Serialize,Deserialize)]
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
 pub struct Recipe{pub format:u32,pub name:String,pub minecraft:String,pub loader:LoaderKind,pub loader_version:Option<String>,#[serde(default)]pub resource_pack_order:Vec<String>,#[serde(default)]pub legacy_shader_pack:Option<String>,pub files:Vec<RecipeFile>}
-#[derive(Clone,Debug,Serialize,Deserialize)]
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
 pub struct RecipeFile{pub path:String,pub size:u64,pub sha512:String,#[serde(default,skip_serializing_if="Option::is_none")]pub source:Option<Source>,#[serde(default,skip_serializing_if="Option::is_none")]pub inline:Option<String>}
-#[derive(Clone,Debug,Serialize,Deserialize)]
+#[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
 pub struct Source{pub project:String,pub version:String,pub url:String,#[serde(default)] pub version_name:String,#[serde(default)] pub title:String,#[serde(default,skip_serializing_if="String::is_empty")] pub icon:String}
-#[derive(Clone)]pub struct Export{pub recipe:Recipe,pub link:String,pub directory:PathBuf,pub excluded:Vec<String>,pub lookup_warning:Option<String>}
+#[derive(Clone)]pub struct Export{pub recipe:Recipe,pub directory:PathBuf,pub excluded:Vec<String>,pub lookup_warning:Option<String>}
 
 fn hash(bytes:&[u8])->String{hex::encode(Sha512::digest(bytes))}
 fn file_hash(path:&Path)->Result<String,String>{ModrinthProvider::sha512_path(path)}
@@ -34,13 +35,13 @@ fn private_path(raw:&str)->bool{
     parts.iter().any(|s|s.starts_with('.')||s.ends_with(".log")||s.ends_with(".bak")||(settings&&(s.contains("account")||s.contains("credential")||s.contains("password")||s.contains("token")||s.contains("session")||s.contains("profile")||s.contains("chat_history")||s.contains("chat-history")||s.contains("waypoint")||s.contains("recentservers")||s.contains("knownservers"))))
         || p.starts_with("config/xaero")||p.starts_with("config/voicechat")||p.starts_with("config/customskinloader")||p.contains(crate::cosmetics::INTERNAL_RUNTIME_MOD_PREFIX)||p.contains(crate::cosmetics::VANILLA_SKIN_PACK_DIR.to_ascii_lowercase().as_str())
 }
-fn private_text(bytes:&[u8])->bool{
+pub(crate) fn private_text(bytes:&[u8])->bool{
     let Ok(text)=std::str::from_utf8(bytes)else{return false};
     if text.contains("-----BEGIN ")&&text.contains("PRIVATE KEY-----"){return true}
-    let re=regex::Regex::new(r#"(?im)(?:^\s*|["'])(?:access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|secret|authorization|username|playeruuid|last[_-]?server|server[_-]?(?:ip|address)|email|private[_-]?key|client[_-]?secret)["']?\s*[:=]\s*[^\s\r\n#]+"#).unwrap();
-    re.is_match(text)
+    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(||regex::Regex::new(r#"(?im)(?:^\s*|["'])(?:access[_-]?token|refresh[_-]?token|api[_-]?key|token|password|secret|authorization|username|playeruuid|last[_-]?server|server[_-]?(?:ip|address)|email|private[_-]?key|client[_-]?secret)["']?\s*[:=]\s*[^\s\r\n#]+"#).unwrap());
+    RE.is_match(text)
 }
-fn valid_path(path:&str)->bool{
+pub(crate) fn valid_path(path:&str)->bool{
     let lower=path.to_ascii_lowercase();
     crate::imlink::sanitize_pack_path(path).is_some()&&!private_path(path)&&path==path.replace('\\',"/")&&!path.split('/').any(|p|p.ends_with('.')||p.ends_with(' ')||p.contains(':')||["con","prn","aux","nul","com1","lpt1"].contains(&p.split('.').next().unwrap_or("").to_ascii_lowercase().as_str()))
         &&!lower.ends_with(".lnk")&&!lower.ends_with(".url")
@@ -71,7 +72,8 @@ pub fn validate(r:&Recipe)->Result<(),String>{
     }
     Ok(())
 }
-pub fn encode(r:&Recipe)->Result<String,String>{
+#[cfg(test)]
+fn encode(r:&Recipe)->Result<String,String>{
     validate(r)?;let bytes=serde_json::to_vec(r).map_err(|e|e.to_string())?;if bytes.len() as u64>MAX_JSON{return Err(crate::locale::tr("Состав сборки слишком велик для ссылки").into())}
     let mut z=flate2::write::ZlibEncoder::new(Vec::new(),flate2::Compression::best());z.write_all(&bytes).map_err(|e|e.to_string())?;
     Ok(format!("{PREFIX}{}",B64.encode(z.finish().map_err(|e|e.to_string())?)))
@@ -98,9 +100,8 @@ pub fn export(paths:&AppPaths,instance:&Instance,settings:&ContentSettings,outpu
         if result.is_empty(){if let Some(error)=last_error{return Err(error)}}
         Ok(result)
     })?;
-    presentation::enrich(&mut exported.recipe,&instance.game_dir,settings,&output.parent().unwrap_or(output).join("cache"))?;
-    exported.link=encode(&exported.recipe)?;
-    fs::write(exported.directory.join("manifest.json"),serde_json::to_vec_pretty(&exported.recipe).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
+    presentation::enrich(&mut exported.recipe,&instance.game_dir,settings,&paths.cache)?;
+    validate(&exported.recipe)?;
     Ok(exported)
 }
 pub(crate) fn export_using(instance:&Instance,output:&Path,progress:impl Fn(&str),lookup:impl Fn(&[String])->Result<HashMap<String,ProjectVersion>,String>)->Result<Export,String>{
@@ -128,27 +129,12 @@ pub(crate) fn export_using(instance:&Instance,output:&Path,progress:impl Fn(&str
     if let Ok(options)=fs::read_to_string(root.join("optionsshaders.txt")){recipe.legacy_shader_pack=options.lines().find_map(|s|s.strip_prefix("shaderPack=").or_else(||s.strip_prefix("ofShaderPack="))).filter(|v|*v=="OFF"||pack_exists(&recipe,"shaderpacks",v)).map(str::to_owned);}
     progress(crate::locale::tr("Определяем точные версии модов, паков и шейдеров…"));
     let hashes=recipe.files.iter().filter(|f|["mods/","resourcepacks/","shaderpacks/"].iter().any(|p|f.path.starts_with(p))).map(|f|f.sha512.clone()).collect::<Vec<_>>();
-    let (versions,warning)=match lookup(&hashes){Ok(v)=>(v,None),Err(e)=>(HashMap::new(),Some(crate::locale::formatted("Каталог недоступен: {e}. Файлы можно передать в дополнительном архиве.", &[], &[("e", format!("{}", e))])))};
+    let (versions,warning)=match lookup(&hashes){Ok(v)=>(v,None),Err(e)=>(HashMap::new(),Some(crate::locale::formatted("Каталог недоступен. Все файлы включены в .impack. {e}", &[], &[("e", format!("{}", e))])))};
     for f in &mut recipe.files{if let Some(v)=versions.get(&f.sha512){if let Some(file)=v.files.iter().find(|s|s.hashes.sha512.eq_ignore_ascii_case(&f.sha512)&&source_url(&s.url)){f.source=Some(Source{project:v.project_id.clone(),version:v.id.clone(),url:file.url.clone(),version_name:v.version_number.clone(),title:String::new(),icon:String::new()});}}}
-    let link=encode(&recipe)?;let directory=output.join(format!("pack-{}",uuid::Uuid::new_v4()));fs::create_dir_all(&directory).map_err(|e|e.to_string())?;
-    fs::write(directory.join(crate::locale::tr("Ссылка.impack")),&link).map_err(|e|e.to_string())?;
-    fs::write(directory.join("manifest.json"),serde_json::to_vec_pretty(&recipe).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
-    Ok(Export{recipe,link,directory,excluded,lookup_warning:warning})
-}
-
-pub fn archive(export:&Export,root:&Path)->Result<PathBuf,String>{
-    validate(&export.recipe)?;let path=export.directory.join(crate::locale::tr("Дополнительные файлы.zip"));let temp=export.directory.join("extras.partial");
-    let result=(||{
-        let mut z=zip::ZipWriter::new(fs::File::create(&temp).map_err(|e|e.to_string())?);
-        let manifest=serde_json::to_vec(&export.recipe).map_err(|e|e.to_string())?;
-        z.start_file("imlauncher-pack.json",zip::write::SimpleFileOptions::default()).map_err(|e|e.to_string())?;z.write_all(&manifest).map_err(|e|e.to_string())?;
-        let canonical=root.canonicalize().map_err(|e|e.to_string())?;
-        for f in export.recipe.files.iter().filter(|f|f.source.is_none()&&f.inline.is_none()){
-            let source=root.join(&f.path).canonicalize().map_err(|e|e.to_string())?;if !source.starts_with(&canonical)||file_hash(&source)?!=f.sha512{return Err(crate::locale::formatted("Файл изменился после создания ссылки: {}. Создай ссылку заново.", &[format!("{}", f.path)], &[]))}
-            z.start_file(&f.path,zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored)).map_err(|e|e.to_string())?;std::io::copy(&mut fs::File::open(source).map_err(|e|e.to_string())?,&mut z).map_err(|e|e.to_string())?;
-        }
-        z.finish().map_err(|e|e.to_string())?;fs::rename(&temp,&path).map_err(|e|e.to_string())?;Ok(path.clone())
-    })();if result.is_err(){let _=fs::remove_file(temp);}result
+    validate(&recipe)?;
+    let directory=output.join(format!("pack-{}",uuid::Uuid::new_v4()));
+    fs::create_dir_all(&directory).map_err(|e|e.to_string())?;
+    Ok(Export{recipe,directory,excluded,lookup_warning:warning})
 }
 
 pub(crate) fn archive_entries(path:Option<&Path>,r:&Recipe)->Result<HashMap<String,usize>,String>{
@@ -157,7 +143,7 @@ pub(crate) fn archive_entries(path:Option<&Path>,r:&Recipe)->Result<HashMap<Stri
     let mut z=zip::ZipArchive::new(fs::File::open(path).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
     if z.len()>MAX_FILES+1{return Err(crate::locale::tr("Слишком много файлов в архиве").into())}
     let mut header=Vec::new();z.by_name("imlauncher-pack.json").map_err(|_|crate::locale::tr("Это не дополнительный архив ImLauncher"))?.take(MAX_JSON+1).read_to_end(&mut header).map_err(|e|e.to_string())?;
-    if header.len() as u64>MAX_JSON||serde_json::from_slice::<Recipe>(&header).ok().and_then(|v|encode(&v).ok()).as_deref()!=Some(encode(r)?.as_str()){return Err(crate::locale::tr("Архив относится к другой ссылке или составу сборки").into())}
+    if header.len() as u64>MAX_JSON||serde_json::from_slice::<Recipe>(&header).ok().as_ref()!=Some(r){return Err(crate::locale::tr("Архив относится к другой ссылке или составу сборки").into())}
     let expected=r.files.iter().filter(|f|f.source.is_none()&&f.inline.is_none()).map(|f|(f.path.as_str(),f)).collect::<HashMap<_,_>>();
     let mut seen=HashSet::new();
     let mut headers=0;
@@ -196,8 +182,6 @@ pub(crate) fn import_using(paths:&AppPaths,recipe:&Recipe,extra:Option<&Path>,pr
     if result.is_err(){let root=paths.instances.canonicalize().map_err(|e|e.to_string())?;if base.canonicalize().map_err(|e|e.to_string())?.parent()==Some(root.as_path()){let _=fs::remove_dir_all(base);}}
     result
 }
-pub fn summary(r:&Recipe)->String{crate::locale::formatted("{}\nMinecraft {} · {} {}\nФайлов: {} · из каталога: {} · в ссылке: {} · нужен архив: {}\nВерсии и SHA-512 закреплены. Миры, скриншоты, аккаунты и личные настройки не передаются.", &[format!("{}", r.name), format!("{}", r.minecraft), format!("{}", r.loader.label()), format!("{}", r.loader_version.as_deref().unwrap_or("")), format!("{}", r.files.len()), format!("{}", r.files.iter().filter(|f|f.source.is_some()).count()), format!("{}", r.files.iter().filter(|f|f.inline.is_some()).count()), format!("{}", extras(r))], &[])}
-
 #[cfg(test)]mod tests{
     use super::*;
     fn paths()->AppPaths{let root=PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures").join(uuid::Uuid::new_v4().to_string());let p=AppPaths{instances:root.join("instances"),cache:root.join("cache"),objects:root.join("objects"),logs:root.join("logs"),servers:root.join("servers"),runtime:root.join("runtime"),cosmetics:root.join("cosmetics"),root};p.ensure().unwrap();p}
@@ -206,22 +190,26 @@ pub fn summary(r:&Recipe)->String{crate::locale::formatted("{}\nMinecraft {} · 
     fn fixture()->(AppPaths,Instance){let p=paths();let i=instance(&p);put(&i,"mods/catalog-renamed.jar",b"exact catalogue version 1");put(&i,"mods/custom.jar",b"third party");put(&i,"mods/off.jar.disabled",b"disabled mod");put(&i,"resourcepacks/custom.zip",b"custom resource pack");put(&i,"shaderpacks/custom.zip",b"custom shader");put(&i,"config/gameplay.toml",b"difficulty=3\n");(p,i)}
     fn lookup(hashes:&[String])->Result<HashMap<String,ProjectVersion>,String>{let sha=hash(b"exact catalogue version 1");assert!(hashes.contains(&sha));let value=serde_json::json!({"id":"fixed-version","project_id":"fixed-project","version_number":"old-exact","files":[{"filename":"original-name.jar","url":"https://cdn.modrinth.com/data/fixed-project/versions/fixed-version/original-name.jar","primary":true,"size":25,"hashes":{"sha512":sha}}]});Ok(HashMap::from([(sha,serde_json::from_value(value).unwrap())]))}
     #[test]fn link_preserves_loader_versions_all_bytes_paths_and_disabled_state(){
-        let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();let decoded=decode(&e.link).unwrap();assert_eq!(decoded.loader_version.as_deref(),Some("21.1.248"));assert_eq!(decoded.minecraft,"1.21.1");assert_eq!(extras(&decoded),4);
+        let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();let decoded=decode(&encode(&e.recipe).unwrap()).unwrap();assert_eq!(decoded.loader_version.as_deref(),Some("21.1.248"));assert_eq!(decoded.minecraft,"1.21.1");assert_eq!(extras(&decoded),4);
         let source=decoded.files.iter().find(|f|f.path=="mods/catalog-renamed.jar").unwrap().source.as_ref().unwrap();assert_eq!(source.version,"fixed-version");assert!(!source.url.contains("latest"));
-        let zip=archive(&e,&i.game_dir).unwrap();let dest=paths();let created=import_using(&dest,&decoded,Some(&zip),|_|{},|f,p|{assert_eq!(f.source.as_ref().unwrap().version,"fixed-version");fs::write(p,b"exact catalogue version 1").map_err(|e|e.to_string())}).unwrap();
+        let zip=portable::create(&e,&i.game_dir).unwrap();
+        assert_eq!(fs::read_dir(&e.directory).unwrap().map(|item|item.unwrap().path()).collect::<Vec<_>>(),vec![zip.clone()]);
+        assert_eq!(zip.file_name().unwrap(),"Exact test - 1.21.1.impack");
+        assert_eq!(portable::inspect(&zip).unwrap(),decoded);
+        let dest=paths();let created=import_using(&dest,&decoded,Some(&zip),|_|{},|f,p|{assert_eq!(f.source.as_ref().unwrap().version,"fixed-version");fs::write(p,b"exact catalogue version 1").map_err(|e|e.to_string())}).unwrap();
         for f in &decoded.files{assert_eq!(fs::read(i.game_dir.join(&f.path)).unwrap(),fs::read(created.game_dir.join(&f.path)).unwrap());}assert!(created.game_dir.join("mods/off.jar.disabled").exists());assert!(dest.instances.join(created.id.to_string()).join("pack-lock.json").is_file());assert_ne!(i.id,created.id);assert!(i.game_dir.join("mods/custom.jar").exists());
     }
     #[test]fn export_omits_personal_data_runtime_hooks_and_secrets_in_single_line_json(){
         let (p,i)=fixture();for (path,data) in [("saves/World/level.dat",b"world".as_slice()),("screenshots/private.png",b"photo"),("options.txt",b"personal"),("servers.dat",b"servers"),("mods/__imlauncher_runtime_test.jar",b"managed"),("config/accounts.json",b"secret"),("config/example.json",br#"{"apiKey":"secret-value","difficulty":3}"#),("config/xaero/waypoints.txt",b"private world locations")]{put(&i,path,data)}
-        let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();assert_eq!(e.recipe.files.len(),6);assert!(!e.link.contains("secret-value"));assert!(!serde_json::to_string(&e.recipe).unwrap().contains("accounts"));assert!(e.excluded.iter().any(|v|v=="config/example.json"));
+        let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();assert_eq!(e.recipe.files.len(),6);assert!(!serde_json::to_string(&e.recipe).unwrap().contains("secret-value"));assert!(!serde_json::to_string(&e.recipe).unwrap().contains("accounts"));assert!(e.excluded.iter().any(|v|v=="config/example.json"));
     }
     #[test]fn missing_wrong_or_modified_extra_archive_never_creates_partial_instance(){
         let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();let dest=paths();assert!(import_using(&dest,&e.recipe,None,|_|{},|_,_|panic!()).is_err());assert_eq!(fs::read_dir(&dest.instances).unwrap().count(),0);
-        let zip=archive(&e,&i.game_dir).unwrap();let mut other=e.recipe.clone();other.loader_version=Some("21.1.1".into());assert!(import_using(&dest,&other,Some(&zip),|_|{},|_,_|panic!()).unwrap_err().contains("другой ссылке"));
-        put(&i,"mods/custom.jar",b"changed");assert!(archive(&e,&i.game_dir).unwrap_err().contains("изменился"));
+        let zip=portable::create(&e,&i.game_dir).unwrap();let mut other=e.recipe.clone();other.loader_version=Some("21.1.1".into());assert!(import_using(&dest,&other,Some(&zip),|_|{},|_,_|panic!()).unwrap_err().contains("другой ссылке"));
+        put(&i,"mods/custom.jar",b"changed");assert!(portable::create(&e,&i.game_dir).unwrap_err().contains("изменился"));
     }
     #[test]fn corrupt_download_rolls_back_only_new_instance(){
-        let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();let zip=archive(&e,&i.game_dir).unwrap();let result=import_using(&p,&e.recipe,Some(&zip),|_|{},|_,p|fs::write(p,b"wrong newer version").map_err(|e|e.to_string()));assert!(result.unwrap_err().contains("Контрольная сумма"));assert!(i.game_dir.is_dir());assert_eq!(fs::read_dir(&p.instances).unwrap().count(),1);
+        let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();let zip=portable::create(&e,&i.game_dir).unwrap();let result=import_using(&p,&e.recipe,Some(&zip),|_|{},|_,p|fs::write(p,b"wrong newer version").map_err(|e|e.to_string()));assert!(result.unwrap_err().contains("Контрольная сумма"));assert!(i.game_dir.is_dir());assert_eq!(fs::read_dir(&p.instances).unwrap().count(),1);
     }
     #[test]fn corrupt_extra_bytes_are_rejected_before_creating_any_instance(){
         let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();let path=e.directory.join("corrupt.zip");let mut z=zip::ZipWriter::new(fs::File::create(&path).unwrap());
@@ -234,11 +222,11 @@ pub fn summary(r:&Recipe)->String{crate::locale::formatted("{}\nMinecraft {} · 
         let mut r=e.recipe.clone();r.files.push(r.files[0].clone());assert!(encode(&r).is_err());r=e.recipe.clone();r.loader_version=None;assert!(encode(&r).is_err());r.loader_version=Some("auto".into());assert!(encode(&r).is_err());r=e.recipe.clone();r.minecraft="..".into();assert!(encode(&r).is_err());r=e.recipe;r.files[0].source.as_mut().unwrap().url="http://127.0.0.1/private".into();assert!(encode(&r).is_err());
     }
     #[test]fn offline_export_keeps_exact_files_instead_of_guessing_a_new_version(){
-        let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},|_|Err("offline".into())).unwrap();assert!(e.lookup_warning.is_some());assert_eq!(extras(&e.recipe),5);assert!(e.recipe.files.iter().all(|f|f.source.is_none()));let zip=archive(&e,&i.game_dir).unwrap();let dest=paths();assert!(import_using(&dest,&e.recipe,Some(&zip),|_|{},|_,_|panic!("no download needed")).is_ok());
+        let (p,i)=fixture();let e=export_using(&i,&p.root.join("exports"),|_|{},|_|Err("offline".into())).unwrap();assert!(e.lookup_warning.is_some());assert_eq!(extras(&e.recipe),5);assert!(e.recipe.files.iter().all(|f|f.source.is_none()));let zip=portable::create(&e,&i.game_dir).unwrap();let dest=paths();assert!(import_using(&dest,&e.recipe,Some(&zip),|_|{},|_,_|panic!("no download needed")).is_ok());
     }
     #[test]fn selected_resource_pack_order_and_shader_survive_without_personal_options(){
         let (p,i)=fixture();put(&i,"options.txt",b"resourcePacks:[\"vanilla\",\"file/custom.zip\",\"file/ImLauncher_LocalSkin\"]\nlastServer:private.example\nkey_key.forward:key.keyboard.w\n");put(&i,"optionsshaders.txt",b"shaderPack=custom.zip\nrenderResMul=2\n");
-        let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();assert_eq!(e.recipe.resource_pack_order,vec!["vanilla","file/custom.zip"]);assert_eq!(e.recipe.legacy_shader_pack.as_deref(),Some("custom.zip"));let z=archive(&e,&i.game_dir).unwrap();let dest=paths();let created=import_using(&dest,&e.recipe,Some(&z),|_|{},|_,p|fs::write(p,b"exact catalogue version 1").map_err(|e|e.to_string())).unwrap();let options=fs::read_to_string(created.game_dir.join("options.txt")).unwrap();assert!(options.contains("file/custom.zip"));assert!(!options.contains("private.example"));assert!(!options.contains("key_key"));assert_eq!(fs::read_to_string(created.game_dir.join("optionsshaders.txt")).unwrap(),"shaderPack=custom.zip\n");
+        let e=export_using(&i,&p.root.join("exports"),|_|{},lookup).unwrap();assert_eq!(e.recipe.resource_pack_order,vec!["vanilla","file/custom.zip"]);assert_eq!(e.recipe.legacy_shader_pack.as_deref(),Some("custom.zip"));let z=portable::create(&e,&i.game_dir).unwrap();let dest=paths();let created=import_using(&dest,&e.recipe,Some(&z),|_|{},|_,p|fs::write(p,b"exact catalogue version 1").map_err(|e|e.to_string())).unwrap();let options=fs::read_to_string(created.game_dir.join("options.txt")).unwrap();assert!(options.contains("file/custom.zip"));assert!(!options.contains("private.example"));assert!(!options.contains("key_key"));assert_eq!(fs::read_to_string(created.game_dir.join("optionsshaders.txt")).unwrap(),"shaderPack=custom.zip\n");
     }
     #[test]fn invalid_or_expanding_links_are_bounded(){assert!(decode("imlauncher://pack/v1/not valid!").is_err());let mut z=flate2::write::ZlibEncoder::new(Vec::new(),flate2::Compression::best());z.write_all(&vec![b' ';MAX_JSON as usize+1]).unwrap();assert!(decode(&format!("{PREFIX}{}",B64.encode(z.finish().unwrap()))).unwrap_err().contains("размер"));}
     #[test]fn private_keys_and_account_databases_never_enter_a_link_or_extra_archive(){

@@ -3350,3 +3350,59 @@ msgstr "2. Une fois la demande approuvée, colle ta clé Core API ci-dessous et 
 
 msgid "Check key"
 msgstr "Vérifier la clé"
+
+msgctxt "panorama"
+msgid "My instances"
+msgstr "Mes instances"
+
+msgctxt "panorama"
+msgid "All instances"
+msgstr "Toutes les instances"
+
+msgctxt "panorama"
+msgid "Panorama"
+msgstr "Panorama"
+
+msgctxt "panorama"
+msgid "More"
+msgstr "Plus"
+
+msgctxt "panorama"
+msgid "In game"
+msgstr "En jeu"
+
+msgctxt "panorama"
+msgid "Next instances"
+msgstr "Instances suivantes"
+
+msgctxt "panorama"
+msgid "Previous instances"
+msgstr "Instances précédentes"
+
+msgctxt "panorama"
+msgid "Manage instance"
+msgstr "Gérer l’instance"
+
+msgctxt "panorama"
+msgid "Select an instance"
+msgstr "Choisir une instance"
+
+msgctxt "panorama"
+msgid "Add an instance"
+msgstr "Ajouter une instance"
+
+msgctxt "workspace"
+msgid "Server"
+msgstr "Serveur"
+
+msgctxt "workspace"
+msgid "Uptime"
+msgstr "Temps de marche"
+
+msgctxt "workspace"
+msgid "Player limit"
+msgstr "Limite de joueurs"
+
+msgctxt "workspace"
+msgid "Console"
+msgstr "Console"

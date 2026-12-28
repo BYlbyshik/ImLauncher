@@ -43,7 +43,7 @@ fn open(paths: &AppPaths) -> Result<MainWindow> {
     Ok(ui)
 }
 
-fn click(window: &MinimalSoftwareWindow, x: f32, y: f32) {
+pub(super) fn click(window: &MinimalSoftwareWindow, x: f32, y: f32) {
     let position = LogicalPosition::new(x, y);
     let button = PointerEventButton::Left;
     window.dispatch_event(WindowEvent::PointerPressed { position, button });

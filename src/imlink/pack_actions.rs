@@ -31,9 +31,15 @@ pub fn register(ui:&MainWindow,paths:AppPaths,config:Arc<Mutex<AppConfig>>,peers
         thread::spawn(move||{
             let result=(||->Result<crate::core::models::Instance,String>{
                 let ip=address.parse().map_err(|_|crate::locale::tr("Некорректный IP"))?;
-                let nick=cfg.lock().unwrap().imlink.network_name.clone();
-                let peer=if let Some(peer)=peers.snapshot().into_iter().find(|v|v.address.ip()==ip){peer}else{let presence=super::social::probe_peer(ip,super::social::DEFAULT_SOCIAL_PORT,&nick).map_err(|e|e.to_string())?;peers.upsert_direct(ip,presence);peers.snapshot().into_iter().find(|v|v.address.ip()==ip).ok_or(crate::locale::tr("Друг недоступен"))?};
-                let port=peer.presence.sync_port.ok_or(crate::locale::tr("У друга выключена передача сборок"))?;
+                let (nick, expected) = {
+                    let settings = cfg.lock().unwrap();
+                    let friend = settings.imlink.friends.iter().find(|f| f.address == address)
+                        .ok_or(crate::locale::tr("Друг недоступен"))?;
+                    (settings.imlink.network_name.clone(), friend.profile_id.clone())
+                };
+                let (route, presence) = peers.resolve_contact(ip, &expected, &nick).map_err(|e| e.to_string())?;
+                let ip = route.ip();
+                let port=presence.sync_port.ok_or(crate::locale::tr("У друга выключена передача сборок"))?;
                 let manifest=super::sync::fetch_manifest(ip,port).map_err(|e|crate::locale::formatted("Попроси друга включить «Поделиться сборкой»: {e}", &[], &[("e", format!("{}", e))]))?;
                 let progress=w.clone();super::sync::synchronize_pack(&p,ip,port,&manifest,move|stage,percent|{let w=progress.clone();let _=slint::invoke_from_event_loop(move||if let Some(ui)=w.upgrade(){ui.set_world_share_stage(stage.into());ui.set_world_share_progress(percent);});}).map_err(|e|e.to_string())
             })();

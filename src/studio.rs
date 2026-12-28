@@ -551,13 +551,33 @@ mod tests {
     #[test]fn mining_needs_multiple_hits_and_persists_limits(){let mut s=State::default();let balance=s.balance;assert_eq!(s.mine("a",20261112,1000,2).unwrap().reward,0);let encoded=serde_json::to_vec(&s).unwrap();let mut s:State=serde_json::from_slice(&encoded).unwrap();assert!(s.mine("b",20261112,1100,2).is_err());assert_eq!(s.balance,balance);for i in 1..4{s.mine(&format!("hit{i}"),20261112,1000+i*700,2).unwrap();}assert_eq!(s.balance,balance+4);assert_eq!(s.mined,1);assert_eq!(s.mine_progress,0);}
     #[test]fn daily_mining_budget_cannot_be_bypassed_with_upgrades_or_reload(){let mut s=State::default();s.pick_level=5;let start=s.balance;for i in 0..200{s.mine(&format!("ore{i}"),20261112,1000+i*700,2).ok();}assert_eq!(s.balance,start+u64::from(MINE_DAILY_LIMIT));assert_eq!(s.mine_daily,MINE_DAILY_LIMIT);assert!(s.mine("late",20261112,999999,0).is_err());assert!(s.mine("back",20261111,999999,0).is_err());assert!(s.mine("new",20261113,999999,0).is_ok());assert_eq!(s.mine_daily,0);}
     #[test]fn old_style_files_keep_preferences_and_receive_new_effect_default(){let s:Style=serde_json::from_str(r#"{"library":2,"sounds":true,"motion":false}"#).unwrap();assert_eq!(s.library,2);assert!(s.sounds);assert!(!s.motion);assert_eq!(s.effects,2);let mut state=State::default();state.style=s;let encoded=serde_json::to_vec(&state).unwrap();let restored:State=serde_json::from_slice(&encoded).unwrap();assert_eq!(restored.style.effects,2);assert_eq!(restored.balance,150);}
+    // The free Sakura and Terminal palettes already grant lib-portals and profile-royal.
+    // Use a decoration and a layout that still require separate purchases.
+    const PAID_DECOR: &str = "decor-stars";
+    const PAID_LAYOUT: &str = "lib-shelf";
+
+    #[test]
+    fn free_theme_forms_never_charge_or_create_purchases() {
+        let mut s = State::default();
+        for id in ["lib-portals", "profile-royal"] {
+            s.buy(id).unwrap();
+            s.equip(id).unwrap();
+        }
+        assert_eq!(s.effective_style().library, 1);
+        assert_eq!(s.effective_style().profile, 2);
+        assert_eq!(s.balance, 150);
+        assert!(s.unlocked.is_empty());
+        assert!(s.history.is_empty());
+    }
+
     #[test]
     fn rejected_purchase_does_not_charge() {
         let mut s = State::default();
         s.balance = 0;
-        assert!(s.buy("lib-portals").is_err());
+        assert!(s.buy(PAID_DECOR).is_err());
         assert!(s.unlocked.is_empty());
         assert_eq!(s.balance, 0);
+        assert!(s.history.is_empty());
     }
     #[test]
     fn repeated_round_is_idempotent() {
@@ -569,20 +589,36 @@ mod tests {
     #[test]
     fn free_mode_preserves_earned_items() {
         let mut s = State::default();
-        s.buy("lib-portals").unwrap();
+        s.buy(PAID_DECOR).unwrap();
+        s.equip(PAID_DECOR).unwrap();
+        assert_eq!(s.balance, 60);
+        assert!(s.equip(PAID_LAYOUT).is_err());
+
         s.all_open = true;
-        s.equip("profile-royal").unwrap();
+        s.equip(PAID_LAYOUT).unwrap();
+        assert_eq!(s.effective_style().library, 2);
         s.all_open = false;
-        assert_eq!(s.effective_style().profile, 0);
-        assert!(s.unlocked.contains("lib-portals"));
-        let balance=s.balance;s.hidden=true;s.buy("profile-royal").unwrap();s.equip("profile-royal").unwrap();assert_eq!(s.balance,balance);assert_eq!(s.effective_style().profile,2);s.hidden=false;assert_eq!(s.effective_style().profile,0);assert!(!s.unlocked.contains("profile-royal"));
+        assert_eq!(s.effective_style().library, 0);
+        assert!(s.unlocked.contains(PAID_DECOR));
+        assert_eq!(s.effective_style().decor, 2);
+
+        s.hidden = true;
+        s.buy(PAID_LAYOUT).unwrap();
+        s.equip(PAID_LAYOUT).unwrap();
+        assert_eq!(s.balance, 60);
+        assert_eq!(s.effective_style().library, 2);
+        s.hidden = false;
+        assert_eq!(s.effective_style().library, 0);
+        assert_eq!(s.effective_style().decor, 2);
+        assert!(!s.unlocked.contains(PAID_LAYOUT));
+        assert_eq!(s.history.len(), 1);
     }
     #[test]
     fn write_failure_keeps_memory_and_money() {
         let p = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
         fs::write(&p, b"blocks parent").unwrap();
         let mut store = Store::load(p.join("studio.json")).unwrap();
-        assert!(store.change(|s| s.buy("lib-portals")).is_err());
+        assert!(store.change(|s| s.buy(PAID_DECOR)).is_err());
         assert_eq!(store.state.balance, 150);
         assert!(store.state.unlocked.is_empty());
         fs::remove_file(p).unwrap();
@@ -593,11 +629,13 @@ mod tests {
             .join(uuid::Uuid::new_v4().to_string())
             .join("studio.json");
         let mut store = Store::load(p.clone()).unwrap();
-        store.change(|s| s.buy("lib-portals")).unwrap();
+        store.change(|s| s.buy(PAID_DECOR)).unwrap();
         let s = Store::load(p.clone()).unwrap().state;
         assert_eq!(s.balance, 60);
-        assert!(s.unlocked.contains("lib-portals"));
+        assert!(s.unlocked.contains(PAID_DECOR));
         assert_eq!(s.history.len(), 1);
+        assert_eq!(s.history[0].delta, -90);
+        assert_eq!(s.history[0].balance, 60);
         fs::remove_dir_all(p.parent().unwrap()).unwrap();
     }
     #[test]

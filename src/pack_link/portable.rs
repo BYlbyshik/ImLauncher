@@ -1,36 +1,51 @@
 //! A portable .impack is a ZIP containing its locked recipe and offline payloads.
 use std::{collections::HashMap, fs, io::{Read, Write}, path::{Path, PathBuf}};
+use sha2::{Digest, Sha512};
 use super::{Export, Recipe, MAX_FILES, MAX_JSON, MAX_TOTAL};
 
 pub fn create(export: &Export, root: &Path) -> Result<PathBuf, String> {
     super::validate(&export.recipe)?;
-    let target = export.directory.join("Modpack.impack");
+    let stem: String = export.recipe.name.chars().take(64)
+        .map(|c| if c.is_alphanumeric() || " _-".contains(c) { c } else { '_' }).collect();
+    let stem = stem.trim();
+    let name = if stem.is_empty() { "Modpack" } else { stem };
+    let target = export.directory.join(format!("{name} - {}.impack", export.recipe.minecraft));
+    let manifest = serde_json::to_vec(&export.recipe).map_err(|e| e.to_string())?;
+    if manifest.len() as u64 > MAX_JSON { return Err("The .impack manifest is too large".into()); }
     let temporary = tempfile::NamedTempFile::new_in(&export.directory).map_err(|e| e.to_string())?;
     {
         let mut zip = zip::ZipWriter::new(temporary.as_file());
         zip.start_file("imlauncher-pack.json", zip::write::SimpleFileOptions::default()).map_err(|e| e.to_string())?;
-        zip.write_all(&serde_json::to_vec_pretty(&export.recipe).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        zip.write_all(&manifest).map_err(|e| e.to_string())?;
         let canonical = root.canonicalize().map_err(|e| e.to_string())?;
         for file in export.recipe.files.iter().filter(|file| file.source.is_none() && file.inline.is_none()) {
             crate::downloads::check()?;
             let source = root.join(&file.path).canonicalize().map_err(|e| e.to_string())?;
-            if !source.starts_with(&canonical) || super::file_hash(&source)? != file.sha512 {
+            if !source.starts_with(&canonical) {
                 return Err(format!("File changed while exporting: {}", file.path));
             }
             zip.start_file(&file.path, zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored)).map_err(|e| e.to_string())?;
-            let mut reader = fs::File::open(source).map_err(|e| e.to_string())?;
+            let mut reader = fs::File::open(source).map_err(|e| e.to_string())?.take(file.size + 1);
+            let mut checksum = Sha512::new();
+            let mut written = 0u64;
             let mut buffer = [0u8; 128 * 1024];
             loop {
                 crate::downloads::check()?;
                 let count = reader.read(&mut buffer).map_err(|e| e.to_string())?;
                 if count == 0 { break; }
+                checksum.update(&buffer[..count]);
+                written += count as u64;
                 zip.write_all(&buffer[..count]).map_err(|e| e.to_string())?;
+            }
+            if written != file.size || hex::encode(checksum.finalize()) != file.sha512 {
+                return Err(crate::locale::tr("Файл изменился при упаковке. Повтори экспорт после сохранения настроек игры.").into());
             }
         }
         zip.finish().map_err(|e| e.to_string())?;
     }
     temporary.as_file().sync_all().map_err(|e| e.to_string())?;
-    temporary.persist(&target).map_err(|e| e.to_string())?;
+    crate::downloads::check()?;
+    temporary.persist_noclobber(&target).map_err(|e| e.to_string())?;
     Ok(target)
 }
 

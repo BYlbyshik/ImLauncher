@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0-beta.26
+
+- Extend Panorama across the catalog, instance editor, friends, servers, profiles, settings, screenshots, import and instance creation.
+- Group workspace actions, add section icons and instance artwork, and make the server controls scroll on compact displays.
+- Give incoming and outgoing messages separate bubbles and streamline profile actions. Refresh translations for six languages.
+
+## 0.2.0-beta.25
+
+- Introduce Panorama, a full-window home with a quick launch button, a strip of selectable instances and eight bundled scenes. Personal covers take priority and the last successfully started instance is remembered.
+- Keep search, filters, import and alternate library layouts under All instances. The top bar offers direct access to the catalog, friends and profile. Servers, ImCraft, screenshots and Studio are in the overflow menu.
+- Show the installed loader version on each card. Decode full covers on a background worker with a bounded cache and discard stale results during rapid changes.
+
+## 0.2.0-beta.24
+
+- Export one named .impack per modpack. Keep the manifest, pinned Modrinth downloads and offline files together. Existing legacy links are still readable.
+- Exchange packs in both directions over one ImLink connection when both clients support it. Retry interrupted offers without duplicate prompts and preserve explicit consent and checksum checks.
+- Handle fragmented requests on Windows, refresh friend routes across VPN adapters, and show transfer progress and specific connection errors.
+- Improve chat delivery, world transfers, skin synchronization and shared pack updates. Use the actual build version in the window title.
+
 ## 0.2.0-beta.23
 
 - Recover the exact loader version from instance logs or profiles when exporting an automatic instance. Include it in .impack and LAN previews.
